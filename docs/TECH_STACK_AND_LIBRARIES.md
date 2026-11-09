@@ -1,0 +1,191 @@
+# Technology Stack and Libraries
+
+> **Project:** Hisaab — *Every rupee, accounted for.*
+> **Document status:** Phase 0 — Draft for supervisor review
+> **Research date:** 9 November 2026. **All versions and compatibility must be re-verified at the start of Phase 1 and before each new library is installed** (decision D-29).
+
+---
+
+## 1. Selection principles
+
+1. **Expo Go first.** Every Version 1 library must run inside Expo Go on the test phone, so no native build tools are needed during development.
+2. **Fewer dependencies.** A library is added only if writing the feature ourselves would be clearly worse. Each library below states *why it is needed*.
+3. **Maintained and documented.** Prefer Expo's own packages and widely used, actively maintained libraries.
+4. **Install through Expo.** Packages are installed with `npx expo install`, which selects versions compatible with the project's Expo SDK. Exact installed versions are recorded in §7 during implementation — **no version numbers are invented in advance**.
+
+## 2. Platform and tooling
+
+| Item | Choice | Notes |
+|---|---|---|
+| Framework | **React Native** via **Expo** (managed workflow, Continuous Native Generation) | No `android/` folder is committed; it is generated when needed. |
+| Expo SDK | **SDK 58** (target — **not** an unconditional decision) | Released 15 Oct 2026. Expo's SDK table lists React Native **0.88** and React **19.3.0** for SDK 58. The SDK is selected only after the Phase 1 gate in §6 passes on the student's phone. |
+| React | **19.3** (as bundled with SDK 58) | Determines the matching `test-renderer` line (§4.1). Re-checked if the selected SDK changes. |
+| Language | **TypeScript** with `"strict": true` **explicitly set** in `tsconfig.json` | Strict type checking is a project requirement and must be written in `tsconfig.json`; it is **not** assumed from any template or React Native default. Note: React Native 0.87+ makes its *Strict TypeScript API* the default — this concerns how React Native's own types are exposed (e.g. no deep imports) and is **not** the same as the compiler's `strict` option. Both apply. |
+| JavaScript engine | Hermes (Expo default) | — |
+| Node.js | **24 LTS** (24.3 or newer) | Expo SDK 58 tooling requires Node 22.13+ (22.x), 24.3+ (24.x) or 26+; odd-numbered versions are unsupported. Node 24 also provides `node:sqlite` for database tests (§4). |
+| Package manager | npm (bundled with Node) | One tool, no extra installation. |
+| Editor | VS Code with ESLint, Prettier, and Expo Tools extensions | — |
+| Linting/formatting | ESLint via `npx expo lint` (Expo's config) + Prettier | Configured in Phase 1. |
+| Device runtime | **Expo Go** (Android) | Release APK planned with **EAS Build** in Phase 9. Free-plan availability and quotas must be re-checked at that time (§6.1). |
+
+## 3. Libraries
+
+### 3.1 Selected for Version 1
+
+| Need | Library | In Expo Go? | Why it is needed | Phase |
+|---|---|---|---|---|
+| Navigation | **expo-router** | Yes | File-based routing (each screen is a file), typed routes, built on React Navigation. Included in the default template. | 1 |
+| Safe areas, screens, gestures, animation runtime | Template dependencies (`react-native-safe-area-context`, `react-native-screens`, `react-native-gesture-handler`, `react-native-reanimated`) | Yes | Required by Expo Router / the template. **No custom animation or gesture code** is written with them in Version 1. | 1 |
+| Splash screen | **expo-splash-screen** | Yes | Native splash configuration; hide when ready. | 1 |
+| Icons | **@expo/vector-icons** (Ionicons) | Yes | Included with Expo; consistent outline/filled icon set. | 2 |
+| Fonts | **expo-font** + **@expo-google-fonts/inter** | Yes | Loads Inter; licensed under SIL OFL. | 2 |
+| Database | **expo-sqlite** | Yes | Persistent relational database with SQL, constraints, triggers, transactions, and a React provider (`SQLiteProvider`). | 3 |
+| Validation | **zod** (v4) | Yes (pure JS) | One schema per entity, reused by forms and the repository layer; produces TypeScript types. | 3 |
+| Forms | **react-hook-form** + **@hookform/resolvers** (v5.1+ for Zod 4) | Yes (pure JS) | Form state, errors, and submission without re-rendering every keystroke; connects to Zod via `zodResolver`. | 3 |
+| Dates | **date-fns** (v4) | Yes (pure JS) | Correct week (Monday start) and month boundaries, formatting, parsing; tree-shakeable. | 3 |
+| Date picker | **@react-native-community/datetimepicker** | Expected yes — **verify in Phase 3** | Native Android date dialog with a maximum date (blocks future dates). | 3 |
+| Charts | **react-native-gifted-charts** + **react-native-svg** + **expo-linear-gradient** | Yes | Bar, donut and line charts with simple props; actively maintained; SVG-based so it runs in Expo Go. | 6 |
+| Unit/component tests | **jest-expo** + **jest** + **@testing-library/react-native** (v14) + **test-renderer** | n/a (runs on PC) | Expo's recommended Jest preset; RNTL v14 renders through `test-renderer`, the replacement for the deprecated `react-test-renderer`. Versions in §4.1. | 1 |
+| DB tests on PC | **`node:sqlite`** (built into Node 24) | n/a | Runs the app's real SQL against real SQLite during Jest tests with **no extra package**. Still an evolving Node API — isolated in the test adapter (§4.2). | 3 |
+
+### 3.2 Stretch (Phase 7, only if time allows)
+
+| Need | Library | In Expo Go? | Why |
+|---|---|---|---|
+| Write CSV file | **expo-file-system** | Yes | Create the export file in the app's cache. |
+| Share file | **expo-sharing** | Yes | Open the Android share sheet. |
+
+### 3.3 Built in-house instead of adding a library
+
+| Need | Approach | Reason |
+|---|---|---|
+| Bottom sheets (filters, set budget) | React Native `Modal` + styled container | Avoids an extra dependency for two simple sheets. |
+| Toasts | Small custom component + context | ~50 lines; full control over design. |
+| Theme | React Context + design tokens + `useColorScheme` | Simple and teaches how theming works. |
+| App state | React Context + hooks; SQLite is the source of truth | No global store needed at this size. |
+| Money formatting/parsing | Custom pure functions on integer paisa | Exact, deterministic, unit-testable (D-27). |
+
+### 3.4 Evaluated and not selected
+
+| Option | Decision | Reason |
+|---|---|---|
+| React Navigation (directly) | Not selected | Expo Router already uses it; using it directly means more manual setup. |
+| Victory Native XL | Not selected | Excellent performance, but depends on Skia, Reanimated and Gesture Handler and needs a development build rather than Expo Go according to its setup guides; unnecessary for our data sizes. |
+| react-native-chart-kit | Not selected | Fewer chart types and less active maintenance than Gifted Charts. |
+| AsyncStorage | Not selected | Key-value only; cannot filter, aggregate, or enforce relationships. Settings are stored in SQLite instead. |
+| Drizzle ORM / other ORMs | Not selected | Hides the SQL that the project is meant to demonstrate; adds migration tooling. |
+| Realm / WatermelonDB | Not selected | Heavier; require development builds or extra native setup. |
+| Redux / Zustand | Not selected | No complex shared client state. |
+| NativeWind / Tailwind | Not selected | Adds build configuration; tokens + `StyleSheet` are enough and show design-system skills. |
+| React Native Paper / UI kits | Not selected | The project builds its own design system (learning objective LO-4). |
+| @gorhom/bottom-sheet | Not selected | Extra dependency for two sheets (see §3.3). |
+| Framer Motion | Not selected | Designed for the web DOM; not used. Reanimated is available if native animation is ever needed. |
+| expo-sqlite with SQLCipher | Future | Encryption is configured through a config plugin, which requires a development build instead of Expo Go. |
+| Detox / Maestro (end-to-end) | Not selected for V1 | Require emulators or extra tooling; replaced by a structured manual device checklist. |
+
+## 4. Testing tools in detail
+
+| Tool | Runs where | Tests |
+|---|---|---|
+| Jest + jest-expo | PC (Node) | Pure functions, hooks, components |
+| React Native Testing Library + `test-renderer` | PC | Component behaviour (render, press, type, assert) |
+| Jest + `node:sqlite` | PC (Node test environment) | Real migrations, constraints, triggers, repository queries against an in-memory or temporary-file SQLite database |
+| Diagnostics screen (`expo-sqlite`) | Phone (development mode) | Same database checks on the real device and real `expo-sqlite` — **mandatory** |
+| Manual checklist | Phone | UI, persistence, end-to-end flows |
+
+### 4.1 Testing dependencies for Expo SDK 58
+
+Researched 9 November 2026 for Expo SDK 58 / React Native 0.88 / React 19.3. **Exact versions are re-verified in Phase 1** (`npx expo install --check` and `npx expo-doctor`) before installation, and recorded in §7.
+
+| Package | Expected line for SDK 58 | Notes |
+|---|---|---|
+| `jest-expo` | `~58.x` (matches the Expo SDK major) | Installed with `npx expo install`, which picks the SDK-matched version. |
+| `jest` | **30.x** | jest-expo 58 is built on Jest 30. Projects upgrading to SDK 58 report moving from Jest 29 to 30, with `expo-doctor` expecting Jest 30. `@types/jest` (or `@jest/globals`) must be on the same major. Mixing Jest 29 and 30 packages is not allowed. |
+| `@react-native/jest-preset` | Version matching React Native 0.88 | Reported as a peer dependency of jest-expo 58; added only if `npx expo install --check` or the installer asks for it. |
+| `@testing-library/react-native` | **14.1 or newer** | v14.1.0 added support for React 19.3 and React Native 0.88. Its peer dependencies are React ≥ 19.0, React Native ≥ 0.78, and `test-renderer` 1.x. |
+| `test-renderer` | **1.3.x** (for React 19.3) | Required peer of RNTL v14. The project uses the line that matches the React minor version: React 19.3 → `test-renderer@1.3`. A newer line can cause npm peer-dependency errors; an older one may not support React 19.3 features. If the selected SDK uses a different React minor, the matching line is chosen instead. |
+| `react-test-renderer` | **Not added** | Deprecated. RNTL v14 no longer uses it, so it is not a direct dependency (jest-expo may still use it internally, which is fine). |
+
+**What this means for writing tests (RNTL v14):** `render()`, `renderHook()`, `fireEvent()` and `act()` are **asynchronous** and must be awaited; queries return host (native) elements only. Test examples and templates in this project follow the v14 style from the start.
+
+### 4.2 `node:sqlite` — use, limits, and fallback
+
+- **Status:** `node:sqlite` is built into Node.js but is still an **actively developing API** whose stability level is below fully stable (it is marked experimental or release candidate depending on the Node version) and may print a warning when loaded. Its behaviour or API can change between Node releases.
+- **Isolation:** it is used **only** inside the `NodeDbClient` test adapter (in the test folder). No app code, repository, or service imports it, so changes to it can affect only that one adapter.
+- **It does not replace device testing.** Real testing with `expo-sqlite` on the Android phone — through the development-only Diagnostics self-tests and the manual persistence tests — **remains mandatory** in every phase that touches the database, whatever the PC tests show.
+- **Phase 3 verification (do not assume):** it loads in the chosen Jest test environment on Node 24; its SQLite version supports `STRICT` tables, partial indexes, and triggers (SQLite ≥ 3.37); the adapter contract tests in [APP_ARCHITECTURE.md §4.2](APP_ARCHITECTURE.md#42-adapter-compatibility-expodbclient-and-nodedbclient) pass.
+- **If compatibility problems occur**, an alternative is evaluated before continuing, for example: (a) a maintained SQLite package for Node as the adapter's engine, chosen using the selection principles in §1; or (b) relying on the on-device Diagnostics self-tests for real-database coverage while the PC tests use the adapter contract only. The chosen alternative is recorded as a decision with its impact.
+
+## 5. Architecture fit
+
+The repository layer depends on a small `DbClient` interface (run, get-one, get-all, exec, transaction). Two adapters implement it:
+
+- `ExpoDbClient` — wraps `expo-sqlite` in the app.
+- `NodeDbClient` — wraps `node:sqlite` in tests (the only place `node:sqlite` is used; §4.2).
+
+Both run **the same migration SQL and queries**, so tests exercise the real database code. See [APP_ARCHITECTURE.md §4](APP_ARCHITECTURE.md#4-database-access-design).
+
+## 6. Expo Go and SDK compatibility policy
+
+**Background:** the Expo Go app from the Play Store supports one Expo SDK version at a time. When SDK 58 was released (15 Oct 2026), Expo announced that the Play Store Expo Go for SDK 58 would follow within a few weeks and would support only SDK 58.
+
+**SDK 58 is the target, not a fixed decision.** The SDK is selected only after the gate below passes on the student's actual phone. If the phone's Expo Go supports a different SDK, that SDK is evaluated instead and the change is recorded as a decision (with any library version changes).
+
+**Phase 1 gate (must pass before the SDK is selected and before any project code is written):**
+
+1. Install or update Expo Go from the Play Store on the student's Android phone. Record the **installed Expo Go version** and the **SDK version it supports**, as shown in the Expo Go app itself — not as reported online.
+2. In a temporary folder outside the repository, create a **blank template** project for that same SDK version.
+3. Start it and open it on the phone through Expo Go. The gate passes only if the blank template **loads and runs successfully** on the phone.
+4. Only then select the SDK, and create the real project in the repository with that SDK. Delete the temporary blank project.
+5. Run `npx expo-doctor` on the real project and resolve any reported issues.
+6. Record the phone model, Android version, Expo Go version, SDK, Node version, and all installed package versions in §7.
+
+If step 3 fails, no SDK is selected; the cause is investigated and the options are discussed before continuing.
+
+**If Expo Go later updates to a newer SDK during development:**
+
+| Option | When to use |
+|---|---|
+| **A. Controlled SDK upgrade (default)** | Create branch `chore/upgrade-sdk-NN`, follow Expo's upgrade guide, run `npx expo install --fix` and `npx expo-doctor`, run all automated tests and the device regression checklist, then merge. Recorded as a decision with its impact. |
+| B. Use a matching Expo Go build | Expo provides ways to install a specific Expo Go version on Android devices; the exact method is checked at that time. Temporary measure only. |
+| C. Development build (EAS) | Only if A and B are not possible; requires an Expo account and a cloud build. |
+
+**Libraries requiring a development build:** none in Version 1. Any future library that requires one must be approved as a change (impact: build time, Expo account, installation of a custom app on the phone).
+
+### 6.1 EAS Build for the final APK
+
+EAS Build is the **planned** way to produce the release APK in Phase 9, because it builds in the cloud and needs no Android Studio on Windows. Expo's documentation currently describes the Free plan as including a limited number of lower-priority builds that reset monthly; queue times can be long. These terms can change. Therefore:
+
+- At the **start of Phase 9**, re-check on Expo's official pricing and billing pages: whether the Free plan is still available, how many Android builds it includes, and typical queue times. Record the result in the Phase 9 test report.
+- Keep a margin: avoid spending the monthly quota on trial builds; plan at least one spare build for fixes.
+- If EAS Build is not available on suitable terms, the alternatives (for example a local Android build using Android Studio on Windows) are evaluated and approved as a change before Phase 9 continues. No paid service is used without approval (constraint CON-5).
+
+## 7. Installation plan and version record
+
+Packages are installed **phase by phase**, not all at once. Exact commands are provided when each phase begins.
+
+| Phase | Packages to install | Installed version (recorded during implementation) |
+|---|---|---|
+| 1 | Project template (Expo SDK as confirmed by the §6 gate), `jest-expo`, `jest` (30.x for SDK 58), `@types/jest` (same major), `@testing-library/react-native` (14.1+), `test-renderer` (line matching React, 1.3.x for React 19.3), `@react-native/jest-preset` (only if required), ESLint (via `npx expo lint`), Prettier. Set `"strict": true` in `tsconfig.json`. | _to be recorded_ |
+| 2 | `@expo-google-fonts/inter` (`expo-font` from template) | _to be recorded_ |
+| 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | _to be recorded_ |
+| 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | _to be recorded_ |
+| 7 (stretch) | `expo-file-system`, `expo-sharing` | _to be recorded_ |
+| 9 | `eas-cli` (run with `npx`) — only after the EAS Free-plan re-check in §6.1 | _to be recorded_ |
+
+Before each installation: check the library's current documentation, latest release date, open critical issues, and Expo SDK compatibility; note the result in the phase's commit or pull request description.
+
+## 8. Sources (checked 9 November 2026)
+
+- Expo SDK 58 changelog — https://expo.dev/changelog/sdk-58
+- How to upgrade to SDK 58 — https://expo.dev/blog/how-to-upgrade-to-sdk-58
+- Expo SQLite (SDK 58) — https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/
+- Expo Router — https://docs.expo.dev/versions/latest/sdk/router/
+- Unit testing with Jest (Expo) — https://docs.expo.dev/develop/unit-testing/
+- react-native-gifted-charts — https://github.com/Abhinandan-Kushwaha/react-native-gifted-charts
+- React Hook Form resolvers — https://www.npmjs.com/package/@hookform/resolvers
+- Node.js SQLite module — https://nodejs.org/api/sqlite.html
+- Expo SDK reference (SDK ↔ React Native ↔ React versions) — https://docs.expo.dev/versions/latest/
+- React Native Testing Library v14 migration guide — https://oss.callstack.com/react-native-testing-library/docs/start/migration-v14
+- React Native Testing Library releases (v14.1.0: React 19.3 + test-renderer 1.3) — https://github.com/callstack/react-native-testing-library/releases
+- Expo plans and billing — https://docs.expo.dev/billing/plans/

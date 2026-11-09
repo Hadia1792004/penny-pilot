@@ -1,0 +1,544 @@
+# Database Design
+
+> **Project:** Hisaab — *Every rupee, accounted for.*
+> **Document status:** Phase 0 — Draft for supervisor review
+
+---
+
+## 1. Why SQLite
+
+| Need | How SQLite (via `expo-sqlite`) meets it |
+|---|---|
+| Works offline, data persists after restart | File-based database stored in the app's private storage |
+| Filtering, sorting, totals by month/category | SQL `WHERE`, `ORDER BY`, `GROUP BY`, `SUM` with indexes |
+| Data integrity (relationships, valid values) | Foreign keys, `CHECK` constraints, unique indexes, triggers |
+| All-or-nothing multi-step changes | Transactions (`BEGIN … COMMIT / ROLLBACK`) |
+| Runs in Expo Go | `expo-sqlite` is included in Expo Go |
+
+**Not needed in Version 1:** a backend or cloud database. All data belongs to one user on one device (decision D-05).
+
+**Not provided:** encryption. The database file is **not encrypted** (see §10).
+
+---
+
+## 2. Entity-relationship diagram
+
+```mermaid
+erDiagram
+    CATEGORIES ||--o{ TRANSACTIONS : "classifies"
+    CATEGORIES |o--o{ BUDGETS : "limits (NULL = overall budget)"
+
+    CATEGORIES {
+        INTEGER id PK
+        TEXT name
+        TEXT type "income or expense"
+        TEXT icon
+        TEXT color "token name"
+        INTEGER is_default
+        TEXT default_key "defaults only"
+        INTEGER is_archived
+        INTEGER sort_order
+        TEXT created_at
+        TEXT updated_at
+    }
+    TRANSACTIONS {
+        INTEGER id PK
+        TEXT type
+        INTEGER amount_minor "paisa"
+        INTEGER category_id FK
+        TEXT date "YYYY-MM-DD"
+        TEXT note "nullable"
+        TEXT created_at
+        TEXT updated_at
+    }
+    BUDGETS {
+        INTEGER id PK
+        INTEGER category_id FK "nullable"
+        TEXT effective_month "YYYY-MM"
+        INTEGER amount_minor "nullable = removed"
+        TEXT created_at
+        TEXT updated_at
+    }
+    SETTINGS {
+        TEXT key PK
+        TEXT value
+        TEXT updated_at
+    }
+```
+
+Relationships:
+- One **category** has zero or many **transactions**. Each transaction has exactly one category.
+- One **category** has zero or many **budget records** (its history). A budget record with no category is part of the **overall** budget history.
+- **Settings** is a stand-alone key–value table.
+
+---
+
+## 3. Conventions
+
+| Topic | Rule |
+|---|---|
+| Table names | Plural, `snake_case` |
+| Primary keys | `id INTEGER PRIMARY KEY` (SQLite row id, auto-assigned) |
+| Booleans | `INTEGER` 0/1 with `CHECK (x IN (0, 1))` |
+| Money | `amount_minor INTEGER` in **paisa** (§6) |
+| Calendar dates | `TEXT 'YYYY-MM-DD'` — the user's local date (§7) |
+| Months | `TEXT 'YYYY-MM'` |
+| Timestamps | `TEXT` ISO 8601 in UTC, e.g. `2026-11-09T07:15:30.123Z` |
+| Strict typing | All tables use SQLite `STRICT` mode, so a value of the wrong type (e.g. a decimal amount) is rejected |
+| Text comparison | Category-name uniqueness uses `COLLATE NOCASE` (case-insensitive for English letters A–Z) |
+| Connection setup | Every connection runs `PRAGMA foreign_keys = ON` (SQLite leaves foreign keys **off** by default) and `PRAGMA journal_mode = WAL` |
+
+---
+
+## 4. Data dictionary
+
+### 4.1 `categories`
+
+| Field | Type | Key | Required | Validation / rule | Description |
+|---|---|---|---|---|---|
+| `id` | INTEGER | PK | Yes | Auto | Identifier |
+| `name` | TEXT | Unique with `type` | Yes | 1–30 characters, no leading/trailing spaces; unique per type ignoring case | Display name |
+| `type` | TEXT | — | Yes | `'income'` or `'expense'`; **cannot change after creation** | Category type |
+| `icon` | TEXT | — | Yes | Must be one of the curated icon names (validated in app) | Ionicons name |
+| `color` | TEXT | — | Yes | Must be a category colour token, e.g. `cat.blue` (validated in app) | Colour token |
+| `is_default` | INTEGER | — | Yes | 0/1; default 0 | Seeded category |
+| `default_key` | TEXT | Unique | Only for defaults | Present **if and only if** `is_default = 1` | Stable key (e.g. `food_groceries`) used to restore defaults on reset |
+| `is_archived` | INTEGER | — | Yes | 0/1; default 0 | Hidden from pickers for new transactions |
+| `sort_order` | INTEGER | — | Yes | Default 0 | Display order |
+| `created_at` | TEXT | — | Yes | ISO UTC | Created time |
+| `updated_at` | TEXT | — | Yes | ISO UTC | Last change |
+
+### 4.2 `transactions`
+
+| Field | Type | Key | Required | Validation / rule | Description |
+|---|---|---|---|---|---|
+| `id` | INTEGER | PK | Yes | Auto | Identifier |
+| `type` | TEXT | — | Yes | `'income'` / `'expense'`; must equal the category's type | Transaction type |
+| `amount_minor` | INTEGER | — | Yes | 1 to 9,999,999,999 (Rs 0.01 to Rs 99,999,999.99) | Amount in paisa, always positive |
+| `category_id` | INTEGER | FK → `categories.id` (`ON DELETE RESTRICT`) | Yes | Category must exist; must not be archived when inserting or switching to it | Category |
+| `date` | TEXT | — | Yes | Real calendar date `YYYY-MM-DD`, ≥ `2000-01-01`; **not after today** (checked in app — SQLite `CHECK` cannot use the current date) | Transaction date |
+| `note` | TEXT | — | No | NULL or 1–200 characters, trimmed | Optional description |
+| `created_at` | TEXT | — | Yes | ISO UTC | Created time (tie-breaker for ordering) |
+| `updated_at` | TEXT | — | Yes | ISO UTC | Last change |
+
+Income vs. expense is stored in `type`; the amount is always positive. Calculations apply the sign (§6).
+
+### 4.3 `budgets`
+
+| Field | Type | Key | Required | Validation / rule | Description |
+|---|---|---|---|---|---|
+| `id` | INTEGER | PK | Yes | Auto | Identifier |
+| `category_id` | INTEGER | FK → `categories.id` (`ON DELETE CASCADE`) | No | NULL = overall budget; otherwise must be an **expense** category | Budget scope |
+| `effective_month` | TEXT | Unique with `category_id` | Yes | Exactly `YYYY-MM` (4-digit year, hyphen, 2-digit month `01`–`12`) and a valid calendar month (see §4.3.1) | First month this value applies to |
+| `amount_minor` | INTEGER | — | No | NULL, or 1 to 9,999,999,999 | Monthly limit in paisa; **NULL means "budget removed from this month"** |
+| `created_at` | TEXT | — | Yes | ISO UTC | Created time |
+| `updated_at` | TEXT | — | Yes | ISO UTC | Last change |
+
+Uniqueness: one record per (category, month), and one overall record per month. Because SQLite treats every NULL as distinct inside a normal `UNIQUE` constraint, two **partial** unique indexes are used (§8).
+
+#### 4.3.1 `effective_month` format validation
+
+`effective_month` must be **exactly** `YYYY-MM` — four-digit year, a hyphen, and a two-digit month from `01` to `12` — and must represent a real calendar month. Two layers check this:
+
+| Layer | Rule |
+|---|---|
+| App (Zod) | Regular expression `^\d{4}-(0[1-9]\|1[0-2])$`, and the value must be the current month (BR-06), so it is always ≥ `2000-01` and never in the future |
+| Database | `CHECK (date(effective_month \|\| '-01') IS (effective_month \|\| '-01'))` — SQLite's `date()` returns the same text only for a correctly formatted, valid date, so any other format produces a mismatch and the row is rejected |
+
+Verified against real SQLite (9 November 2026):
+
+| Value | Result |
+|---|---|
+| `2026-01`, `2026-12`, `2024-02` | Accepted |
+| `2026-1`, `2026-13`, `2026-00`, `2026-01-01`, `2026/01`, `202601`, `2026-01 ` (trailing space), `+2026-01`, `12026-01`, `abcd-ef` | Rejected |
+
+Note: the database check accepts any well-formed calendar month, including unrealistic years such as `0000-01` or `1999-12`. The app layer prevents these, because budgets can only be written for the current month. A database-level lower bound (`effective_month >= '2000-01'`) is optional and not added, to keep the approved SQL unchanged.
+
+### 4.4 `settings`
+
+| Key | Allowed values | Default | Meaning |
+|---|---|---|---|
+| `theme` | `system`, `light`, `dark` | `system` | Theme choice |
+| `onboarding_complete` | `0`, `1` | `0` | Whether the Welcome screen has been completed |
+
+Columns: `key TEXT PRIMARY KEY`, `value TEXT NOT NULL`, `updated_at TEXT NOT NULL`. Values are validated in the app with a Zod schema per key.
+
+---
+
+## 5. Budget history model
+
+### 5.1 Problem
+
+Budgets **repeat every month** (D-09), but changing a budget later must **not** change earlier months' figures (student requirement). A single "current limit" per category cannot satisfy both: editing it would silently rewrite history.
+
+### 5.2 Options considered
+
+| Option | Description | Verdict |
+|---|---|---|
+| A. One current limit per category | Simple, but changes rewrite all past months | ❌ Breaks history |
+| B. One row per category per month | Accurate, but every month must be created (manually or by a background job); "repeating" becomes copying | ❌ Complex, error-prone |
+| **C. Effective-dated records** | Store a row only when a value **changes**; the limit for any month is the most recent row on or before that month | ✅ **Recommended (D-16)** |
+
+### 5.3 How option C works
+
+- **Set or change** a budget in month *M* → insert a row with `effective_month = M` (or update the existing row for *M*, if the user already changed it this month).
+- **Remove** a budget in month *M* → insert/update a row for *M* with `amount_minor = NULL` (a "removed" marker).
+- **Read** the limit for month *X* → take the row with the latest `effective_month ≤ X`. If there is no such row, or it is a removed marker, there is no budget for *X*.
+- Changes are allowed **only for the current month** (BR-06). Past months are read-only, so history can never be rewritten.
+
+#### 5.3.1 Removal markers (overall and category budgets)
+
+A removal marker is a budget record with `amount_minor = NULL`. It works the same way for **overall** budgets (`category_id IS NULL`) and **category** budgets:
+
+- Because the limit for a month comes from the **latest** record on or before that month, a removal marker at month *M* stops any earlier budget from continuing into *M* and every later month.
+- Months before *M* still resolve to the earlier record, so their history is unchanged.
+- A budget can be set again later; the new record takes over from its own month.
+- If a budget is set and then removed **in the same month**, the upsert overwrites that month's record with the marker. The previous month's budget still ends at *M*.
+- The two read queries treat a marker differently, so the app must handle both: the overall query (§8.1) **returns** the marker row with `NULL`; the category query **excludes** markers. In both cases the app treats "row with `NULL`" exactly like "no row" — **no budget for that month**.
+
+Verified against real SQLite (9 November 2026):
+
+| Scenario | Months checked → expected limit | Result |
+|---|---|---|
+| Overall: set Rs 20,000 in Jan 2026, removed Apr, set Rs 30,000 Jul | Dec 2025 none · Jan–Mar Rs 20,000 · Apr–Jun none · Jul onward Rs 30,000 | Pass |
+| Overall: set Rs 40,000 then removed, both in Sep 2026 | Aug Rs 30,000 · Sep onward none | Pass |
+| Category: set Rs 8,000 Jan, removed May, set Rs 9,000 Aug | Apr Rs 8,000 · May–Jul none · Aug Rs 9,000 | Pass |
+
+**Example** — Food & Groceries:
+
+| Row | `effective_month` | `amount_minor` | Meaning |
+|---|---|---|---|
+| 1 | 2026-01 | 800000 | Rs 8,000 from January |
+| 2 | 2026-06 | NULL | Budget removed from June |
+| 3 | 2026-09 | 1100000 | Rs 11,000 from September |
+
+| Month viewed | Limit |
+|---|---|
+| Dec 2025 | none |
+| Jan–May 2026 | Rs 8,000 |
+| Jun–Aug 2026 | none |
+| Sep 2026 onward | Rs 11,000 |
+
+### 5.4 Related rules
+
+- **Archiving preserves budget history.** Archiving a category with an active budget writes a removal marker for the archive month (after confirmation; D-21) — in the same database transaction as the archive. No budget records are deleted:
+  - From the archive month onward, the category's budget does **not** appear as an active category budget.
+  - Past months' Budgets views and reports keep the category's historical budget (limit, spent, status) exactly as it was.
+  - Restoring the category does **not** restore the budget automatically; the user sets a new one if wanted.
+  - *Verified:* a category with a budget from Feb 2026, archived in Oct 2026, still shows its budget for Sep 2026, shows none for Oct 2026 and later, keeps both budget records, and shows no budget after being restored.
+- **Category deletion:**
+  - A category used by **any transaction** cannot be deleted — including custom categories with transaction history. The `ON DELETE RESTRICT` foreign key on `transactions.category_id` blocks it; the user can only archive it. *(Verified.)*
+  - Default categories can never be deleted (trigger). *(Verified.)*
+  - A custom category with **no transactions** can be deleted. If it has **budget history**, the current SQL (`ON DELETE CASCADE` on `budgets.category_id`) also deletes its budget records — see §5.5. *(Verified.)*
+- Income categories cannot have budgets (trigger).
+- Overall spending for month *M* = all expense transactions in *M*, regardless of category budgets (FR-BUD-07).
+
+### 5.5 Pending supervisor decision — deleting a category that has budget history
+
+> **Status: requires supervisor approval.** The SQL in §8 is unchanged until this is decided.
+
+**Situation:** a custom category has never been used by a transaction, but the user once set a budget for it. Under the current design, deleting the category also deletes its budget records.
+
+**Consequences of the current design (Option A):**
+- Past months' Budgets views no longer show that category's budget row. (Spending for it was always Rs 0, because it had no transactions.)
+- Overall budget history, transactions, balance, and reports are **not** affected.
+- The deletion cannot be undone.
+
+| Option | Behaviour | Changes needed if chosen |
+|---|---|---|
+| **A. Delete with consequence shown** (current SQL) | Deletion allowed; the confirmation dialog must state: *"This category's budget history will also be deleted. Past months will no longer show this budget. This can't be undone."* | Dialog wording in UI_UX_AND_BRANDING.md §5.10; a test case for the cascade |
+| **B. Block deletion if budget history exists** (recommended) | Category can only be archived, exactly like a category with transactions. No history is ever deleted. | `budgets.category_id` changes from `ON DELETE CASCADE` to `ON DELETE RESTRICT`; FR-CAT-06 wording; Category form message ("Has budget history — archive it instead"); test cases |
+
+**Recommendation: Option B.** It is consistent with the rule that historical records are never removed, it is simpler to explain ("used categories — by transactions or budgets — are archived, not deleted"), and the only cost is that an unused category with a budget must be archived instead of deleted. Whichever option is approved will be recorded in the Decision Log as a new decision, and the affected documents will be updated together.
+
+---
+
+## 6. Money handling
+
+### 6.1 Storage
+
+All amounts are **integers in paisa** (1 rupee = 100 paisa). Decimal (floating-point) numbers are never stored or used for arithmetic, because they cannot represent many decimal values exactly (`0.1 + 0.2 = 0.30000000000000004`).
+
+| User enters | Stored `amount_minor` |
+|---|---|
+| `1250` | `125000` |
+| `1,250.5` | `125050` |
+| `0.75` | `75` |
+| `99999999.99` | `9999999999` (maximum) |
+
+### 6.2 Parsing (text → paisa)
+
+Implemented as a pure function, `parseAmountToMinor(text)`, **without** converting through a floating-point number:
+
+1. Remove spaces and thousands separators (`,`).
+2. Accept only: digits, optionally followed by `.` and 1–2 digits. Otherwise → validation error.
+3. Split into rupees and paisa parts; pad paisa to 2 digits (`"5"` → `"50"`).
+4. `minor = rupees × 100 + paisa` using integer arithmetic.
+5. Reject 0 and values above 9,999,999,999.
+
+### 6.3 Formatting (paisa → text)
+
+`formatMinor(minor)` (pure function, custom — not `Intl`, D-27):
+
+| `amount_minor` | Output |
+|---|---|
+| `125000` | `Rs 1,250` |
+| `125050` | `Rs 1,250.50` |
+| `5` | `Rs 0.05` |
+| `-125000` (e.g. negative balance) | `−Rs 1,250` |
+| `1000000000` | `Rs 10,000,000` |
+
+- Thousands are grouped in threes (`1,250,000`).
+- Decimals are shown only when the paisa part is non-zero; when shown, always 2 digits.
+- In lists, income is prefixed `+` and expense `−` (true minus sign U+2212).
+
+### 6.4 Calculations
+
+| Value | Formula (integer paisa) |
+|---|---|
+| Available balance | `SUM(income) − SUM(expense)` over all transactions |
+| Period income / expense | `SUM(amount_minor)` filtered by type and date range |
+| Net | income − expense |
+| Budget remaining | `limit − spent` (negative = over budget) |
+| Budget status | see table below (only the bounded `limit` is multiplied) |
+| Display percentage | `floor(spent × 100 / limit)` computed with the safe `mulDiv` helper (§6.5) — display only |
+| Category share (reports) | `round(categoryTotal × 1000 / total) / 10` → one decimal place, computed with `mulDiv` (§6.5) — display only |
+
+**Budget status** — the warning threshold is derived from the limit, so the unbounded `spent` total is never multiplied:
+
+`warningThreshold = floor((4 × limit + 4) / 5)` — the smallest whole-paisa amount that is at least 80 % of the limit.
+
+| Status | Condition |
+|---|---|
+| On track | `spent < warningThreshold` |
+| Warning | `spent ≥ warningThreshold` and `spent < limit` |
+| Limit reached | `spent = limit` |
+| Over budget | `spent > limit` |
+
+These conditions give exactly the same results as "spent ≥ 80 % of limit" in exact arithmetic (checked during Phase 0 against 500,000 random and boundary pairs, with no differences). `4 × limit + 4` is at most 39,999,999,996, which is far inside the safe range because a budget limit is at most 9,999,999,999 paisa.
+
+> **Correction (Phase 0 review):** an earlier draft compared `spent × 100` with `limit × 80`. Multiplying `spent` (a monthly total that is not bounded by a single maximum) could exceed JavaScript's safe range, so it was replaced with the threshold form above. The behaviour at 80 % and 100 % is unchanged.
+
+### 6.5 Integer safety rules
+
+JavaScript numbers represent integers exactly only up to `Number.MAX_SAFE_INTEGER` = 9,007,199,254,740,991. Every money value and every intermediate result must stay within this range.
+
+| Rule | Detail |
+|---|---|
+| Single amounts are bounded | Transaction and budget amounts are 1 to 9,999,999,999 paisa (database `CHECK` + validation). |
+| Totals are checked | Every total read from SQLite (`SUM`, balance) must pass `Number.isSafeInteger()`. If one ever fails, it is treated as a data error (friendly message, logged in development) and is never displayed as if it were correct. SQLite itself stores integers in 64 bits and raises an error instead of overflowing. |
+| Addition and subtraction | Allowed on checked totals: two safe values with the same sign (income and expense totals are both ≥ 0) subtract safely; balance = income − expense stays in range. |
+| Multiplication | Never multiply an unbounded total by a constant. Multiply only bounded values (such as `4 × limit`), or use `mulDiv`. |
+| `mulDiv(a, b, c)` | Pure helper returning `floor(a × b / c)` exactly. If `a × b` is guaranteed ≤ `MAX_SAFE_INTEGER` it uses normal integer arithmetic; otherwise it uses JavaScript `BigInt` and converts the (small, display-only) result back to a number. Rounded variants are built from the same helper. BigInt support in Hermes is verified on the device in Phase 2; if unavailable, the fallback is to cap the displayed value (e.g. "999 %+") when the safe bound would be exceeded. |
+| No floating-point money | Division results are used only for display percentages, never stored and never fed back into money calculations. |
+
+**Realistic headroom:** the safe range allows roughly 900,000 transactions of the maximum single amount in one total — far beyond realistic personal use. The rules above make sure that, even in extreme cases, the app shows an error rather than a wrong number.
+
+---
+
+## 7. Date and time handling
+
+| Value | Format | Source |
+|---|---|---|
+| Transaction date | `YYYY-MM-DD` (local date) | Date picker; default = today in the device's time zone |
+| Budget month | `YYYY-MM` | Derived from local "today" |
+| `created_at` / `updated_at` | ISO 8601 UTC | `new Date().toISOString()` |
+
+- Storing the **local date as text** avoids time-zone bugs (for example, a 1 a.m. expense in Pakistan appearing on the previous day if stored as UTC midnight).
+- Text dates in `YYYY-MM-DD` sort and compare correctly as strings, so range queries use `date >= :start AND date < :endExclusive`.
+- **Valid range:** `2000-01-01` to today (D-17). The database checks the format, the calendar validity (e.g. rejects `2026-02-30`) and the lower bound; the app checks "not in the future".
+- **Week:** Monday–Sunday (D-25), computed with `date-fns` (`weekStartsOn: 1`).
+- **Display:** "Today", "Yesterday", otherwise `Tue, 3 Nov` (current year) or `3 Nov 2025` (other years).
+- If the user changes the phone's date or time zone, existing transactions keep their stored dates.
+
+---
+
+## 8. Schema (migration 1)
+
+The following SQL is the proposed content of migration 1. It was **executed and tested during Phase 0** against SQLite 3.53.1 (68 automated checks covering every constraint, trigger, unique index, the budget-history queries, and the reset procedure; all passed). It will be re-verified against the SQLite version bundled with `expo-sqlite` in Phase 3.
+
+```sql
+-- Tables ---------------------------------------------------------------
+
+CREATE TABLE categories (
+  id           INTEGER PRIMARY KEY,
+  name         TEXT    NOT NULL CHECK (length(name) BETWEEN 1 AND 30 AND name = trim(name)),
+  type         TEXT    NOT NULL CHECK (type IN ('income', 'expense')),
+  icon         TEXT    NOT NULL,
+  color        TEXT    NOT NULL,
+  is_default   INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+  default_key  TEXT    UNIQUE,
+  is_archived  INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+  sort_order   INTEGER NOT NULL DEFAULT 0,
+  created_at   TEXT    NOT NULL,
+  updated_at   TEXT    NOT NULL,
+  CHECK ((is_default = 1) = (default_key IS NOT NULL))
+) STRICT;
+
+CREATE TABLE transactions (
+  id            INTEGER PRIMARY KEY,
+  type          TEXT    NOT NULL CHECK (type IN ('income', 'expense')),
+  amount_minor  INTEGER NOT NULL CHECK (amount_minor BETWEEN 1 AND 9999999999),
+  category_id   INTEGER NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
+  date          TEXT    NOT NULL CHECK (date(date) IS date AND date >= '2000-01-01'),
+  note          TEXT    CHECK (note IS NULL OR (length(note) BETWEEN 1 AND 200 AND note = trim(note))),
+  created_at    TEXT    NOT NULL,
+  updated_at    TEXT    NOT NULL
+) STRICT;
+
+CREATE TABLE budgets (
+  id               INTEGER PRIMARY KEY,
+  category_id      INTEGER REFERENCES categories (id) ON DELETE CASCADE,
+  effective_month  TEXT    NOT NULL CHECK (date(effective_month || '-01') IS (effective_month || '-01')),
+  amount_minor     INTEGER CHECK (amount_minor IS NULL OR amount_minor BETWEEN 1 AND 9999999999),
+  created_at       TEXT    NOT NULL,
+  updated_at       TEXT    NOT NULL
+) STRICT;
+
+CREATE TABLE settings (
+  key         TEXT PRIMARY KEY,
+  value       TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+) STRICT;
+
+-- Indexes --------------------------------------------------------------
+
+CREATE UNIQUE INDEX ux_categories_type_name ON categories (type, name COLLATE NOCASE);
+
+CREATE INDEX ix_transactions_date          ON transactions (date);
+CREATE INDEX ix_transactions_category_date ON transactions (category_id, date);
+CREATE INDEX ix_transactions_type_date     ON transactions (type, date);
+
+CREATE UNIQUE INDEX ux_budgets_category_month ON budgets (category_id, effective_month)
+  WHERE category_id IS NOT NULL;
+CREATE UNIQUE INDEX ux_budgets_overall_month  ON budgets (effective_month)
+  WHERE category_id IS NULL;
+
+-- Integrity triggers ---------------------------------------------------
+
+CREATE TRIGGER trg_transactions_type_match_insert
+BEFORE INSERT ON transactions
+WHEN NEW.type IS NOT (SELECT type FROM categories WHERE id = NEW.category_id)
+BEGIN SELECT RAISE(ABORT, 'CATEGORY_TYPE_MISMATCH'); END;
+
+CREATE TRIGGER trg_transactions_type_match_update
+BEFORE UPDATE OF type, category_id ON transactions
+WHEN NEW.type IS NOT (SELECT type FROM categories WHERE id = NEW.category_id)
+BEGIN SELECT RAISE(ABORT, 'CATEGORY_TYPE_MISMATCH'); END;
+
+CREATE TRIGGER trg_transactions_archived_category_insert
+BEFORE INSERT ON transactions
+WHEN (SELECT is_archived FROM categories WHERE id = NEW.category_id) = 1
+BEGIN SELECT RAISE(ABORT, 'CATEGORY_ARCHIVED'); END;
+
+CREATE TRIGGER trg_transactions_archived_category_update
+BEFORE UPDATE OF category_id ON transactions
+WHEN NEW.category_id IS NOT OLD.category_id
+ AND (SELECT is_archived FROM categories WHERE id = NEW.category_id) = 1
+BEGIN SELECT RAISE(ABORT, 'CATEGORY_ARCHIVED'); END;
+
+CREATE TRIGGER trg_categories_type_immutable
+BEFORE UPDATE OF type ON categories
+WHEN NEW.type IS NOT OLD.type
+BEGIN SELECT RAISE(ABORT, 'CATEGORY_TYPE_IMMUTABLE'); END;
+
+CREATE TRIGGER trg_categories_default_not_deletable
+BEFORE DELETE ON categories
+WHEN OLD.is_default = 1
+BEGIN SELECT RAISE(ABORT, 'DEFAULT_CATEGORY_NOT_DELETABLE'); END;
+
+CREATE TRIGGER trg_budgets_expense_category_insert
+BEFORE INSERT ON budgets
+WHEN NEW.category_id IS NOT NULL
+ AND (SELECT type FROM categories WHERE id = NEW.category_id) IS NOT 'expense'
+BEGIN SELECT RAISE(ABORT, 'BUDGET_CATEGORY_NOT_EXPENSE'); END;
+
+CREATE TRIGGER trg_budgets_expense_category_update
+BEFORE UPDATE OF category_id ON budgets
+WHEN NEW.category_id IS NOT NULL
+ AND (SELECT type FROM categories WHERE id = NEW.category_id) IS NOT 'expense'
+BEGIN SELECT RAISE(ABORT, 'BUDGET_CATEGORY_NOT_EXPENSE'); END;
+```
+
+**Seed data (same migration, same transaction):** the 13 default categories from [FEATURES.md §3](FEATURES.md#3-default-categories) with `is_default = 1` and a `default_key`, plus settings `theme = system` and `onboarding_complete = 0`.
+
+### 8.1 Key queries (verified in Phase 0)
+
+```sql
+-- Overall budget limit for a month (:month = 'YYYY-MM'); NULL/no row = no budget
+SELECT amount_minor FROM budgets
+WHERE category_id IS NULL AND effective_month <= :month
+ORDER BY effective_month DESC LIMIT 1;
+
+-- Category budget limits in effect for a month (removed markers excluded)
+SELECT b.category_id, b.amount_minor
+FROM budgets b
+WHERE b.category_id IS NOT NULL
+  AND b.effective_month = (SELECT MAX(b2.effective_month) FROM budgets b2
+                           WHERE b2.category_id = b.category_id
+                             AND b2.effective_month <= :month)
+  AND b.amount_minor IS NOT NULL;
+
+-- Set/change a category budget for the current month (upsert on the partial index)
+INSERT INTO budgets (category_id, effective_month, amount_minor, created_at, updated_at)
+VALUES (:categoryId, :month, :amountMinor, :now, :now)
+ON CONFLICT (category_id, effective_month) WHERE category_id IS NOT NULL
+DO UPDATE SET amount_minor = excluded.amount_minor, updated_at = excluded.updated_at;
+
+-- Expense total per category in a date range
+SELECT category_id, SUM(amount_minor) AS total
+FROM transactions
+WHERE type = 'expense' AND date >= :start AND date < :endExclusive
+GROUP BY category_id;
+```
+
+### 8.2 Reset procedure (one transaction)
+
+1. `DELETE FROM transactions;`
+2. `DELETE FROM budgets;`
+3. `DELETE FROM categories WHERE is_default = 0;`
+4. Rename every default category to a temporary unique name (`'__reset_' || id`). *This step prevents a unique-name conflict if the user had renamed one default category to another default's original name — a case found while testing.*
+5. For each default (matched by `default_key`): restore original name, icon, colour, sort order; set `is_archived = 0`.
+6. Settings are not changed.
+
+If any step fails, the whole transaction is rolled back and no data is lost (NFR-05).
+
+---
+
+## 9. Migrations
+
+| Topic | Design |
+|---|---|
+| Version tracking | `PRAGMA user_version` stores the schema version (0 = new database). |
+| Migration list | An ordered array in `src/db/migrations/` — `{ version: 1, up: '<SQL>' }`, `{ version: 2, … }`. Migrations are **never edited after release**; changes are new migrations. |
+| Runner | On app start (`SQLiteProvider`'s initialisation), set PRAGMAs, read `user_version`, run each pending migration **inside its own transaction**, then set `user_version` to that migration's version. |
+| Failure | If a migration fails, its transaction rolls back, the version stays unchanged, and the app shows the database error screen (no partial schema). |
+| Empty database | First launch: `user_version = 0` → migration 1 creates the schema and seeds defaults → Welcome screen. |
+| Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)). |
+| Development resets | During development, the database can be deleted by clearing Expo Go's data or through Settings → Reset all data. |
+
+---
+
+## 10. Data protection, persistence, and limitations
+
+- **Not encrypted.** The database file is stored in the app's private storage, which other normal apps cannot read, but it is **not encrypted**. A rooted device or forensic tools could read it. Encryption (SQLCipher) is future work because it requires a development build.
+- **No sensitive credentials** are stored — no passwords, card numbers, or bank logins.
+- **Uninstalling the app can delete all data.** There is no backup/restore in Version 1, and Android's system backup is not relied upon.
+- **During development in Expo Go**, the database lives inside Expo Go's storage; clearing Expo Go's data or uninstalling Expo Go deletes it.
+- **SQL injection** is prevented by always using parameter binding (`?` / `:name`), never string concatenation of user input.
+- **CSV export (stretch):** cells beginning with `=`, `+`, `-`, or `@` are prefixed with `'` to prevent spreadsheet formula injection.
+
+## 11. Error codes raised by the database
+
+| Code | Raised when | User message |
+|---|---|---|
+| `CATEGORY_TYPE_MISMATCH` | Transaction type ≠ category type (or category missing) | "This category doesn't match the transaction type." |
+| `CATEGORY_ARCHIVED` | Inserting with, or switching to, an archived category | "This category is archived. Choose another one." |
+| `CATEGORY_TYPE_IMMUTABLE` | Changing a category's type | "A category's type can't be changed." |
+| `DEFAULT_CATEGORY_NOT_DELETABLE` | Deleting a default category | "Default categories can't be deleted, but you can archive them." |
+| `BUDGET_CATEGORY_NOT_EXPENSE` | Budget on an income category | "Budgets can only be set for expense categories." |
+| SQLite `UNIQUE` | Duplicate category name / budget month | Field-specific message |
+| SQLite `FOREIGN KEY` | Deleting a category in use | "This category is used by transactions — archive it instead." |
+| SQLite `CHECK` | Invalid amount, date, or text length | Field-specific message (normally caught earlier by validation) |
+
+The app maps these codes to friendly messages in one place (`src/db/errors.ts`). The validation layer should catch almost all problems first; database errors are the last line of defence.

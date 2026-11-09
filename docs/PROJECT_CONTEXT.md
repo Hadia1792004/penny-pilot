@@ -1,0 +1,125 @@
+# Project Context
+
+> **Project:** Hisaab — *Every rupee, accounted for.*
+> **Document status:** Phase 0 — Draft for supervisor review
+> **Last updated:** 9 November 2026
+
+This document is the single entry point for anyone (student, supervisor, or AI assistant) who needs to understand the project quickly. It records **what** is being built, **why**, the **constraints**, and every **finalized decision**. Other documents go into detail; when they disagree with the Decision Log below, the Decision Log wins and the conflicting document must be corrected.
+
+---
+
+## 1. Project summary
+
+Hisaab is an offline-first personal expense tracker for Android, built with React Native, Expo, and TypeScript. Users record income and expenses, organise them into categories, set monthly budgets, and understand their spending through summaries and charts. All data is stored locally on the phone in a SQLite database. There is no account, no backend, and no internet requirement.
+
+## 2. Academic context
+
+| Item | Detail |
+|---|---|
+| Student |  Hadia Hassan — 50-FET/BSCET/F23 |
+| Programme | BS Computer Engineering Technology |
+| Institution | International Islamic University Islamabad — Computer Engineering Technology |
+| Supervisor | Muhammad Arslan Butt |
+| Project type | Practical software development project (individual) |
+| Deadline | `[To be confirmed with supervisor]` |
+
+> Placeholders in `[brackets]` must be filled in by the student before submission.
+
+## 3. Development environment
+
+| Item | Value |
+|---|---|
+| Operating system | Windows 10 |
+| Editor | Visual Studio Code |
+| AI assistance | Claude Code (in VS Code) |
+| Node.js | 24 LTS (24.3 or newer) — see [TECH_STACK_AND_LIBRARIES.md](TECH_STACK_AND_LIBRARIES.md) |
+| Test device | The student's physical Android phone, using **Expo Go** |
+| Emulator | Not used / not assumed available |
+
+## 4. Working rules (summary of the master brief)
+
+1. React Native with Expo; **not** RapidNative.
+2. TypeScript throughout.
+3. Android first.
+4. Planning and documentation are completed and **approved by the supervisor before any code is written**.
+5. Work is divided into phases; a phase is complete only when its acceptance criteria and tests pass.
+6. No library is added without checking maintenance status, Expo compatibility, and need.
+7. Nothing is reported as implemented or tested unless it has actually been verified.
+8. No secrets in source code or Git.
+9. Git commits at meaningful milestones.
+10. Approved requirements are never changed silently; changes are explained and confirmed first.
+
+## 5. Decision Log
+
+Status key: **Approved** = confirmed by the student · **Recommended** = proposed during the final consistency review and documented here so it is visible for review; the student/supervisor may change it before approval.
+
+### 5.1 Product decisions
+
+| ID | Decision | Status |
+|---|---|---|
+| D-01 | Application name **Hisaab**, tagline **"Every rupee, accounted for."** | Approved |
+| D-02 | Android first; iOS is not tested in Version 1. | Approved |
+| D-03 | React Native + Expo + TypeScript. | Approved |
+| D-04 | Five bottom tabs — Home, Transactions, Budgets, Reports, Settings — plus a floating Add Transaction button on Home and Transactions. | Approved |
+| D-05 | Offline-first; no backend, no cloud sync, no accounts in Version 1. | Approved |
+| D-06 | Local database: Expo SQLite. | Approved |
+| D-07 | English-only user interface in Version 1. | Approved |
+| D-08 | **PKR only.** No currency selection setting. Amounts are formatted as `Rs 1,250` / `Rs 1,250.50`. | Approved |
+| D-09 | Monthly **repeating** budgets: one overall budget and optional per-category budgets. | Approved |
+| D-10 | Default categories plus custom categories (create, edit, archive). | Approved |
+| D-11 | Themes: Light, Dark, System (default System). | Approved |
+| D-12 | No authentication / app lock in Version 1. | Approved |
+| D-13 | Testing on the physical Android phone is mandatory; Expo Go is used if the selected SDK and libraries support it. | Approved |
+| D-14 | MVP scope as listed in [FEATURES.md](FEATURES.md); CSV export is a stretch goal; PDF export, recurring transactions, authentication, cloud backup, notifications, currency conversion are out of scope. | Approved |
+| D-15 | A single Welcome screen on first launch (no multi-slide onboarding). | Approved |
+
+### 5.2 Decisions from the final consistency review
+
+| ID | Decision | Reason | Status |
+|---|---|---|---|
+| D-16 | **Budgets are stored as effective-dated records.** A budget change creates or updates a record that takes effect from the current month onward; earlier months keep the limit that applied at the time. Past months' budgets are read-only. | Satisfies "repeating monthly" (D-09) **and** "changing a budget must not change previous months' reports". Details in [DATABASE_DESIGN.md §5](DATABASE_DESIGN.md#5-budget-history-model). | Recommended |
+| D-17 | **Future-dated transactions are not allowed.** Valid dates are 1 January 2000 to today (device local date). | Simpler option. Planned expenses would need a separate "scheduled" state, would distort balance and budget figures, and overlap with recurring transactions (out of scope). | Recommended |
+| D-18 | **A category's type (income/expense) cannot be changed after creation.** | Guarantees that a transaction's type always matches its category's type, even for existing transactions. | Recommended |
+| D-19 | Transaction/category type match is enforced in **three layers**: form validation (Zod), the repository layer, and SQLite triggers. | Defence in depth; the database rejects bad data even if UI code has a bug. | Recommended |
+| D-20 | **Categories used by any transaction cannot be deleted**, only archived. Default categories can never be deleted, but may be renamed, re-iconed, recoloured, or archived. | Keeps history intact. | Recommended |
+| D-21 | Archiving a category that has an active budget ends that budget from the current month (after a confirmation dialog). Archived categories cannot be chosen for new transactions; existing transactions keep them. | Avoids "invisible" budgets. | Recommended |
+| D-22 | Category budgets may add up to more than the overall budget; the app shows an informational notice but does not block it. | Simple, non-blocking, still honest to the user. | Recommended |
+| D-23 | Budget warning thresholds are **fixed** in Version 1: warning at ≥ 80 %, exceeded at ≥ 100 %. No setting to change them. | Removes an unnecessary setting. | Recommended |
+| D-24 | There is no separate "opening balance" feature. Users record money they already have as an income transaction (category *Other Income*); the Home empty state explains this. | Avoids a special-case data type. | Recommended |
+| D-25 | Weeks start on **Monday**; months are calendar months. | Common convention in Pakistan (ISO 8601). | Recommended |
+| D-26 | **Reset all data** deletes all transactions, budgets, and custom categories, and restores default categories to their original state. It keeps the theme setting and does not show the Welcome screen again. Requires two confirmations. | Clear, predictable behaviour. | Recommended |
+| D-27 | Money is stored as **integer paisa** and formatted by a small custom formatter (not `Intl`). | Exact arithmetic; deterministic, testable output that does not depend on the JavaScript engine's locale data. | Recommended |
+| D-28 | Real-database testing uses (a) Jest tests that run the app's actual SQL migrations and queries against real SQLite via Node's built-in `node:sqlite`, and (b) a **development-only Diagnostics screen** that runs database self-tests on the phone using the real `expo-sqlite`. The Diagnostics screen is excluded from release builds. | Meets the requirement to test migrations and real database operations, not only mocks. | Recommended |
+| D-29 | Expo SDK target is **SDK 58**, to be **confirmed at the start of Phase 1** by checking which SDK the installed Expo Go supports. All library versions are re-verified at that point. | Expo Go supports only one SDK at a time. | Recommended |
+| D-30 | If Expo Go later moves to a newer SDK during development, the project performs a **controlled SDK upgrade** on a separate branch with full regression testing (see [TECH_STACK_AND_LIBRARIES.md §6](TECH_STACK_AND_LIBRARIES.md#6-expo-go-and-sdk-compatibility-policy)). | Replaces any "disable auto-update" approach. | Recommended |
+
+### 5.3 Change control
+
+After supervisor approval, any change to a decision above must be:
+
+1. Proposed with its reason and impact (screens, database, tests, timeline).
+2. Confirmed by the student (and the supervisor for scope changes).
+3. Recorded here as a new row (`D-31`, …) with the date; the old row is marked *Superseded by D-xx*, never deleted.
+
+## 6. Known limitations (Version 1)
+
+- The SQLite database is **not encrypted**. Anyone with low-level access to the device's app storage (for example a rooted phone or forensic tools) could read it. The app stores no passwords or bank credentials.
+- Data lives only on the phone. **Uninstalling the app can delete all data.** (During development in Expo Go, the data belongs to Expo Go; clearing Expo Go's storage or uninstalling it also deletes the data.) Android's own system backup is not relied upon.
+- No backup/restore, no sync between devices.
+- PKR only; English only; Android only.
+
+## 7. Document map
+
+| Document | Purpose |
+|---|---|
+| [README.md](../README.md) | Overview for visitors to the repository |
+| [PROBLEM_STATEMENT_AND_OBJECTIVES.md](PROBLEM_STATEMENT_AND_OBJECTIVES.md) | Why the project exists and what it must achieve |
+| [SCOPE_AND_REQUIREMENTS.md](SCOPE_AND_REQUIREMENTS.md) | Scope, functional and non-functional requirements (with IDs) |
+| [FEATURES.md](FEATURES.md) | Feature catalogue with MVP / stretch / future classification |
+| [UI_UX_AND_BRANDING.md](UI_UX_AND_BRANDING.md) | Brand, design system, screen specifications, navigation |
+| [TECH_STACK_AND_LIBRARIES.md](TECH_STACK_AND_LIBRARIES.md) | Technology choices, alternatives, installation plan |
+| [DATABASE_DESIGN.md](DATABASE_DESIGN.md) | Schema, validation, money and date handling, migrations |
+| [APP_ARCHITECTURE.md](APP_ARCHITECTURE.md) | Layers, folders, data flow, error handling |
+| [DEVELOPMENT_PHASES.md](DEVELOPMENT_PHASES.md) | Phase plan with tasks, tests, acceptance criteria |
+| [TESTING_STRATEGY.md](TESTING_STRATEGY.md) | Test levels, tools, test cases, device testing |
+| [GIT_WORKFLOW.md](GIT_WORKFLOW.md) | Branching, commits, GitHub setup, supervisor review |

@@ -1,0 +1,347 @@
+# Testing Strategy
+
+> **Project:** Hisaab — *Every rupee, accounted for.*
+> **Document status:** Phase 0 — Draft for supervisor review
+
+Testing is mandatory in every **implementation phase (Phases 1–9)**. A phase is not complete until its tests have been **run** and the **actual** results recorded. No result is ever reported without being observed. Phase 0 has no application to test; it is verified separately (§1.1).
+
+---
+
+## 1. Objectives
+
+1. Prove every requirement in [SCOPE_AND_REQUIREMENTS.md](SCOPE_AND_REQUIREMENTS.md) works as specified.
+2. Guarantee money and budget calculations are exact.
+3. Prove that data is stored correctly and **persists** after closing and reopening the app.
+4. Prove the database itself rejects invalid data (not only the UI).
+5. Catch regressions when later phases change earlier code.
+
+### 1.1 Verification by phase
+
+| Phases | What is verified | How |
+|---|---|---|
+| **Phase 0** (planning) | The plan, not an app. No application exists yet, so there are **no** automated application tests, component tests, or physical-device tests in Phase 0. | (1) **Documentation review:** cross-document consistency of decisions, requirement IDs, field names, and links, plus supervisor review. (2) **Requirements-to-test traceability planning:** every functional requirement is mapped to at least one planned test case (§7) and to the phase that delivers it. (3) **Database schema verification:** the proposed SQL in DATABASE_DESIGN.md is executed against real SQLite to check its constraints, triggers, indexes, and key queries (design verification only — see §4.2). |
+| **Phases 1–9** (implementation) | The application. | All test levels in §2 apply — automated unit, component, database, and integration tests, and manual testing on the physical Android phone — according to the "When" column and each phase's acceptance criteria in DEVELOPMENT_PHASES.md. |
+
+## 2. Test levels
+
+The levels below apply to the **implementation phases (1–9)** only. "Every phase" and "each phase" in this table mean every implementation phase.
+
+| Level | What is tested | Tool | Runs on | When |
+|---|---|---|---|---|
+| **Unit** | Pure functions: money parse/format, date ranges, budget status, report aggregation, Zod schemas | Jest (`jest-expo`) | PC | Every phase, every commit |
+| **Component** | UI components and forms: rendering, interaction, validation messages | React Native Testing Library | PC | Phases 2–7 |
+| **Database (real SQLite)** | Migrations, constraints, triggers, repositories, queries — using the app's **actual SQL** | Jest + `node:sqlite` adapter | PC | Phases 3–7 |
+| **On-device database self-tests** | The same critical database checks using the **real `expo-sqlite`** on the phone | Diagnostics screen (development only) | Phone | Phases 3–8 |
+| **Integration** | Service + repository + database together (e.g. archive category ends budget) | Jest + `node:sqlite` | PC | Phases 3–7 |
+| **Functional (manual)** | End-to-end user flows from the test cases in §7 | Manual checklist | Phone (Expo Go) | Each phase; full run in Phase 8 |
+| **UI / accessibility** | Design conformance, both themes, contrast, large fonts, touch targets | Manual checklist | Phone | Phases 2, 8 |
+| **Validation** | Boundary and invalid input for every field | Unit + component + manual | PC + phone | Phases 3–5 |
+| **Persistence** | Data after app close, force stop, reload, phone restart | Manual | Phone | Phases 3, 5, 7, 8, 9 |
+| **Regression** | Full automated suite + smoke checklist | Jest + manual | PC + phone | End of every phase |
+| **Release** | Smoke + persistence on the release APK | Manual | Phone | Phase 9 |
+
+**Not used in Version 1:** emulator-based end-to-end tools (Detox, Maestro) — they need an emulator or extra infrastructure (constraint CON-1). Structured manual device testing replaces them.
+
+## 3. Coverage goals
+
+| Code | Target |
+|---|---|
+| `src/lib/` (money, dates, budget status) | ≥ 95 % lines, 100 % of documented examples and boundaries |
+| Services and repositories | ≥ 85 % lines |
+| UI components | Key behaviours tested; no fixed percentage |
+
+Coverage is a guide, not the goal; every business rule (BR-01…BR-09) must have at least one explicit test.
+
+## 4. Database testing in detail
+
+### 4.1 Why both mocks and real SQLite
+
+Mocked repositories are useful for testing hooks and screens quickly, but they cannot prove that the SQL, constraints, and migrations are correct. Therefore **every repository and migration is tested against real SQLite** (requirement from the student's review).
+
+### 4.2 Real-SQLite tests on the PC
+
+- The repositories depend on a `DbClient` interface ([APP_ARCHITECTURE.md §4](APP_ARCHITECTURE.md#4-database-access-design)).
+- In tests, `NodeDbClient` wraps Node's built-in `node:sqlite` (Node 24) and runs **the same migration and query code** as the app.
+- Each test file creates a fresh in-memory database (`:memory:`), runs all migrations, and inserts fixtures.
+- Persistence-style tests use a temporary file database: write → close → reopen → read.
+- These tests run in a Jest project with the `node` test environment, separate from the React Native component tests.
+- Prerequisites are verified at the start of Phase 3 (see [TECH_STACK_AND_LIBRARIES.md §4](TECH_STACK_AND_LIBRARIES.md#4-testing-tools-in-detail)).
+- **If `node:sqlite` has compatibility problems,** the alternatives are **evaluated during Phase 3** — for example another maintained SQLite engine for the Node test adapter, or relying on the on-device self-tests for real-database coverage. The evaluation, the option chosen, and its impact on test coverage are documented and reviewed (recorded as a decision in the Decision Log) **before** Phase 3 continues. No fallback is adopted automatically or treated as final without that review. Whatever is decided, on-device `expo-sqlite` testing (§4.4) remains mandatory.
+
+**Phase 0 evidence:** the proposed schema in [DATABASE_DESIGN.md §8](DATABASE_DESIGN.md#8-schema-migration-1) was executed against real SQLite 3.53.1 with 68 checks (constraints, triggers, partial unique indexes, budget-history queries, reset procedure); all passed. This is design verification only — not a test of the app, which does not exist yet.
+
+### 4.3 Migration tests
+
+| ID | Test |
+|---|---|
+| DBT-MIG-01 | Empty database → all migrations → `user_version` equals latest; all tables, indexes, and triggers exist. |
+| DBT-MIG-02 | 13 default categories and 2 settings are seeded exactly once; running the runner again changes nothing. |
+| DBT-MIG-03 | A failing migration rolls back completely and leaves `user_version` unchanged. |
+| DBT-MIG-04 | (From migration 2 onward) Previous version with sample data → upgrade → data preserved and valid. |
+| DBT-MIG-05 | `PRAGMA foreign_keys` is `1` on every opened connection. |
+| DBT-MIG-06 | `PRAGMA integrity_check` returns `ok` and `PRAGMA foreign_key_check` returns no rows after migration and after reset. |
+
+### 4.4 On-device database self-tests (Diagnostics screen)
+
+Run from Settings → Developer → Diagnostics (development mode only). Uses a separate temporary database file `hisaab_selftest.db`, deleted after the run; the user's data is never touched.
+
+| ID | Self-test |
+|---|---|
+| DEV-01 | Open database; report SQLite version; confirm ≥ 3.37 (STRICT support). |
+| DEV-02 | Run all migrations on an empty database; check `user_version`, tables, triggers. |
+| DEV-03 | `foreign_keys` is enabled. |
+| DEV-04 | Insert valid income and expense; read back identical values (amount, date, note). |
+| DEV-05 | Type mismatch rejected (`CATEGORY_TYPE_MISMATCH`). |
+| DEV-06 | Amount 0, negative, decimal (REAL), and above maximum rejected. |
+| DEV-07 | Invalid dates (`2026-02-30`, `2026-13-01`, `1999-12-31`) rejected. |
+| DEV-08 | Archived category rejected for new transactions. |
+| DEV-09 | Used category cannot be deleted; default category cannot be deleted. |
+| DEV-10 | Category type change rejected. |
+| DEV-11 | Budget history example (DATABASE_DESIGN.md §5.3) returns expected limits for each month. |
+| DEV-12 | Partial unique indexes reject duplicate overall/category budget months; upsert works. |
+| DEV-13 | Transaction rollback: a failing multi-step write leaves no partial changes. |
+| DEV-14 | Close and reopen the temporary file; data still present. |
+| DEV-15 | Reset procedure restores defaults, including the renamed-default edge case. |
+| DEV-16 | Integrity and foreign-key checks pass at the end. |
+
+Results are displayed on screen and recorded (screenshot + summary) in the phase test report.
+
+## 5. Device testing workflow (Expo Go)
+
+### 5.1 Setup (once, in Phase 1)
+
+1. Install **Expo Go** from the Play Store on the Android phone.
+2. Confirm the SDK version Expo Go supports matches the project ([TECH_STACK_AND_LIBRARIES.md §6](TECH_STACK_AND_LIBRARIES.md#6-expo-go-and-sdk-compatibility-policy)).
+3. Connect the phone and PC to the same Wi-Fi network (or the PC to the phone's hotspot).
+
+### 5.2 Daily workflow
+
+1. In VS Code's terminal, start the development server (`npx expo start`).
+2. Scan the QR code with Expo Go.
+3. Edit code → the app reloads on the phone automatically (Fast Refresh).
+4. If the phone cannot connect (common on university networks that isolate devices): use the phone's hotspot, or start the server in **tunnel** mode.
+
+### 5.3 Development build — is one needed?
+
+**No**, for every library selected for Version 1 (all are included in or compatible with Expo Go). A development build would only become necessary for a future library with custom native code (for example database encryption). The **release APK** in Phase 9 is built with EAS Build, which is different from a development build.
+
+### 5.4 Test device record
+
+Recorded in each test report: phone model, Android version, Expo Go version and SDK, app version/commit, theme, font size setting.
+
+## 6. Defect management
+
+| Severity | Definition | Example | Rule |
+|---|---|---|---|
+| Critical | Data loss/corruption, crash, wrong money calculation | Balance wrong after edit | Fix before the phase closes |
+| High | Core feature unusable, no workaround | Cannot save expense | Fix before the phase closes |
+| Medium | Feature works with a workaround or partly | Filter chip doesn't clear | Fix by Phase 8 |
+| Low | Cosmetic | Misaligned icon | Fix if time allows |
+
+Defects are logged as GitHub Issues (`bug` label + severity label) with steps to reproduce, expected vs. actual result, device details, and screenshot. Every fixed bug gets a regression test where automation is possible.
+
+## 7. Test cases
+
+Format: **ID · Requirement · Steps / input · Expected result**. Manual cases are run on the phone; cases marked **(A)** are also automated.
+
+### 7.1 Onboarding (TC-ONB)
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-ONB-01 | FR-ONB-01, 03 | Fresh install / cleared data → open app | Welcome screen; 13 default categories exist (A) |
+| TC-ONB-02 | FR-ONB-02 | Tap Get Started → close app → reopen | Home opens directly; Welcome not shown |
+| TC-ONB-03 | FR-ONB-02 | After onboarding, run Reset all data → reopen | Welcome still not shown |
+
+### 7.2 Dashboard (TC-DSH)
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-DSH-01 | FR-DSH-06 | No transactions | Balance Rs 0; empty state with tip about Other Income |
+| TC-DSH-02 | FR-DSH-01, 02 | Add income Rs 50,000 (this month), expense Rs 1,250.50 (this month), expense Rs 3,000 (last month) | Balance Rs 45,749.50; month income Rs 50,000; month expenses Rs 1,250.50 (A) |
+| TC-DSH-03 | FR-DSH-01 | Expenses exceed income by Rs 500 | Balance "−Rs 500" in expense colour (A) |
+| TC-DSH-04 | FR-DSH-03 | Add 7 transactions with different dates | Exactly 5 most recent shown, newest first; tap opens Edit |
+| TC-DSH-05 | FR-DSH-04 | Overall budget Rs 10,000; expenses this month Rs 8,500 | Snapshot shows Rs 8,500 of Rs 10,000, 85 %, "Warning" |
+| TC-DSH-06 | FR-DSH-07 | Edit a transaction amount, return to Home | All Home figures updated without restarting |
+| TC-DSH-07 | FR-DSH-05 | Tap the floating Add button on Home and on Transactions | Add Transaction opens as a modal; closing returns to the same tab |
+
+### 7.3 Transactions (TC-TXN)
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-TXN-01 | FR-TXN-01, 02 | Open Add | Type Expense; date Today; Save disabled/invalid until amount and category given |
+| TC-TXN-02 | FR-TXN-01 | Add income Rs 25,000, Salary, today, note "November salary" | Saved; appears in Home and History with "+Rs 25,000" (A) |
+| TC-TXN-03 | FR-TXN-01 | Add expense Rs 450, Transportation, yesterday, no note | Saved; date shown as "Yesterday"; note stored as NULL (A) |
+| TC-TXN-04 | FR-TXN-03 | Select Food, then switch to Income | Category cleared; only income categories shown |
+| TC-TXN-05 | FR-TXN-07 | Edit TC-TXN-03 amount to Rs 500 and date to 3 days ago | Changes saved; totals updated (A) |
+| TC-TXN-06 | FR-TXN-07 | Edit a transaction whose category was archived | Archived category shown selected; save succeeds |
+| TC-TXN-07 | FR-TXN-08 | Delete → Cancel | Transaction still exists |
+| TC-TXN-08 | FR-TXN-08 | Delete → Delete | Transaction removed; totals updated (A) |
+| TC-TXN-09 | FR-TXN-09 | Attempt to save expense with an income category directly through the service and through SQL | Rejected at service and database (`CATEGORY_TYPE_MISMATCH`) (A) |
+| TC-TXN-10 | FR-TXN-11 | Save valid transaction | Toast shown; modal closes |
+| TC-TXN-11 | — | Change amount, press Back | "Discard changes?" dialog |
+
+### 7.4 Input validation (TC-VAL)
+
+Requirements covered: FR-TXN-04 (amount), FR-TXN-05 (date), FR-TXN-06 (note), FR-TXN-10 (field-level messages; invalid data never saved). Budget amounts reuse these rules (FR-BUD-10).
+
+| ID | Field | Input | Expected |
+|---|---|---|---|
+| TC-VAL-01 | Amount | empty | "Enter an amount." (A) |
+| TC-VAL-02 | Amount | `0`, `0.00` | "Amount must be more than Rs 0." (A) |
+| TC-VAL-03 | Amount | `0.01` | Accepted → 1 paisa (A) |
+| TC-VAL-04 | Amount | `1,250.5` | Accepted → 125050 (A) |
+| TC-VAL-05 | Amount | `12.345` | "Use at most 2 decimal places." (A) |
+| TC-VAL-06 | Amount | `99999999.99` | Accepted (A) |
+| TC-VAL-07 | Amount | `100000000` | "Amount can't be more than Rs 99,999,999.99." (A) |
+| TC-VAL-08 | Amount | `-5`, `abc`, `1.2.3`, `.` | Rejected with a validation message (A) |
+| TC-VAL-09 | Category | none selected | "Choose a category." (A) |
+| TC-VAL-10 | Date | tomorrow (via service/test; picker blocks it) | "Date can't be in the future." (A) |
+| TC-VAL-11 | Date | today; 2000-01-01; 2024-02-29 | Accepted (A) |
+| TC-VAL-12 | Date | 1999-12-31; 2026-02-30 | Rejected (A) |
+| TC-VAL-13 | Note | 200 characters | Accepted (A) |
+| TC-VAL-14 | Note | 201 characters | Rejected / input stops at 200 (A) |
+| TC-VAL-15 | Note | only spaces | Saved as no note (NULL) (A) |
+| TC-VAL-16 | Money calc | 0.10 + 0.20 entered as two transactions | Total exactly Rs 0.30 (A) |
+
+### 7.5 Categories (TC-CAT)
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-CAT-01 | FR-CAT-01 | Fresh database | 9 expense + 4 income defaults, in order (A) |
+| TC-CAT-02 | FR-CAT-02 | Create expense category "Gym", icon, colour | Appears in pickers and list (A) |
+| TC-CAT-03 | FR-CAT-03 | Create expense "gym" when "Gym" exists | Duplicate error (A) |
+| TC-CAT-04 | FR-CAT-03 | Create income "Gym" when expense "Gym" exists | Allowed (A) |
+| TC-CAT-05 | FR-CAT-03 | Name empty / 31 characters / "  Gym  " | Errors / trimmed to "Gym" (A) |
+| TC-CAT-06 | FR-CAT-04 | Edit category screen | Type is read-only; database rejects type change (A) |
+| TC-CAT-07 | FR-CAT-05 | Archive "Gym" | Hidden from Add pickers; old transactions still show "Gym" (A) |
+| TC-CAT-08 | FR-CAT-05 | Restore "Gym" | Available again |
+| TC-CAT-09 | FR-CAT-06 | Delete unused custom category | Deleted (A) |
+| TC-CAT-10 | FR-CAT-06 | Delete used custom category | Blocked; "archive it instead" message (A) |
+| TC-CAT-11 | FR-CAT-06 | Delete default category | Not offered; database rejects (A) |
+| TC-CAT-12 | FR-CAT-07 | Archive category with active budget → confirm | Category archived; budget removed from current month; past months unchanged (A) |
+
+### 7.6 History (TC-HIS)
+
+Fixture: 30 transactions across 3 months, both types, 6 categories, notes including "Uber", "uber eats", "Books".
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-HIS-01 | FR-HIS-01 | Open Transactions | Grouped by date, newest first, correct daily net totals (A) |
+| TC-HIS-02 | FR-HIS-02 | Search "uber" | Both "Uber" and "uber eats" rows; nothing else (A) |
+| TC-HIS-03 | FR-HIS-02 | Search a category name, e.g. "Educ" | All Education transactions (A) |
+| TC-HIS-04 | FR-HIS-03 | Type = Income | Only income (A) |
+| TC-HIS-05 | FR-HIS-04 | Categories = Food + Transportation | Only those two categories (A) |
+| TC-HIS-06 | FR-HIS-05 | Last month | Only previous calendar month (A) |
+| TC-HIS-07 | FR-HIS-05 | Custom range, start after end | Error; Apply disabled |
+| TC-HIS-08 | FR-HIS-06 | Sort by highest amount | Descending amounts (A) |
+| TC-HIS-09 | FR-HIS-07 | Expense + Food + This month + search "lunch" + oldest first | Exactly the matching rows in the right order (A) |
+| TC-HIS-10 | FR-HIS-07 | Clear all | Default view restored |
+| TC-HIS-11 | FR-HIS-08 | Filters with no matches; empty database | Correct, distinct empty states |
+| TC-HIS-12 | FR-HIS-09 | 1,000 seeded transactions | Smooth scrolling; filter updates ≤ 500 ms |
+
+### 7.7 Budgets (TC-BUD)
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-BUD-01 | FR-BUD-01 | Set overall budget Rs 20,000 | Card shows limit, spent, remaining (A) |
+| TC-BUD-02 | FR-BUD-02 | Set Food budget Rs 8,000 | Row shown with progress (A) |
+| TC-BUD-03 | FR-BUD-02 | Try to set budget on an income category | Not offered in UI; database rejects (A) |
+| TC-BUD-04 | FR-BUD-06 | Food spent Rs 6,399 / 6,400 / 7,999 / 8,000 / 8,001 of Rs 8,000 | On track / Warning / Warning / Limit reached / Over budget (A) |
+| TC-BUD-05 | FR-BUD-05 | Spent Rs 9,000 of Rs 8,000 | "Rs 1,000 over", Over budget colour + label |
+| TC-BUD-06 | FR-BUD-03 | Budget set this month; view next month (simulated in test) | Same limit applies (A) |
+| TC-BUD-07 | FR-BUD-04 | History fixture: Jan Rs 8,000; change in Mar to Rs 10,000 | Jan–Feb show Rs 8,000; Mar onward Rs 10,000 (A) |
+| TC-BUD-08 | FR-BUD-04 | Remove budget in current month | No budget from this month; earlier months unchanged (A) |
+| TC-BUD-09 | FR-BUD-07 | Overall Rs 20,000; expenses in a category without a budget | Included in overall spent (A) |
+| TC-BUD-10 | FR-BUD-08 | Navigate to previous month | Read-only view with that month's limits and spending |
+| TC-BUD-11 | FR-BUD-09 | Category budgets total Rs 25,000, overall Rs 20,000 | Informational notice shown; saving allowed |
+| TC-BUD-12 | FR-BUD-10 | Budget amount 0 / 12.345 / too large | Same errors as TC-VAL (A) |
+
+### 7.8 Reports (TC-REP)
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-REP-01 | FR-REP-01 | Week view on a Wednesday | Period is Monday–Sunday of that week (A) |
+| TC-REP-02 | FR-REP-02 | Month with income Rs 50,000, expenses Rs 32,450 | Income, expenses, net Rs 17,550 (A) |
+| TC-REP-03 | FR-REP-03 | 6-month data fixture | Bars for 6 months match SQL totals; months without data show zero (A) |
+| TC-REP-04 | FR-REP-04 | Week with expenses on 3 days | 7 bars; 4 are zero (A) |
+| TC-REP-05 | FR-REP-05, 06 | Expenses Food Rs 5,000, Transport Rs 3,000, Bills Rs 2,000 | Donut and list: 50 %, 30 %, 20 %; amounts sum to Rs 10,000 (A) |
+| TC-REP-06 | FR-REP-07 | Period with no data | Empty state |
+| TC-REP-07 | FR-REP-01 | Try to move past the current period | Next arrow disabled |
+| TC-REP-08 | — | Tap category in list | Transactions tab filtered by that category and period |
+| TC-REP-09 | NFR-10 | Screen reader on chart | Text summary is read |
+| TC-REP-10 | FR-REP-08 *(stretch)* | 6-month fixture → trend line | Points equal monthly expense totals (A) — only if implemented |
+
+### 7.9 Settings (TC-SET)
+
+| ID | Req | Steps / input | Expected |
+|---|---|---|---|
+| TC-SET-01 | FR-SET-01 | Select Dark → close and reopen app | Dark theme persists |
+| TC-SET-02 | FR-SET-01 | Select System; change phone theme | App follows phone |
+| TC-SET-03 | FR-SET-03 | Reset → cancel at first or second dialog | Nothing deleted |
+| TC-SET-04 | FR-SET-03 | Reset → confirm both | No transactions/budgets/custom categories; 13 defaults in original state; theme unchanged (A) |
+| TC-SET-05 | FR-SET-03 | Rename defaults (incl. one to another default's original name), archive one → Reset | All defaults restored correctly (A) |
+| TC-SET-06 | FR-SET-04 | Open About | Version and data-storage notice shown |
+| TC-SET-07 | — | Release build | Diagnostics entry not visible |
+| TC-SET-08 | FR-SET-02 | Settings → Manage categories | Manage Categories opens; Back returns to Settings |
+| TC-SET-09 | FR-SET-05 *(stretch)* | Export CSV with a note starting with `=` | File shared; correct columns and rupee amounts; cell prefixed with `'` (A) — only if implemented |
+
+### 7.10 Persistence (TC-PER)
+
+| ID | Steps | Expected |
+|---|---|---|
+| TC-PER-01 | Add 3 transactions, a category, and a budget → swipe the app away from Recents → reopen | All data present and identical |
+| TC-PER-02 | Same → Android Settings → Force stop → reopen | All data present |
+| TC-PER-03 | Same → restart the phone → reopen | All data present |
+| TC-PER-04 | Edit and delete transactions → reopen | Edits and deletions persisted |
+| TC-PER-05 | Reload the app from the Expo developer menu | Data present |
+| TC-PER-06 | Repeat TC-PER-01…04 on the release APK (Phase 9) | Data present |
+| TC-PER-07 | Real-SQLite automated: write → close file database → reopen → read (A) | Identical data |
+
+### 7.11 UI and non-functional (TC-UI, TC-NFR)
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| TC-UI-01 | NFR-12 | Review each screen in Light and Dark | Matches UI_UX_AND_BRANDING.md; no hard-coded colours |
+| TC-UI-02 | NFR-10 | Check text contrast with a contrast tool on screenshots | Meets §2.1 ratios |
+| TC-UI-03 | NFR-11 | Set Android font size to largest | No clipped or overlapping text |
+| TC-UI-04 | NFR-10 | Enable TalkBack; navigate Home and Add | All controls announced meaningfully |
+| TC-NFR-01 | NFR-01 | Time adding an expense from app open | ≤ 15 s, ≤ 5 taps (excluding typing) |
+| TC-NFR-02 | NFR-02 | Cold start on release APK (3 runs) | ≤ 3 s to interactive Home |
+| TC-NFR-03 | NFR-07 | Airplane mode; use every feature | Everything works |
+| TC-NFR-04 | NFR-16 | Simulate database error (test hook in development) | Friendly message; no crash |
+
+## 8. Smoke test (run after every merge to `main`)
+
+1. App launches to Home.
+2. Add one expense and one income; Home totals update.
+3. Edit and delete a transaction.
+4. Open each tab.
+5. Close and reopen; data present.
+
+## 9. Test report template
+
+Each phase produces `docs/test-reports/phase-N.md`:
+
+```markdown
+# Test Report — Phase N
+Date: | Tester: | Commit: | App version:
+Device: model, Android version | Expo Go version / SDK:
+
+## Automated tests
+Command: npm test — Result: X passed, Y failed, Z skipped (paste summary)
+Coverage summary: (paste)
+
+## On-device database self-tests (Diagnostics)
+Result: X/Y passed (screenshot attached)
+
+## Manual test cases
+| ID | Result (Pass/Fail/Blocked/Not run) | Notes / defect link |
+
+## Defects found
+| Issue # | Severity | Status |
+
+## Conclusion
+Acceptance criteria met: Yes/No — explanation
+```
+
+Results are filled in only after the tests have been run.
