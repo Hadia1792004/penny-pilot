@@ -1,7 +1,7 @@
 # Test Report — Phase 1
 
-Date: 10 November 2026 | Tester: Claude Code (automated checks); device tests pending — Hadia Hassan | Branch: `phase-1` (uncommitted at time of writing) | App version: 0.1.0
-Device: _pending — to be filled in by the student_ | Expo Go version / SDK: _pending — to be filled in by the student (project uses SDK 58.0.0)_
+Date: 10 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests) | Branch: `phase-1` (base commit `7c49ab8`) | App version: 0.1.0
+Device: Android phone — _model and Android version still to be recorded_ | Expo Go: _version still to be recorded_; loads this SDK 58.0.0 project (see P1-01)
 
 Scope: project initialisation, Expo configuration, TypeScript, folder structure, navigation skeleton, design foundation, tooling. Requirements: [DEVELOPMENT_PHASES.md — Phase 1](../DEVELOPMENT_PHASES.md#phase-1--project-setup-expo-configuration-folder-structure-navigation).
 
@@ -56,15 +56,19 @@ Scope: project initialisation, Expo configuration, TypeScript, folder structure,
 
 `app/(tabs)/_layout.tsx` declares exactly five tabs, in order: **Home · Transactions · Budgets · Reports · Settings**, with outline/filled Ionicons as specified in UI_UX_AND_BRANDING.md §4.1. Add Transaction is a modal (`presentation: 'modal'`) opened by the floating Add button on Home and Transactions, not a tab. Verified by reading the source and by navigation tests 1 and 13.
 
-## Manual test cases on the phone — NOT RUN (require the student)
+### Re-run after device testing started (10 November 2026)
 
-These cannot be executed from the PC. Run them with `npm start`, scan the QR code in Expo Go, and record the actual result.
+All automated checks were executed again on the current working tree: `npm ls --depth=0` (exit 0, no missing or invalid packages; `package.json` and `package-lock.json` unchanged since `7c49ab8`), `npx expo install --check` (up to date), `npx expo-doctor` (20/20), `typecheck` (0 errors), `lint` (0 errors, 0 warnings), `format:check` (clean), `npm test` (**22/22 passed**, no warnings).
+
+## Manual test cases on the phone
+
+Run with `npm start` (or `exp://<PC IP>:8081` entered in Expo Go) on the same network. Development server used: LAN mode on the Galaxy A04s hotspot (`exp://10.159.57.47:8081`). Server log: `Android Bundled 18666ms node_modules\expo-router\entry.js (1332 modules)`, no runtime errors or warnings logged.
 
 | ID | Test | Result |
 |---|---|---|
-| P1-01 | **SDK gate** (TECH_STACK §6): Expo Go on the phone reports support for **SDK 58**; record Expo Go version, phone model, Android version | Not run |
-| P1-02 | App opens in Expo Go without a red error screen; Home shows "Hisaab", the current month, the balance card and the empty state | Not run |
-| P1-03 | Tap each of the five tabs; each shows its title and placeholder; active tab icon is filled and teal | Not run |
+| P1-01 | **SDK gate** (TECH_STACK §6): Expo Go on the phone reports support for **SDK 58**; record Expo Go version, phone model, Android version | **Partially passed** — the SDK 58 project loads and runs in the phone's Expo Go, which Expo Go only does for a supported SDK. Expo Go version, phone model and Android version **not yet recorded**. |
+| P1-02 | App opens in Expo Go without a red error screen; Home shows "Hisaab", the current month, the balance card and the empty state | **Pass** — reported by the student: "The app is running successfully on my Android phone"; server bundled the app with no runtime errors |
+| P1-03 | Tap each of the five tabs; each shows its title and placeholder; active tab icon is filled and teal | **Pass** — reported by the student: "all five navigation tabs are working" (icon fill/colour detail not separately reported) |
 | P1-04 | Tap the floating **+** on Home → "New transaction" opens as a modal; Android Back closes it and returns to Home | Not run |
 | P1-05 | Same as P1-04 from the Transactions tab | Not run |
 | P1-06 | Settings → Manage categories → Add category → Back → Back returns to Settings | Not run |
@@ -86,6 +90,17 @@ These cannot be executed from the PC. Run them with `npm start`, scan the QR cod
 | 6 | Low | First navigation test exceeded Jest's 5 s default on a cold cache. Navigation suite timeout set to 30 s. | Fixed |
 | 7 | Medium | Expo Router warning: modal opened directly by URL had no screen beneath it (Back would leave the app). Added `unstable_settings.anchor = '(tabs)'`; covered by a test. | Fixed |
 | 8 | Low | Prettier: 2 files needed reformatting (line wrapping only). | Fixed |
+| 9 | Low | Add Transaction placeholder said "Swipe down or press Back to close"; swipe-to-dismiss is iOS behaviour, and the app is Android-first. Text changed to "Press Back to close." | Fixed |
+
+## Add Transaction flow — what Phase 1 covers
+
+| Part | Status in Phase 1 |
+|---|---|
+| Floating **+** button on Home and Transactions (56 dp, teal, labelled "Add transaction") | Implemented |
+| Button opens route `/transaction/new` presented as a **modal** titled "New transaction" | Implemented; automated test passes; device check is P1-04/P1-05 |
+| Back closes the modal and returns to the tab it was opened from; tabs stay underneath if the modal is opened by URL | Implemented; automated tests pass |
+| Placeholder content explaining the screen | Implemented |
+| Expense/Income switch, amount input, category grid, date picker, note, Save, validation, saving to SQLite, toasts, Edit/Delete | **Deliberately not implemented** — Phase 3 (DEVELOPMENT_PHASES.md Phase 3, tasks 6–10), after the Phase 2 design system. No SQLite, form or validation library is installed (D-34). |
 
 ## Known issues / limitations
 
@@ -99,9 +114,9 @@ These cannot be executed from the PC. Run them with `npm start`, scan the QR cod
 
 Acceptance criteria met: **Partially — automated criteria met; device criteria pending.**
 
-- [ ] Project SDK matches Expo Go; app runs on the phone — **pending P1-01, P1-02**
+- [ ] Project SDK matches Expo Go; app runs on the phone — **app runs (P1-02 pass)**; Expo Go version, phone model and Android version still to be recorded for P1-01
 - [x] `typecheck`, `lint`, and `test` scripts all pass
-- [x] Five tabs and placeholder routes navigate correctly — **automated tests pass**; device confirmation pending P1-03 to P1-08
+- [ ] Five tabs and placeholder routes navigate correctly — automated tests pass; tabs confirmed on the phone (P1-03); **P1-04 to P1-08 still to be run on the phone**
 - [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.1
 
-Phase 1 must not be marked complete (or tagged `phase-1-complete`) until P1-01 to P1-11 are executed on the phone and recorded above.
+Phase 1 must not be marked complete (or tagged `phase-1-complete`) until P1-01 and P1-04 to P1-11 are executed on the phone and recorded above.

@@ -8,7 +8,7 @@ export default function NewTransactionScreen() {
         icon="add-circle-outline"
         title="Add a transaction"
         message="Record an expense or income with its amount, category, date and note."
-        footnote="The form arrives in Phase 3. Swipe down or press Back to close."
+        footnote="The form arrives in Phase 3. Press Back to close."
       />
     </Screen>
   );
