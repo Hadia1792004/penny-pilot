@@ -102,6 +102,7 @@ Status key: **Approved** = confirmed by the student · **Recommended** = propose
 | D-33 | Unit and component tests are **co-located** (`*.test.ts(x)` next to the code); route-level navigation tests live in `__tests__/` because every file inside `app/` is treated as a route. | Resolves the open choice in APP_ARCHITECTURE.md §2. | Recommended |
 | D-34 | Phase 1 installs only what Phase 1 needs (TECH_STACK_AND_LIBRARIES.md §7). `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns` (Phase 3) and the charting library (Phase 6) are installed in their phases with `npx expo install`. | Follows the approved phase-by-phase installation plan; avoids unused dependencies. | Recommended |
 | D-35 | The Phase 1 brief listed tabs as Dashboard · Transactions · Add Expense · Budgets · Profile/Settings. The implementation follows the **approved D-04** instead: Home (Dashboard) · Transactions · Budgets · Reports · Settings, with **Add Transaction** opened as a modal by the floating Add button on Home and Transactions. No Profile screen exists because V1 has no accounts (D-05, D-12). | Approved requirements are not changed silently (working rule 10). Changing to an "Add" tab would need a change request under §5.3. | Recommended |
+| D-36 | Android application ID (package name) is **`com.hadiahassan.hisaab`**. | Fills the "to be chosen" placeholder in DEVELOPMENT_PHASES.md Phase 1 task 5. It identifies the app on the device and cannot be changed after the app is published. | Approved (10 Nov 2026) |
 
 ### 5.3 Change control
 

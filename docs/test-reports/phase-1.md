@@ -108,7 +108,7 @@ Second device session (10 November 2026): the student reported "All device tests
 
 - `npm audit` reports moderate advisories (`glob`, `minimatch`, `deepmerge`) in **development tooling only** — Expo CLI, Jest and TypeScript-ESLint. They are not bundled into the app. npm's suggested fix downgrades to `expo@52` / `jest@29`, which breaks SDK 58 compatibility, so it was **not** applied; re-check on future SDK patch updates.
 - `@parcel/watcher` install script (`node-gyp rebuild`) was left unapproved under npm 11's script policy; nothing in Phase 1 depends on it.
-- The Android package name `com.hadiahassan.hisaab` is a proposal (DEVELOPMENT_PHASES Phase 1 task 5 says "to be chosen"); confirm before the first EAS build, as it cannot change after publishing.
+- The Android package name `com.hadiahassan.hisaab` was **confirmed by the student on 10 November 2026** (decision D-36). It cannot change after the app is published.
 - Placeholder screens only; Inter font, full component set, welcome screen and the saved theme setting arrive in Phases 2 and 7.
 - `npm run ios` is configured but iOS is not tested in Version 1 (D-02).
 
@@ -121,4 +121,4 @@ Acceptance criteria met: **Partially — automated criteria met; device criteria
 - [x] Five tabs and placeholder routes navigate correctly — automated tests pass and P1-03 to P1-08 passed on the phone
 - [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.1
 
-All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed in substance with its device details still to be recorded. Remaining before tagging `phase-1-complete`: record the P1-01 device details, confirm the Android package name, supervisor review of PR #1, and merge.
+All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed in substance with its device details still to be recorded. Android package name confirmed (D-36). Remaining before tagging `phase-1-complete`: record the P1-01 device details, supervisor review of PR #1, and merge.
