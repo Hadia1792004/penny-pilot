@@ -69,14 +69,16 @@ Run with `npm start` (or `exp://<PC IP>:8081` entered in Expo Go) on the same ne
 | P1-01 | **SDK gate** (TECH_STACK §6): Expo Go on the phone reports support for **SDK 58**; record Expo Go version, phone model, Android version | **Partially passed** — the SDK 58 project loads and runs in the phone's Expo Go, which Expo Go only does for a supported SDK. Expo Go version, phone model and Android version **not yet recorded**. |
 | P1-02 | App opens in Expo Go without a red error screen; Home shows "Hisaab", the current month, the balance card and the empty state | **Pass** — reported by the student: "The app is running successfully on my Android phone"; server bundled the app with no runtime errors |
 | P1-03 | Tap each of the five tabs; each shows its title and placeholder; active tab icon is filled and teal | **Pass** — reported by the student: "all five navigation tabs are working" (icon fill/colour detail not separately reported) |
-| P1-04 | Tap the floating **+** on Home → "New transaction" opens as a modal; Android Back closes it and returns to Home | Not run |
-| P1-05 | Same as P1-04 from the Transactions tab | Not run |
-| P1-06 | Settings → Manage categories → Add category → Back → Back returns to Settings | Not run |
-| P1-07 | Settings → About Hisaab shows the icon, version 0.1.0 and the data notice; Back returns | Not run |
-| P1-08 | Android Back on a tab root exits the app (or returns to Expo Go) | Not run |
-| P1-09 | Switch the phone to dark mode; backgrounds, text, tab bar and headers switch to the dark palette; status bar stays readable | Not run |
-| P1-10 | Largest system font size: tab labels and screen titles do not clip | Not run |
-| P1-11 | Content is not hidden under the status bar or the gesture/navigation bar | Not run |
+| P1-04 | Tap the floating **+** on Home → "New transaction" opens as a modal; Android Back closes it and returns to Home | **Pass** — reported by the student |
+| P1-05 | Same as P1-04 from the Transactions tab | **Pass** — reported by the student |
+| P1-06 | Settings → Manage categories → Add category → Back → Back returns to Settings | **Pass** — reported by the student |
+| P1-07 | Settings → About Hisaab shows the icon, version 0.1.0 and the data notice; Back returns | **Pass** — reported by the student |
+| P1-08 | Android Back on a tab root exits the app (or returns to Expo Go) | **Pass** — reported by the student |
+| P1-09 | Switch the phone to dark mode; backgrounds, text, tab bar and headers switch to the dark palette; status bar stays readable | **Pass** — reported by the student |
+| P1-10 | Largest system font size: tab labels and screen titles do not clip | **Pass** — reported by the student |
+| P1-11 | Content is not hidden under the status bar or the gesture/navigation bar | **Pass** — reported by the student |
+
+Second device session (10 November 2026): the student reported "All device tests passed" for P1-04 to P1-11. Server log for the session: `Android Bundled 3899ms node_modules\expo-router\entry.js (1332 modules)` followed by one reload (`1 module`); no runtime errors or warnings logged.
 
 ## Defects found
 
@@ -114,9 +116,9 @@ Run with `npm start` (or `exp://<PC IP>:8081` entered in Expo Go) on the same ne
 
 Acceptance criteria met: **Partially — automated criteria met; device criteria pending.**
 
-- [ ] Project SDK matches Expo Go; app runs on the phone — **app runs (P1-02 pass)**; Expo Go version, phone model and Android version still to be recorded for P1-01
+- [x] Project SDK matches Expo Go; app runs on the phone — the SDK 58 project runs in the phone's Expo Go (P1-02 pass). **Record-keeping gap:** Expo Go version, phone model and Android version (P1-01, TECH_STACK §6 step 6) are not yet recorded.
 - [x] `typecheck`, `lint`, and `test` scripts all pass
-- [ ] Five tabs and placeholder routes navigate correctly — automated tests pass; tabs confirmed on the phone (P1-03); **P1-04 to P1-08 still to be run on the phone**
+- [x] Five tabs and placeholder routes navigate correctly — automated tests pass and P1-03 to P1-08 passed on the phone
 - [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.1
 
-Phase 1 must not be marked complete (or tagged `phase-1-complete`) until P1-01 and P1-04 to P1-11 are executed on the phone and recorded above.
+All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed in substance with its device details still to be recorded. Remaining before tagging `phase-1-complete`: record the P1-01 device details, confirm the Android package name, supervisor review of PR #1, and merge.
