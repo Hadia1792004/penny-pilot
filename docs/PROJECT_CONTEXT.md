@@ -93,6 +93,16 @@ Status key: **Approved** = confirmed by the student · **Recommended** = propose
 | D-29 | Expo SDK target is **SDK 58**, to be **confirmed at the start of Phase 1** by checking which SDK the installed Expo Go supports. All library versions are re-verified at that point. | Expo Go supports only one SDK at a time. | Recommended |
 | D-30 | If Expo Go later moves to a newer SDK during development, the project performs a **controlled SDK upgrade** on a separate branch with full regression testing (see [TECH_STACK_AND_LIBRARIES.md §6](TECH_STACK_AND_LIBRARIES.md#6-expo-go-and-sdk-compatibility-policy)). | Replaces any "disable auto-update" approach. | Recommended |
 
+### 5.2a Decisions made during Phase 1 (10 November 2026)
+
+| ID | Decision | Reason | Status |
+|---|---|---|---|
+| D-31 | **Expo SDK 58** (expo 58.0.x, React Native 0.88.1, React 19.3.0) selected, as targeted by D-29. The on-phone Expo Go gate (TECH_STACK_AND_LIBRARIES.md §6) must still be confirmed by the student on the physical phone and recorded in `docs/test-reports/phase-1.md`. | SDK 58 is the current `latest` release on npm; Expo Go on the Play Store tracks the latest SDK. | Recommended |
+| D-32 | Routes live in a root-level **`app/`** folder (as planned in UI_UX_AND_BRANDING.md §4.3), not in `src/app/` used by the SDK 58 template. The `@/` alias maps to `src/`. | Matches the approved route map and architecture. | Recommended |
+| D-33 | Unit and component tests are **co-located** (`*.test.ts(x)` next to the code); route-level navigation tests live in `__tests__/` because every file inside `app/` is treated as a route. | Resolves the open choice in APP_ARCHITECTURE.md §2. | Recommended |
+| D-34 | Phase 1 installs only what Phase 1 needs (TECH_STACK_AND_LIBRARIES.md §7). `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns` (Phase 3) and the charting library (Phase 6) are installed in their phases with `npx expo install`. | Follows the approved phase-by-phase installation plan; avoids unused dependencies. | Recommended |
+| D-35 | The Phase 1 brief listed tabs as Dashboard · Transactions · Add Expense · Budgets · Profile/Settings. The implementation follows the **approved D-04** instead: Home (Dashboard) · Transactions · Budgets · Reports · Settings, with **Add Transaction** opened as a modal by the floating Add button on Home and Transactions. No Profile screen exists because V1 has no accounts (D-05, D-12). | Approved requirements are not changed silently (working rule 10). Changing to an "Add" tab would need a change request under §5.3. | Recommended |
+
 ### 5.3 Change control
 
 After supervisor approval, any change to a decision above must be:

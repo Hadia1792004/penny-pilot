@@ -1,0 +1,59 @@
+import { Image, StyleSheet, View } from 'react-native';
+
+import { AppText, Card, Screen } from '@/components/ui';
+import { APP_NAME, APP_TAGLINE, APP_VERSION } from '@/constants/app';
+import { radius, spacing } from '@/theme';
+
+const ICON_SIZE = 72;
+
+/** About — UI_UX_AND_BRANDING.md §5.11. */
+export default function AboutScreen() {
+  return (
+    <Screen>
+      <View style={styles.hero}>
+        <Image
+          source={require('@/assets/images/icon.png')}
+          style={styles.icon}
+          accessibilityIgnoresInvertColors
+        />
+        <AppText variant="h1">{APP_NAME}</AppText>
+        <AppText color="textSecondary">{APP_TAGLINE}</AppText>
+        <AppText variant="caption" color="textMuted">
+          Version {APP_VERSION}
+        </AppText>
+      </View>
+
+      <Card style={styles.section}>
+        <AppText variant="title">What Hisaab does</AppText>
+        <AppText color="textSecondary">
+          Hisaab helps you record daily income and expenses in Pakistani Rupees, stay within monthly
+          budgets, and understand your spending.
+        </AppText>
+      </Card>
+
+      <Card style={styles.section}>
+        <AppText variant="title">Your data</AppText>
+        <AppText color="textSecondary">
+          Your data is stored only on this phone. It is not encrypted and is not backed up.
+          Uninstalling Hisaab can delete all your data.
+        </AppText>
+      </Card>
+
+      <Card style={styles.section}>
+        <AppText variant="title">Built with</AppText>
+        <AppText color="textSecondary">React Native, Expo, TypeScript, SQLite</AppText>
+      </Card>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: radius.lg,
+    marginBottom: spacing.sm,
+  },
+  section: { gap: spacing.sm },
+});

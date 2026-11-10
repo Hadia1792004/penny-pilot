@@ -166,7 +166,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 
 | Phase | Packages to install | Installed version (recorded during implementation) |
 |---|---|---|
-| 1 | Project template (Expo SDK as confirmed by the §6 gate), `jest-expo`, `jest` (30.x for SDK 58), `@types/jest` (same major), `@testing-library/react-native` (14.1+), `test-renderer` (line matching React, 1.3.x for React 19.3), `@react-native/jest-preset` (only if required), ESLint (via `npx expo lint`), Prettier. Set `"strict": true` in `tsconfig.json`. | _to be recorded_ |
+| 1 | Project template (Expo SDK as confirmed by the §6 gate), `jest-expo`, `jest` (30.x for SDK 58), `@types/jest` (same major), `@testing-library/react-native` (14.1+), `test-renderer` (line matching React, 1.3.x for React 19.3), `@react-native/jest-preset` (only if required), ESLint (via `npx expo lint`), Prettier. Set `"strict": true` in `tsconfig.json`. | Recorded 10 Nov 2026 — see §7.1 |
 | 2 | `@expo-google-fonts/inter` (`expo-font` from template) | _to be recorded_ |
 | 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | _to be recorded_ |
 | 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | _to be recorded_ |
@@ -174,6 +174,34 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 | 9 | `eas-cli` (run with `npx`) — only after the EAS Free-plan re-check in §6.1 | _to be recorded_ |
 
 Before each installation: check the library's current documentation, latest release date, open critical issues, and Expo SDK compatibility; note the result in the phase's commit or pull request description.
+
+### 7.1 Phase 1 installed versions (10 November 2026)
+
+Environment: Windows 10 · Node.js 24.18.0 · npm 11.16.0 · Expo CLI 58.1.19. Template: `create-expo-app --template default@sdk-58`, trimmed to the packages below. `npx expo install --check`: *Dependencies are up to date*. `npx expo-doctor`: *20/20 checks passed*.
+
+| Package | Installed | How |
+|---|---|---|
+| expo | 58.0.23 (SDK 58.0.0) | template |
+| react / react-dom | 19.3.0 / 19.3.0 | template |
+| react-native | 0.88.1 | template |
+| react-native-web | 0.21.4 | template (for `npm run web`) |
+| expo-router | 58.0.30 | template |
+| expo-constants · expo-linking · expo-font · expo-splash-screen · expo-status-bar · expo-system-ui | 58.0.15 · 58.0.16 · 58.0.11 · 58.0.13 · 58.0.4 · 58.0.7 | template |
+| react-native-screens · react-native-safe-area-context | 4.30.1 · 5.11.1 | template |
+| react-native-gesture-handler · react-native-reanimated · react-native-worklets | 3.3.0 · 4.7.1 · 0.13.0 | template (Expo Router requirements; no custom animation code) |
+| @expo/vector-icons (Ionicons) | 15.1.1 | `npx expo install` (moved forward from Phase 2 — the tab bar needs icons) |
+| typescript · @types/react | 6.0.3 · 19.3.0 | template |
+| jest · jest-expo · @types/jest | 30.5.2 · 58.0.14 · 30.0.0 | `npx expo install` |
+| @react-native/jest-preset | 0.88.1 | pulled in as jest-expo's peer; no direct install needed |
+| @testing-library/react-native · test-renderer | 14.1.0 · 1.3.1 | `npm install -D` (line matching React 19.3, §4.1) |
+| eslint · eslint-config-expo | 9.39.5 · 58.0.4 | `npx expo install` |
+| prettier · eslint-config-prettier | 3.9.10 · 10.1.8 | `npm install -D` |
+
+Removed from the template as unused: `@expo/ui`, `expo-device`, `expo-glass-effect`, `expo-image`, `expo-symbols`, `expo-web-browser`, and the template's example screens, components and images.
+
+**Not installed yet (by plan, D-34):** `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` (Phase 3); `@expo-google-fonts/inter` (Phase 2); `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` (Phase 6).
+
+**TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
 
 ## 8. Sources (checked 9 November 2026)
 
