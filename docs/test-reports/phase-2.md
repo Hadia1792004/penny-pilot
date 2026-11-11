@@ -1,7 +1,7 @@
 # Test Report — Phase 2
 
 Date: 11 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **pending**) | Branch: `phase-2/design-system` (automated checks run on commit `659b200`) | App version: 0.1.0
-Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: _version not yet confirmed_ (see Phase 1 P1-01)
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 (reported by the student on 11 November 2026)
 
 Scope: design system, reusable components and static screens with sample data — [DEVELOPMENT_PHASES.md — Phase 2](../DEVELOPMENT_PHASES.md#phase-2--design-system-reusable-components-main-ui-screens), task order 1 → 2 → 5 → 3 → 4 → 6 → 7 → 8 (D-45). No database, saving, validation, date picker, onboarding flag, theme selection, charts, filtering or diagnostics (Phase 3 onward).
 
@@ -60,9 +60,9 @@ Scope: design system, reusable components and static screens with sample data �
 | Sample data: valid paisa, category types, totals, sections, shares; every budget status agrees with the §6.4 formula (D-44) | `src/constants/sampleData.test.ts` | Pass |
 | Screens and navigation: Welcome → Home (Back does not return), Home (+ empty states), Add/Edit Transaction, Transactions (+ filter sheet, empty state), Budgets (+ sheet, empty state, over-allocation notice), Reports (+ week view, empty states), Settings, Manage Categories, Category form, About; every route renders | `__tests__/*.test.tsx` | Pass |
 
-## Manual test cases on the phone — PENDING
+## Manual test cases on the phone — in progress
 
-Not yet executed. **No device result is recorded until the student runs the test and reports it.** Run with `npm start` and Expo Go on the Galaxy A04s. Record the Expo Go version first (also closes Phase 1 P1-01).
+**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-08 was reported on 11 November 2026; every other test is pending.
 
 | ID | Test | Result |
 |---|---|---|
@@ -73,7 +73,7 @@ Not yet executed. **No device result is recorded until the student runs the test
 | P2-05 | Largest system font size (Settings → Display → Font size and style): no clipped or overlapping text on any screen; buttons and tabs still usable | Pending |
 | P2-06 | TalkBack on Home: rows read as "Expense, 1,250 rupees, Food & Groceries, …"; balance as "Available balance, 50,250 rupees"; no icon glyphs read | Pending |
 | P2-07 | TalkBack on Add Transaction: Close, type tabs, "Amount in rupees", each category name, Date, Note, Save | Pending |
-| P2-08 | BigInt in Hermes (D-39): temporary log in the Metro terminal reads `D-39 BigInt check: PASS` | Pending |
+| P2-08 | BigInt in Hermes (D-39): temporary log in the Metro terminal reads `D-39 BigInt check: PASS` | **Pass** — reported by the student on 11 November 2026: Metro output `D-39 BigInt check: PASS (product 9007199254740991000, floor quotient 1286742750677284428)`, matching the expected values. BigInt is available in Hermes on the test phone, so `mulDiv` can use it (DATABASE_DESIGN.md §6.5). The temporary log stays in the working tree (never committed) until all Phase 2 device tests are done. |
 | P2-09 | Category colours: all 12 visible on their tiles in both themes (Add Category colour swatches; Transactions rows) | Pending |
 | P2-10 | Welcome: open `exp://<PC IP>:8081/--/welcome` in Expo Go; Get Started → Home; Back on Home leaves the app | Pending |
 | P2-11 | Toasts appear above the tab bar and floating Add button, and disappear after about 3 seconds | Pending |
@@ -113,4 +113,4 @@ Acceptance criteria met: **Partially — automated criteria met; device criteria
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; TalkBack and largest-font checks are pending (P2-05 to P2-07).
 
-Remaining before tagging `phase-2-complete`: the student's device tests P2-01 to P2-13 (including the BigInt log, D-39), and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the student's device tests P2-01 to P2-07 and P2-09 to P2-13 (P2-08 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
