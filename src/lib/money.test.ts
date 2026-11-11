@@ -4,6 +4,7 @@ import {
   formatAmountInputText,
   formatMinor,
   formatMinorForSpeech,
+  formatSignedMinor,
   formatTransactionAmount,
   formatTransactionAmountForSpeech,
   MINUS_SIGN,
@@ -204,5 +205,15 @@ describe('spoken amounts for TalkBack (UI_UX_AND_BRANDING.md §6)', () => {
   it('reads a transaction as "Expense, 1,250 rupees"', () => {
     expect(formatTransactionAmountForSpeech(125000, 'expense')).toBe('Expense, 1,250 rupees');
     expect(formatTransactionAmountForSpeech(2_500_000, 'income')).toBe('Income, 25,000 rupees');
+  });
+});
+
+describe('formatSignedMinor', () => {
+  it.each([
+    [4680000, '+Rs 46,800'],
+    [-170000, `${MINUS_SIGN}Rs 1,700`],
+    [0, 'Rs 0'],
+  ])('formats %d as %p', (minor, text) => {
+    expect(formatSignedMinor(minor)).toBe(text);
   });
 });

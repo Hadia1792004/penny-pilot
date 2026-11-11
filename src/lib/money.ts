@@ -78,6 +78,14 @@ export function formatMinor(minor: number): string {
 }
 
 /**
+ * Net amount with an explicit sign, e.g. a daily net in Transactions (§5.5):
+ * `4680000` → `+Rs 46,800`, `-170000` → `−Rs 1,700`, `0` → `Rs 0`.
+ */
+export function formatSignedMinor(minor: number): string {
+  return minor > 0 ? `+${formatMinor(minor)}` : formatMinor(minor);
+}
+
+/**
  * Amount as TalkBack should read it (UI_UX_AND_BRANDING.md §6): `125000` → `1,250 rupees`,
  * `-50000` → `minus 500 rupees`. "Rs" and the minus glyph are not read reliably.
  */
