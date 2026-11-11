@@ -146,7 +146,7 @@ States: default, pressed, disabled (40 % opacity, not focusable), loading (spinn
 ### 3.3 Cards and lists
 
 - **Card:** `surface`, 1 dp `border`, `radius.lg`, padding 16.
-- **Balance card:** `primary` background (optionally a very subtle top-to-bottom tint of `primary`, the only gradient allowed), `onPrimary` text, label "Available balance", amount in `display`.
+- **Balance card:** `primary` background (optionally a very subtle top-to-bottom tint of `primary`, the only gradient allowed), `onPrimary` text (also for a negative balance, shown as `−Rs 500` — D-47), label "Available balance", amount in `display`.
 - **Stat card:** small label + `h2` amount, coloured icon (arrow-down-circle for income, arrow-up-circle for expense).
 - **Transaction row:** category tile · category name (`body`) + note or date (`caption`) · amount right-aligned (`title`, `income` with "+" or `expense` with "−").
 - **Budget row:** category tile · name · "Rs 8,000 of Rs 10,000" · status chip · progress bar (8 dp, `radius.full`, track `surfaceAlt`, fill by status colour).

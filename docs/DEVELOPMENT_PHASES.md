@@ -117,7 +117,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Objectives:** Implement the visual identity and every screen's layout with sample (hard-coded) data, in light and dark themes.
 
-**Tasks (in order):**
+**Tasks** (order 1 → 2 → 5 → 3 → 4 → 6 → 7 → 8, D-45; static category form uses the 13 default-category icons, D-46):
 1. Load Inter fonts; hide splash after fonts load.
 2. Extend the Phase 1 theme (`tokens.ts`, `colors.ts`, `useTheme()`; D-37): add the category colours, and add `ThemeProvider` (theme follows system for now).
 3. Build UI components: Button (all variants/states), Card, TextField, AmountInput, SegmentedControl, Chip, ProgressBar, EmptyState, ErrorBanner, Toast, Sheet, Dialog, FAB.

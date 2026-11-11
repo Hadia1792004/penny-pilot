@@ -116,6 +116,9 @@ Status key: **Approved** = confirmed by the student · **Recommended** = propose
 | D-42 | The About screen's developer and supervisor credits (UI_UX_AND_BRANDING.md §5.11) stay as unconfirmed placeholders until the student provides the confirmed details. | Names are not assumed from draft documents. | Approved (11 Nov 2026) |
 | D-43 | The 64 dp minimum list-row height (UI_UX_AND_BRANDING.md §2.3) also applies to Settings rows. The Phase 1 `ListRow` (56 dp) is updated in Phase 2. | Follows the documented token. | Approved (11 Nov 2026) |
 | D-44 | Budget status uses the **corrected threshold formula in DATABASE_DESIGN.md §6.4** (`warningThreshold = floor((4 × limit + 4) / 5)`). The older `spent × 100` against `limit × 80` wording of BR-05 is superseded and BR-05 is corrected. | The older form multiplies an unbounded total and could exceed JavaScript's safe integer range (§6.5). | Approved (11 Nov 2026) |
+| D-45 | Phase 2 task order is **1 → 2 → 5 → 3 → 4 → 6 → 7 → 8**: money helpers (task 5) are built before the UI and common components (tasks 3–4). The tasks themselves are unchanged. | Rows and cards need `formatMinor` to display sample amounts. | Approved (11 Nov 2026) |
+| D-46 | The curated set of 24 category icons (FEATURES.md §2.4, UI_UX_AND_BRANDING.md §5.10) is not yet defined. In Phase 2 the static category form shows only the **13 icons of the default categories** (FEATURES.md §3). The full set of 24 is finalised by the student before Phase 4. | Icon names are not invented. | Approved (11 Nov 2026) |
+| D-47 | A **negative balance** on the Balance card keeps the readable `onPrimary` text colour and is shown with the U+2212 minus sign (e.g. `−Rs 500`), not in the expense colour. FR-DSH-01 and TC-DSH-03 are corrected. | The expense colour on the `primary` card measures 1.14 : 1 (light) and 1.04 : 1 (dark) — unreadable (NFR-10). | Approved (11 Nov 2026) |
 
 ### 5.3 Change control
 

@@ -158,7 +158,7 @@ Format: **ID · Requirement · Steps / input · Expected result**. Manual cases 
 |---|---|---|---|
 | TC-DSH-01 | FR-DSH-06 | No transactions | Balance Rs 0; empty state with tip about Other Income |
 | TC-DSH-02 | FR-DSH-01, 02 | Add income Rs 50,000 (this month), expense Rs 1,250.50 (this month), expense Rs 3,000 (last month) | Balance Rs 45,749.50; month income Rs 50,000; month expenses Rs 1,250.50 (A) |
-| TC-DSH-03 | FR-DSH-01 | Expenses exceed income by Rs 500 | Balance "−Rs 500" in expense colour (A) |
+| TC-DSH-03 | FR-DSH-01 | Expenses exceed income by Rs 500 | Balance "−Rs 500" (U+2212 minus) in the Balance card's `onPrimary` colour (D-47) (A) |
 | TC-DSH-04 | FR-DSH-03 | Add 7 transactions with different dates | Exactly 5 most recent shown, newest first; tap opens Edit |
 | TC-DSH-05 | FR-DSH-04 | Overall budget Rs 10,000; expenses this month Rs 8,500 | Snapshot shows Rs 8,500 of Rs 10,000, 85 %, "Warning" |
 | TC-DSH-06 | FR-DSH-07 | Edit a transaction amount, return to Home | All Home figures updated without restarting |
