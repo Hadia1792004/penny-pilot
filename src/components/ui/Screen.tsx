@@ -17,6 +17,8 @@ type ScreenProps = {
   headerAction?: ReactNode;
   /** Dashboard spacing: 20 dp side padding instead of 16 (§2.3). */
   dashboard?: boolean;
+  /** Pinned below the scrolling content, e.g. a Save button that stays above the keyboard. */
+  footer?: ReactNode;
 };
 
 /**
@@ -30,6 +32,7 @@ export function Screen({
   overlay,
   headerAction,
   dashboard = false,
+  footer,
 }: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -37,10 +40,12 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           dashboard ? styles.dashboard : null,
           title ? { paddingTop: insets.top + spacing.lg } : null,
+          footer ? styles.withFooter : null,
         ]}
       >
         {title ? (
@@ -60,6 +65,16 @@ export function Screen({
         ) : null}
         {children}
       </ScrollView>
+      {footer ? (
+        <View
+          style={[
+            styles.footer,
+            { borderTopColor: colors.border, paddingBottom: insets.bottom + spacing.md },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
       {overlay}
     </View>
   );
@@ -76,6 +91,13 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   dashboard: { paddingHorizontal: spacing.lg + spacing.xs },
+  withFooter: { paddingBottom: spacing.lg },
+  footer: {
+    borderTopWidth: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
+  },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   titles: { flex: 1, gap: spacing.xxs },
 });

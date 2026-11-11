@@ -1,4 +1,4 @@
-import { MAX_AMOUNT_MINOR } from '@/constants/limits';
+import { CATEGORY_NAME_MAX_LENGTH, MAX_AMOUNT_MINOR, NOTE_MAX_LENGTH } from '@/constants/limits';
 
 import {
   formatAmountInputText,
@@ -10,9 +10,14 @@ import {
   parseAmountToMinor,
 } from './money';
 
-describe('MAX_AMOUNT_MINOR', () => {
+describe('shared limits', () => {
   it('is Rs 99,999,999.99 in paisa (DATABASE_DESIGN.md §6.1)', () => {
     expect(MAX_AMOUNT_MINOR).toBe(9_999_999_999);
+  });
+
+  it('limit notes to 200 and category names to 30 characters (APP_ARCHITECTURE.md §6.1)', () => {
+    expect(NOTE_MAX_LENGTH).toBe(200);
+    expect(CATEGORY_NAME_MAX_LENGTH).toBe(30);
   });
 });
 
