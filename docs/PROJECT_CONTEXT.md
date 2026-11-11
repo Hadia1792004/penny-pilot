@@ -119,6 +119,7 @@ Status key: **Approved** = confirmed by the student · **Recommended** = propose
 | D-45 | Phase 2 task order is **1 → 2 → 5 → 3 → 4 → 6 → 7 → 8**: money helpers (task 5) are built before the UI and common components (tasks 3–4). The tasks themselves are unchanged. | Rows and cards need `formatMinor` to display sample amounts. | Approved (11 Nov 2026) |
 | D-46 | The curated set of 24 category icons (FEATURES.md §2.4, UI_UX_AND_BRANDING.md §5.10) is not yet defined. In Phase 2 the static category form shows only the **13 icons of the default categories** (FEATURES.md §3). The full set of 24 is finalised by the student before Phase 4. | Icon names are not invented. | Approved (11 Nov 2026) |
 | D-47 | A **negative balance** on the Balance card keeps the readable `onPrimary` text colour and is shown with the U+2212 minus sign (e.g. `−Rs 500`), not in the expense colour. FR-DSH-01 and TC-DSH-03 are corrected. | The expense colour on the `primary` card measures 1.14 : 1 (light) and 1.04 : 1 (dark) — unreadable (NFR-10). | Approved (11 Nov 2026) |
+| D-48 | The **Destructive** button label (UI_UX_AND_BRANDING.md §3.1, "white text") uses the existing `onPrimary` token: white in the light theme (6.47 : 1 on `error`, as documented) and `#0B0F14` in the dark theme (6.95 : 1). No new colour is added. | §2.1 gives no dark value; white on the dark `error` colour measures only 2.77 : 1, below the 4.5 : 1 text minimum (NFR-10). | Recommended (11 Nov 2026, Phase 2 implementation) |
 
 ### 5.3 Change control
 

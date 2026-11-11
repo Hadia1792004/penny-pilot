@@ -128,7 +128,7 @@ Text scales with the Android system font size; layouts must not clip at the larg
 | Primary | Filled `primary`, `onPrimary` text, height 48, `radius.md`, `label` 15/600 | One per screen: Save, Get Started |
 | Secondary | 1 dp `primary` border, `primary` text | Alternative actions: Cancel in forms, Clear filters |
 | Ghost | Text only, `primary` | Low-emphasis actions: "See all" |
-| Destructive | Filled `error`, white text | Delete, Reset (inside confirmation) |
+| Destructive | Filled `error`, `onPrimary` text (white in light, dark in dark theme — D-48) | Delete, Reset (inside confirmation) |
 | Icon button | 48 × 48 touch area, 24 dp icon | Header actions |
 | Floating Add (FAB) | 56 dp circle, `primary`, white "+" icon, elevation 6, 16 dp from bottom-right above the tab bar | Home and Transactions tabs |
 

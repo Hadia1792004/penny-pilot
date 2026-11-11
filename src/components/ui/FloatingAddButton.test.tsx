@@ -2,20 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
+import { touchEvent } from '@/test/press';
 import { lightColors, ThemeProvider } from '@/theme';
 
 import { FloatingAddButton } from './FloatingAddButton';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
-
-/** Minimal touch event for Pressable's responder handlers (what a real finger press sends). */
-function touchEvent() {
-  return {
-    persist: () => {},
-    currentTarget: { measure: () => {} },
-    nativeEvent: { touches: [], changedTouches: [], pageX: 0, pageY: 0, timestamp: Date.now() },
-  };
-}
 
 describe('FloatingAddButton', () => {
   const button = () => screen.getByRole('button', { name: 'Add transaction' });

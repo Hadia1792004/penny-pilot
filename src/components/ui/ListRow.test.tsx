@@ -8,18 +8,10 @@ import {
 } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { touchEvent } from '@/test/press';
 import { size, ThemeProvider } from '@/theme';
 
 import { ListRow } from './ListRow';
-
-/** Minimal touch event for Pressable's responder handlers (what a real finger press sends). */
-function touchEvent() {
-  return {
-    persist: () => {},
-    currentTarget: { measure: () => {} },
-    nativeEvent: { touches: [], changedTouches: [], pageX: 0, pageY: 0, timestamp: Date.now() },
-  };
-}
 
 describe('ListRow', () => {
   it('shows a read-only value without a button or chevron', async () => {

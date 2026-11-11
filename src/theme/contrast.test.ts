@@ -61,6 +61,12 @@ describe.each([
     expect(contrastRatio(palette[text], palette[bg])).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 
+  it('onPrimary on error (destructive button label, D-48) is at least 4.5 : 1', () => {
+    expect(contrastRatio(palette.onPrimary, palette.error)).toBeGreaterThanOrEqual(
+      MIN_TEXT_CONTRAST,
+    );
+  });
+
   it('onPrimary on primary is at least 4.5 : 1', () => {
     expect(contrastRatio(palette.onPrimary, palette.primary)).toBeGreaterThanOrEqual(
       MIN_TEXT_CONTRAST,
