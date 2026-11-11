@@ -1,0 +1,141 @@
+import { MAX_AMOUNT_MINOR } from '@/constants/limits';
+
+import { formatMinor, formatTransactionAmount, MINUS_SIGN, parseAmountToMinor } from './money';
+
+describe('MAX_AMOUNT_MINOR', () => {
+  it('is Rs 99,999,999.99 in paisa (DATABASE_DESIGN.md §6.1)', () => {
+    expect(MAX_AMOUNT_MINOR).toBe(9_999_999_999);
+  });
+});
+
+describe('parseAmountToMinor', () => {
+  // DATABASE_DESIGN.md §6.1 storage examples.
+  it.each([
+    ['1250', 125000],
+    ['1,250.5', 125050],
+    ['0.75', 75],
+    ['99999999.99', 9_999_999_999],
+  ])('stores %p as %d paisa (§6.1)', (text, minor) => {
+    expect(parseAmountToMinor(text)).toEqual({ ok: true, minor });
+  });
+
+  // TESTING_STRATEGY.md §7.4, amount cases (messages are mapped by the form in Phase 3).
+  it.each([
+    ['TC-VAL-01', '', 'EMPTY'],
+    ['TC-VAL-02', '0', 'ZERO'],
+    ['TC-VAL-02', '0.00', 'ZERO'],
+    ['TC-VAL-05', '12.345', 'TOO_MANY_DECIMALS'],
+    ['TC-VAL-07', '100000000', 'TOO_LARGE'],
+    ['TC-VAL-08', '-5', 'INVALID'],
+    ['TC-VAL-08', 'abc', 'INVALID'],
+    ['TC-VAL-08', '1.2.3', 'INVALID'],
+    ['TC-VAL-08', '.', 'INVALID'],
+  ])('%s: rejects %p with %s', (_id, text, error) => {
+    expect(parseAmountToMinor(text)).toEqual({ ok: false, error });
+  });
+
+  it.each([
+    ['TC-VAL-03', '0.01', 1],
+    ['TC-VAL-04', '1,250.5', 125050],
+    ['TC-VAL-06', '99999999.99', 9_999_999_999],
+  ])('%s: accepts %p as %d paisa', (_id, text, minor) => {
+    expect(parseAmountToMinor(text)).toEqual({ ok: true, minor });
+  });
+
+  it('removes spaces and thousands separators (§6.2 step 1)', () => {
+    expect(parseAmountToMinor(' 1 250 ')).toEqual({ ok: true, minor: 125000 });
+    expect(parseAmountToMinor('1,250,000')).toEqual({ ok: true, minor: 125_000_000 });
+    expect(parseAmountToMinor('   ')).toEqual({ ok: false, error: 'EMPTY' });
+  });
+
+  it('pads one decimal digit to paisa ("5" → 50) and accepts two', () => {
+    expect(parseAmountToMinor('10.5')).toEqual({ ok: true, minor: 1050 });
+    expect(parseAmountToMinor('10.05')).toEqual({ ok: true, minor: 1005 });
+  });
+
+  it('ignores leading zeros', () => {
+    expect(parseAmountToMinor('0012')).toEqual({ ok: true, minor: 1200 });
+  });
+
+  it('requires digits before and after the decimal point (§6.2 step 2)', () => {
+    expect(parseAmountToMinor('1.')).toEqual({ ok: false, error: 'INVALID' });
+    expect(parseAmountToMinor('.5')).toEqual({ ok: false, error: 'INVALID' });
+  });
+
+  it('rejects everything above the maximum, including inputs too long for a safe number', () => {
+    expect(parseAmountToMinor('100000000.00')).toEqual({ ok: false, error: 'TOO_LARGE' });
+    expect(parseAmountToMinor('9'.repeat(30))).toEqual({ ok: false, error: 'TOO_LARGE' });
+    expect(parseAmountToMinor('00099999999.99')).toEqual({ ok: true, minor: 9_999_999_999 });
+  });
+
+  it('TC-VAL-16: 0.10 + 0.20 adds up to exactly Rs 0.30', () => {
+    const a = parseAmountToMinor('0.10');
+    const b = parseAmountToMinor('0.20');
+    if (!a.ok || !b.ok) throw new Error('expected both amounts to parse');
+
+    expect(a.minor + b.minor).toBe(30);
+    expect(formatMinor(a.minor + b.minor)).toBe('Rs 0.30');
+  });
+});
+
+describe('formatMinor', () => {
+  // DATABASE_DESIGN.md §6.3.
+  it.each([
+    [125000, 'Rs 1,250'],
+    [125050, 'Rs 1,250.50'],
+    [5, 'Rs 0.05'],
+    [-125000, `${MINUS_SIGN}Rs 1,250`],
+    [1_000_000_000, 'Rs 10,000,000'],
+  ])('formats %d as %p (§6.3)', (minor, text) => {
+    expect(formatMinor(minor)).toBe(text);
+  });
+
+  it('uses the true minus sign U+2212, not a hyphen', () => {
+    expect(MINUS_SIGN).toHaveLength(1);
+    expect(MINUS_SIGN.codePointAt(0)).toBe(0x2212);
+    expect(formatMinor(-50_000).codePointAt(0)).toBe(0x2212);
+    expect(formatMinor(-50_000)).not.toContain('-');
+  });
+
+  it('groups thousands in threes and shows decimals only when paisa is non-zero', () => {
+    expect(formatMinor(0)).toBe('Rs 0');
+    expect(formatMinor(100)).toBe('Rs 1');
+    expect(formatMinor(99_900)).toBe('Rs 999');
+    expect(formatMinor(100_000)).toBe('Rs 1,000');
+    expect(formatMinor(125_000_000)).toBe('Rs 1,250,000');
+    expect(formatMinor(10)).toBe('Rs 0.10');
+    expect(formatMinor(-125_050)).toBe(`${MINUS_SIGN}Rs 1,250.50`);
+    expect(formatMinor(MAX_AMOUNT_MINOR)).toBe('Rs 99,999,999.99');
+  });
+
+  it('formats totals up to the largest safe integer exactly', () => {
+    expect(formatMinor(Number.MAX_SAFE_INTEGER)).toBe('Rs 90,071,992,547,409.91');
+  });
+
+  it.each([0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
+    'refuses to display %p, which is not a safe integer (§6.5)',
+    (value) => {
+      expect(() => formatMinor(value)).toThrow(RangeError);
+    },
+  );
+
+  it('round-trips every parsed amount', () => {
+    for (const text of ['0.01', '0.75', '1', '1,250', '1,250.50', '99,999,999.99']) {
+      const parsed = parseAmountToMinor(text);
+      if (!parsed.ok) throw new Error(`expected ${text} to parse`);
+      expect(formatMinor(parsed.minor)).toBe(`Rs ${text}`);
+    }
+  });
+});
+
+describe('formatTransactionAmount', () => {
+  it('prefixes income with + and expense with − (§6.3, TC-TXN-02)', () => {
+    expect(formatTransactionAmount(2_500_000, 'income')).toBe('+Rs 25,000');
+    expect(formatTransactionAmount(45_000, 'expense')).toBe(`${MINUS_SIGN}Rs 450`);
+    expect(formatTransactionAmount(125_050, 'expense')).toBe(`${MINUS_SIGN}Rs 1,250.50`);
+  });
+
+  it.each([0, -100])('rejects a non-positive transaction amount (%d)', (minor) => {
+    expect(() => formatTransactionAmount(minor, 'income')).toThrow(RangeError);
+  });
+});

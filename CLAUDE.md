@@ -94,7 +94,9 @@ app/                     Expo Router routes — every file here is a screen
   about.tsx, +not-found.tsx
 src/components/ui/       AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen (+ index.ts)
 src/constants/app.ts     APP_NAME, APP_TAGLINE, APP_VERSION (from app.json via expo-constants)
+src/constants/limits.ts  Shared limits (MAX_AMOUNT_MINOR) used by validation and tests
 src/lib/dates.ts         Pure date helpers
+src/lib/money.ts         parseAmountToMinor, formatMinor, formatTransactionAmount (paisa)
 src/theme/               colors.ts, tokens.ts, fonts.ts, useTheme.ts, ThemeProvider.tsx,
                          navigationTheme.ts (+ index.ts)
 __tests__/               Route-level tests (navigation)
