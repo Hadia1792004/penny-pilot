@@ -119,13 +119,13 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Tasks (in order):**
 1. Load Inter fonts; hide splash after fonts load.
-2. Implement tokens (`tokens.ts`, `light.ts`, `dark.ts`), `ThemeProvider`, `useTheme()` (theme follows system for now).
+2. Extend the Phase 1 theme (`tokens.ts`, `colors.ts`, `useTheme()`; D-37): add the category colours, and add `ThemeProvider` (theme follows system for now).
 3. Build UI components: Button (all variants/states), Card, TextField, AmountInput, SegmentedControl, Chip, ProgressBar, EmptyState, ErrorBanner, Toast, Sheet, Dialog, FAB.
 4. Build common components: CategoryTile, TransactionRow, BudgetRow, SectionHeader, StatCard, BalanceCard.
 5. Implement `lib/money.ts` (`parseAmountToMinor`, `formatMinor`) with unit tests — needed to display sample amounts correctly.
 6. Build static versions of: Welcome, Home, Add/Edit Transaction, Transactions, Budgets, Reports (chart placeholders), Settings, Manage Categories, Category form, About.
-7. Verify icon names, tabular figures, contrast, and large-font behaviour on the phone.
-8. Create the app icon and splash assets (original design).
+7. Verify icon names, tabular figures, contrast, and large-font behaviour on the phone; verify BigInt support in Hermes with a temporary development-only log, removed after the test (D-39).
+8. Verify the app icon and splash assets created in Phase 1 (D-41; no redesign).
 
 **Files:** `src/theme/*`, `src/components/ui/*`, `src/components/common/*`, `src/lib/money.ts`, screen files, `assets/*`.
 

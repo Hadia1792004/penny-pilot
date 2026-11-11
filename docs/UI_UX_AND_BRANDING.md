@@ -88,7 +88,7 @@ Text scales with the Android system font size; layouts must not clip at the larg
 
 - Screen horizontal padding: `lg` (16). Dashboard: 20 (`lg` + `xs`).
 - Gap between cards: `md` (12). Inside cards: `lg` (16).
-- List row height: minimum 64 dp.
+- List row height: minimum 64 dp — including Settings rows (D-43).
 
 ### 2.4 Radius, borders, elevation
 
@@ -172,7 +172,7 @@ Curated palette of 12 colours for categories (light / dark variants for legibili
 | `cat.lime` | `#65A30D` | `#A3E635` |
 | `cat.slate` | `#475569` | `#94A3B8` |
 
-Category colours are used for icons, tiles, and chart segments — not for body text. The database stores the **token name** (e.g. `cat.blue`), not the hex value, so both themes render correctly.
+Category colours are used for icons, tiles, and chart segments — not for body text. A category icon or tile is always shown with the category name, so colour is never the only cue (D-38). The database stores the **token name** (e.g. `cat.blue`), not the hex value, so both themes render correctly.
 
 ### 3.5 Feedback
 

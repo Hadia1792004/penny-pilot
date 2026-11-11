@@ -4,8 +4,8 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 0 — Planning and documentation (awaiting supervisor approval).**
-> No application code has been written yet. Everything below describes the **planned** Version 1.
+> **Project status: Phase 1 — Project setup and navigation skeleton (on branch `phase-1`, pull request #1 awaiting review).**
+> The Expo app runs on an Android phone in Expo Go with five working tabs and placeholder screens. Automated checks pass and device tests P1-02 to P1-11 passed; the P1-01 device record is not yet complete (see the [Phase 1 test report](docs/test-reports/phase-1.md)). No transactions, budgets, or database yet — features below are **planned** for Version 1.
 
 ---
 
@@ -22,22 +22,33 @@ Hisaab is an offline-first personal expense tracker for Android. It helps you re
 
 Stretch goal: CSV export. See [docs/FEATURES.md](docs/FEATURES.md) for the full feature list and what is planned for later versions.
 
-## Technology stack (planned)
+## Technology stack
+
+Installed (Phase 1):
 
 | Area | Technology |
 |---|---|
-| Framework | React Native with Expo (target SDK 58, confirmed at Phase 1) |
+| Framework | React Native 0.88 with Expo SDK 58 |
 | Language | TypeScript (strict) |
 | Navigation | Expo Router |
-| Database | Expo SQLite (offline, local) |
-| Forms and validation | React Hook Form + Zod |
-| Dates | date-fns |
-| Charts | react-native-gifted-charts |
-| Testing | Jest (jest-expo), React Native Testing Library, real-SQLite database tests |
+| Icons | Ionicons (`@expo/vector-icons`) |
+| Testing | Jest (jest-expo), React Native Testing Library |
+| Code quality | ESLint (Expo config), Prettier, GitHub Actions checks on pull requests |
 | Device testing | Physical Android phone with Expo Go |
-| Release build | EAS Build (APK) |
 
-Details and justification: [docs/TECH_STACK_AND_LIBRARIES.md](docs/TECH_STACK_AND_LIBRARIES.md).
+Planned (installed in the phase that needs them):
+
+| Area | Technology | Phase |
+|---|---|---|
+| Fonts | Inter (`@expo-google-fonts/inter`) | 2 |
+| Database | Expo SQLite (offline, local) | 3 |
+| Forms and validation | React Hook Form + Zod | 3 |
+| Dates | date-fns | 3 |
+| Database testing | Real-SQLite tests (`node:sqlite`) and on-device self-tests | 3 |
+| Charts | react-native-gifted-charts | 6 |
+| Release build | EAS Build (APK) | 9 |
+
+Details, exact versions and justification: [docs/TECH_STACK_AND_LIBRARIES.md](docs/TECH_STACK_AND_LIBRARIES.md).
 
 ## Screenshots
 
@@ -49,43 +60,98 @@ _Screenshots will be added when the screens are implemented and tested on a real
 
 ## Project structure
 
-Current (Phase 0):
+Current (Phase 1):
 
 ```
 hisaab-expense-tracker/
-├── README.md
-├── .gitignore
-└── docs/
-    ├── PROJECT_CONTEXT.md                  ← start here: summary and decision log
-    ├── PROBLEM_STATEMENT_AND_OBJECTIVES.md
-    ├── SCOPE_AND_REQUIREMENTS.md
-    ├── FEATURES.md
-    ├── UI_UX_AND_BRANDING.md
-    ├── TECH_STACK_AND_LIBRARIES.md
-    ├── DATABASE_DESIGN.md
-    ├── APP_ARCHITECTURE.md
-    ├── DEVELOPMENT_PHASES.md
-    ├── TESTING_STRATEGY.md
-    └── GIT_WORKFLOW.md
+├── app/                        Expo Router routes (each file is a screen)
+│   ├── _layout.tsx             Root stack + navigation theme
+│   ├── (tabs)/
+│   │   ├── _layout.tsx         Bottom tabs: Home · Transactions · Budgets · Reports · Settings
+│   │   ├── index.tsx           Home (Dashboard)
+│   │   ├── transactions.tsx
+│   │   ├── budgets.tsx
+│   │   ├── reports.tsx
+│   │   └── settings.tsx
+│   ├── transaction/
+│   │   ├── new.tsx             Add Transaction (modal, opened by the floating + button)
+│   │   └── [id].tsx            Edit Transaction
+│   ├── categories/
+│   │   ├── index.tsx           Manage Categories
+│   │   ├── new.tsx             Add Category
+│   │   └── [id].tsx            Edit Category
+│   ├── about.tsx
+│   └── +not-found.tsx
+├── src/
+│   ├── components/ui/          AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen
+│   ├── constants/app.ts        App name, tagline, version
+│   ├── lib/dates.ts            Date helpers (pure functions)
+│   └── theme/                  Colour, typography, spacing and radius tokens; useTheme()
+├── __tests__/                  App-level tests (navigation)
+├── assets/images/              App icon, adaptive icon, splash, favicon
+├── .github/workflows/          CI: project checks on every pull request
+├── docs/
+│   ├── PROJECT_CONTEXT.md      ← start here: summary and decision log
+│   ├── PROBLEM_STATEMENT_AND_OBJECTIVES.md
+│   ├── SCOPE_AND_REQUIREMENTS.md
+│   ├── FEATURES.md
+│   ├── UI_UX_AND_BRANDING.md
+│   ├── TECH_STACK_AND_LIBRARIES.md
+│   ├── DATABASE_DESIGN.md
+│   ├── APP_ARCHITECTURE.md
+│   ├── DEVELOPMENT_PHASES.md
+│   ├── TESTING_STRATEGY.md
+│   ├── GIT_WORKFLOW.md
+│   └── test-reports/phase-1.md
+├── app.json · tsconfig.json · eslint.config.js · .prettierrc.json · package.json
+├── CLAUDE.md                   Development rules for Claude Code (AI assistant)
+└── README.md
 ```
 
-Planned application structure (from Phase 1): `app/` (screens and routes), `src/` (components, features, database, theme, validation), `assets/`, tests. See [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md).
+Unit and component tests live next to the code they test (`*.test.ts(x)`); route-level tests live in `__tests__/` because files inside `app/` are treated as routes. Folders such as `src/db/`, `src/features/` and `src/validation/` are created in the phase that first needs them (see [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md)).
 
 ## Setup instructions
 
-_To be completed in Phase 1._ Planned prerequisites:
+Prerequisites:
 
-- Windows 10, VS Code
-- Node.js 24 LTS (24.3 or newer)
+- Windows 10, VS Code (recommended extensions are suggested automatically from `.vscode/extensions.json`)
+- Node.js 24 LTS (24.3 or newer) and npm
 - Git
-- An Android phone with Expo Go installed (supporting the same Expo SDK as the project)
+- An Android phone with **Expo Go** installed from the Play Store, supporting **Expo SDK 58**
+- The phone and PC on the same Wi-Fi network (or the PC on the phone's hotspot)
+
+```bash
+git clone <repository-url>
+cd hisaab-expense-tracker
+git switch phase-1          # until Phase 1 is merged into main
+npm install
+npm start                   # then scan the QR code with Expo Go
+```
+
+If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo start --tunnel`.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `npm start` | Start the Expo development server (scan the QR code with Expo Go) |
+| `npm run android` | Start the server and open the app on a connected Android device |
+| `npm run ios` | Start the server and open the iOS simulator (macOS only; iOS is not tested in V1) |
+| `npm run web` | Start the server and open the app in a browser |
+| `npm run lint` | ESLint (Expo config + Prettier compatibility) |
+| `npm run typecheck` | TypeScript strict type check (`tsc --noEmit`) |
+| `npm run format` | Format all code with Prettier (`format:check` only checks) |
+| `npm test` | Run Jest unit, component and navigation tests (`test:watch` re-runs on changes) |
+| `npm run test:coverage` | Run the tests with a coverage report; fails if `src/lib/` line coverage is below 95 % |
+| `npm run check` | Typecheck, lint, format check and tests with coverage in one command (also run by CI on pull requests) |
+| `npx expo-doctor` | Check the project for Expo SDK compatibility problems |
 
 ## Development status
 
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Requirements, planning, documentation | 🟡 In review |
-| 1 | Project setup and navigation | ⚪ Not started |
+| 1 | Project setup and navigation | 🟡 Implemented; automated checks and device tests P1-02–P1-11 passed; P1-01 record incomplete; PR #1 in review — [test report](docs/test-reports/phase-1.md) |
 | 2 | Design system and screens | ⚪ Not started |
 | 3 | Database and transactions | ⚪ Not started |
 | 4 | Categories and history | ⚪ Not started |

@@ -1,0 +1,32 @@
+# Runs the project checks (typecheck, lint, format, tests with coverage) on every pull request.
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run check
+
+      # Pinned: expo-doctor 1.21.7 (published 11 Nov 2026) fails with "Cannot find module
+      # '@expo/env'". Move to a newer version once a fixed release is verified locally.
+      - run: npx --yes expo-doctor@1.21.6

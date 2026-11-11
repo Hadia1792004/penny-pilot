@@ -202,7 +202,7 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 | BR-02 | Monthly totals include transactions whose date falls in that calendar month. |
 | BR-03 | Budget spent (month M) = Σ expenses dated in M (overall), or Σ expenses dated in M for that category (category budget). |
 | BR-04 | Budget limit for month M = the most recent budget record with effective month ≤ M; if that record is a "removed" marker, or no record exists, there is no budget for M. |
-| BR-05 | Budget percentage is calculated with integers; status thresholds compare `spent × 100` against `limit × 80` and `limit × 100`. |
+| BR-05 | Budget percentage and status are calculated with integers using the threshold formula in [DATABASE_DESIGN.md §6.4](DATABASE_DESIGN.md#64-calculations): warning when `spent ≥ floor((4 × limit + 4) / 5)`, limit reached when `spent = limit`, over budget when `spent > limit`. (Corrected by D-44; the earlier `spent × 100` against `limit × 80` form is superseded.) |
 | BR-06 | Only budgets for the current month can be changed. Changes are stored with effective month = current month. |
 | BR-07 | A category's type never changes; a transaction's type always equals its category's type. |
 | BR-08 | Categories used by a transaction cannot be deleted; default categories cannot be deleted. |

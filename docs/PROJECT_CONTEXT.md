@@ -93,6 +93,30 @@ Status key: **Approved** = confirmed by the student · **Recommended** = propose
 | D-29 | Expo SDK target is **SDK 58**, to be **confirmed at the start of Phase 1** by checking which SDK the installed Expo Go supports. All library versions are re-verified at that point. | Expo Go supports only one SDK at a time. | Recommended |
 | D-30 | If Expo Go later moves to a newer SDK during development, the project performs a **controlled SDK upgrade** on a separate branch with full regression testing (see [TECH_STACK_AND_LIBRARIES.md §6](TECH_STACK_AND_LIBRARIES.md#6-expo-go-and-sdk-compatibility-policy)). | Replaces any "disable auto-update" approach. | Recommended |
 
+### 5.2a Decisions made during Phase 1 (10 November 2026)
+
+| ID | Decision | Reason | Status |
+|---|---|---|---|
+| D-31 | **Expo SDK 58** (expo 58.0.x, React Native 0.88.1, React 19.3.0) selected, as targeted by D-29. The on-phone Expo Go gate (TECH_STACK_AND_LIBRARIES.md §6) must still be confirmed by the student on the physical phone and recorded in `docs/test-reports/phase-1.md`. | SDK 58 is the current `latest` release on npm; Expo Go on the Play Store tracks the latest SDK. | Recommended |
+| D-32 | Routes live in a root-level **`app/`** folder (as planned in UI_UX_AND_BRANDING.md §4.3), not in `src/app/` used by the SDK 58 template. The `@/` alias maps to `src/`. | Matches the approved route map and architecture. | Recommended |
+| D-33 | Unit and component tests are **co-located** (`*.test.ts(x)` next to the code); route-level navigation tests live in `__tests__/` because every file inside `app/` is treated as a route. | Resolves the open choice in APP_ARCHITECTURE.md §2. | Recommended |
+| D-34 | Phase 1 installs only what Phase 1 needs (TECH_STACK_AND_LIBRARIES.md §7). `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns` (Phase 3) and the charting library (Phase 6) are installed in their phases with `npx expo install`. | Follows the approved phase-by-phase installation plan; avoids unused dependencies. | Recommended |
+| D-35 | The Phase 1 brief listed tabs as Dashboard · Transactions · Add Expense · Budgets · Profile/Settings. The implementation follows the **approved D-04** instead: Home (Dashboard) · Transactions · Budgets · Reports · Settings, with **Add Transaction** opened as a modal by the floating Add button on Home and Transactions. No Profile screen exists because V1 has no accounts (D-05, D-12). | Approved requirements are not changed silently (working rule 10). Changing to an "Add" tab would need a change request under §5.3. | Recommended |
+| D-36 | Android application ID (package name) is **`com.hadiahassan.hisaab`**. | Fills the "to be chosen" placeholder in DEVELOPMENT_PHASES.md Phase 1 task 5. It identifies the app on the device and cannot be changed after the app is published. | Approved (10 Nov 2026) |
+
+### 5.2b Decisions made while preparing Phase 2 (11 November 2026)
+
+| ID | Decision | Reason | Status |
+|---|---|---|---|
+| D-37 | Light and dark semantic colours stay together in the existing **`src/theme/colors.ts`**; they are not split into `light.ts` / `dark.ts` as originally planned. APP_ARCHITECTURE.md §2 and §8 and DEVELOPMENT_PHASES.md Phase 2 task 2 are updated to match the code. | The Phase 1 file works and is tested; splitting it adds no value. | Approved (11 Nov 2026) |
+| D-38 | **Category colours are never the only cue.** A category icon or tile is always shown together with the category name, category colours are not used for text, and all text meets the §2.1 contrast ratios. The §3.4 palette is unchanged. Measured in Phase 2 preparation: on the 15 % tinted tile (§2.5) the light-theme icons for `cat.orange` (2.96 : 1), `cat.amber` (2.72), `cat.green` (2.78) and `cat.lime` (2.65) are below the 3 : 1 icon target of NFR-10; every category colour is ≥ 3 : 1 on `surface`, and every dark-theme tile is ≥ 4.6 : 1. | The visible name carries the meaning, so the icon colour is supplementary (UI_UX_AND_BRANDING.md design principle 4). | Approved (11 Nov 2026) |
+| D-39 | BigInt support in Hermes (DATABASE_DESIGN.md §6.5) is verified in Phase 2 **on the student's phone in Expo Go**, using a temporary development-only log that is removed after the test. The result is recorded in `docs/test-reports/phase-2.md` only after the student has run it. | Jest runs on Node, not Hermes, so only the device can prove it. | Approved (11 Nov 2026) |
+| D-40 | Phase 2 static screens use hard-coded **sample data**, kept until Phase 3 replaces it with database data. Test fixtures are kept. | Phase 2 has no database (DEVELOPMENT_PHASES.md Phase 2). | Approved (11 Nov 2026) |
+| D-41 | The app icon and splash created in Phase 1 are kept. Phase 2 task 8 verifies them; no redesign. | They already follow UI_UX_AND_BRANDING.md §1. | Approved (11 Nov 2026) |
+| D-42 | The About screen's developer and supervisor credits (UI_UX_AND_BRANDING.md §5.11) stay as unconfirmed placeholders until the student provides the confirmed details. | Names are not assumed from draft documents. | Approved (11 Nov 2026) |
+| D-43 | The 64 dp minimum list-row height (UI_UX_AND_BRANDING.md §2.3) also applies to Settings rows. The Phase 1 `ListRow` (56 dp) is updated in Phase 2. | Follows the documented token. | Approved (11 Nov 2026) |
+| D-44 | Budget status uses the **corrected threshold formula in DATABASE_DESIGN.md §6.4** (`warningThreshold = floor((4 × limit + 4) / 5)`). The older `spent × 100` against `limit × 80` wording of BR-05 is superseded and BR-05 is corrected. | The older form multiplies an unbounded total and could exceed JavaScript's safe integer range (§6.5). | Approved (11 Nov 2026) |
+
 ### 5.3 Change control
 
 After supervisor approval, any change to a decision above must be:

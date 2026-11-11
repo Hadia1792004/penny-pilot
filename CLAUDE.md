@@ -1,0 +1,267 @@
+# CLAUDE.md — Hisaab Expense Tracker
+
+Guidance for Claude Code working in this repository. It summarises rules that are defined in
+detail in `docs/`. **When this file and `docs/PROJECT_CONTEXT.md` (Decision Log) disagree, the
+Decision Log wins** — report the conflict instead of guessing.
+
+## 1. Project overview
+
+Hisaab (_"Every rupee, accounted for."_) is an **offline-first personal expense tracker for
+Android**, built as an individual academic project (BS Computer Engineering Technology, IIUI).
+Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
+monthly budgets, and view reports. All data stays on the phone in SQLite.
+
+Hard constraints (Decision Log D-01 … D-44):
+
+- Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
+- No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
+- Five bottom tabs — Home · Transactions · Budgets · Reports · Settings — plus a floating Add
+  button that opens Add Transaction as a **modal** (D-04, D-35). Do not add an "Add" tab.
+- Version 1 scope is fixed in `docs/FEATURES.md` and `docs/SCOPE_AND_REQUIREMENTS.md`. Never add
+  features that are not listed there; out-of-scope ideas go to "Future improvements".
+
+Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.md` (FR/NFR IDs),
+`UI_UX_AND_BRANDING.md`, `APP_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `DEVELOPMENT_PHASES.md`,
+`TESTING_STRATEGY.md`, `GIT_WORKFLOW.md`, `TECH_STACK_AND_LIBRARIES.md`.
+
+## 2. Current status
+
+- **Phase 1** (project setup and navigation skeleton) is implemented on branch `phase-1`
+  (PR #1, open). Placeholder screens only — no database, forms, or real data.
+- Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
+  tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
+- Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
+  is complete.
+
+## 3. Technology stack (installed)
+
+| Area          | Package (version)                                                         |
+| ------------- | ------------------------------------------------------------------------- |
+| Framework     | Expo SDK 58 (`expo` 58.0.x), React Native 0.88.1, React 19.3.0            |
+| Language      | TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`)                     |
+| Navigation    | Expo Router 58 (file-based, typed routes, root `app/` folder — D-32)      |
+| Icons         | `@expo/vector-icons` (Ionicons only)                                      |
+| Testing       | Jest 30, `jest-expo` 58, React Native Testing Library 14.1, test-renderer |
+| Lint / format | ESLint 9 (`eslint-config-expo`) + Prettier 3 (`eslint-config-prettier`)   |
+| Device        | Physical Android phone with Expo Go (no emulator)                         |
+
+**Libraries are installed phase by phase (D-34).** Do not install a package before its phase
+(`TECH_STACK_AND_LIBRARIES.md` §7):
+
+| Phase | Planned packages                                                                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------------------- |
+| 2     | `@expo-google-fonts/inter`                                                                                           |
+| 3     | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` |
+| 6     | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient`                                             |
+| 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only)                                                        |
+
+Rules for dependencies:
+
+- Install Expo-related packages with `npx expo install <pkg>` so the SDK-matched version is used;
+  dev-only packages go in `devDependencies`.
+- Before adding anything, check maintenance status, Expo SDK 58 / Expo Go compatibility, and
+  need. Ask the user first, and record the version in `TECH_STACK_AND_LIBRARIES.md` §7.
+- Never add global state libraries, UI kits, or emulator E2E tools (Detox, Maestro) — rejected in
+  `TECH_STACK_AND_LIBRARIES.md` §3.4 and `TESTING_STRATEGY.md` §2.
+- Do not run `npm audit fix`: its suggested fixes downgrade Expo/Jest (see the Phase 1 test report).
+
+## 4. Architecture and folder structure
+
+Layered design (`APP_ARCHITECTURE.md` §1). Each layer only calls the one below it:
+
+```
+Screens (app/) → Components (src/components/) → Feature hooks → Services → Repositories → DbClient
+```
+
+| Layer        | Must not                                      |
+| ------------ | --------------------------------------------- |
+| Screens      | contain SQL or money arithmetic               |
+| Components   | access the database                           |
+| Hooks        | build SQL strings                             |
+| Services     | import React or UI code                       |
+| Repositories | contain UI text or business decisions         |
+| `src/lib/`   | have side effects (pure functions only)       |
+| `src/theme/` | read or write data, or contain business rules |
+
+What exists today:
+
+```
+app/                     Expo Router routes — every file here is a screen
+  _layout.tsx            Root Stack + navigation theme; unstable_settings.anchor = '(tabs)'
+  (tabs)/                The five tabs and their _layout.tsx
+  transaction/           new.tsx (modal), [id].tsx
+  categories/            index.tsx, new.tsx, [id].tsx
+  about.tsx, +not-found.tsx
+src/components/ui/       AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen (+ index.ts)
+src/constants/app.ts     APP_NAME, APP_TAGLINE, APP_VERSION (from app.json via expo-constants)
+src/lib/dates.ts         Pure date helpers
+src/theme/               colors.ts, tokens.ts, useTheme.ts, navigationTheme.ts (+ index.ts)
+__tests__/               Route-level tests (navigation)
+assets/images/           Icon, adaptive icon, splash, favicon
+docs/                    Planning documents and test-reports/phase-N.md
+```
+
+Planned folders (`src/components/common/`, `src/features/`, `src/db/`, `src/validation/`,
+`src/providers/`, `src/dev/`, `src/types/`) are created **only in the phase that first needs
+them** — never as empty scaffolding.
+
+Import rules:
+
+- Use the `@/` alias for `src/` (`@/theme`, `@/components/ui`) and `@/assets/...` for assets.
+  Relative imports only within the same folder (e.g. `./AppText`).
+- Import from a folder's `index.ts` barrel when one exists; add new exports to it.
+- Import order: external packages, blank line, `@/` imports, blank line, relative imports.
+
+## 5. Coding standards
+
+- **TypeScript strict.** No `any`, no `@ts-ignore`, no non-null `!` to silence errors. With
+  `noUncheckedIndexedAccess`, handle `undefined` from index access explicitly.
+- Function components only, exported as **named** exports from `src/`; route files in `app/`
+  use a `default` export (Expo Router requirement).
+- Props are a `type XxxProps = { … }` declared above the component; document non-obvious props
+  with a short `/** … */` comment, as existing components do.
+- Styles: `StyleSheet.create` at the bottom of the file; theme-dependent values (colours) are
+  applied inline from `useTheme()`.
+- **No raw colours or magic numbers in screens and components.** Use `useTheme().colors`,
+  `spacing`, `radius`, `typography`, `iconSize`, `MIN_TOUCH_TARGET` from `@/theme`. New colour
+  values are added to `docs/UI_UX_AND_BRANDING.md` §2.1 first, then `src/theme/colors.ts`, for
+  both light and dark.
+- All text goes through `AppText` (typography variant + colour token), not bare `Text`.
+- **Money is integer paisa** (`amount_minor`), never floating point, formatted by the in-house
+  formatter in `src/lib/money.ts` (D-27, Phase 2) — not `Intl` or `toLocaleString`.
+- Dates use the device's local calendar; weeks start on Monday (D-25); transaction dates are
+  `2000-01-01` … today (D-17). See `UI_UX_AND_BRANDING.md` §7 and `DATABASE_DESIGN.md`.
+- No `console.log` in committed code. `console.error` for unexpected errors only inside
+  `__DEV__`.
+- Keep comments brief and explain _why_. Reference the spec section a component implements
+  (e.g. `/** Card (§3.3) */`) as the existing code does.
+- Prettier (`.prettierrc.json`: single quotes, trailing commas, width 100) and ESLint decide
+  formatting — do not hand-format against them.
+
+## 6. Naming conventions
+
+| Item                      | Convention                                   | Example                         |
+| ------------------------- | -------------------------------------------- | ------------------------------- |
+| Components                | `PascalCase.tsx`                             | `ListRow.tsx`                   |
+| Route files               | Expo Router names, lower-case                | `app/categories/[id].tsx`       |
+| Hooks                     | `useSomething.ts`                            | `useTheme.ts`                   |
+| Other modules             | `camelCase.ts`                               | `navigationTheme.ts`            |
+| Constants                 | `UPPER_SNAKE_CASE`                           | `MIN_TOUCH_TARGET`              |
+| Types                     | `PascalCase`                                 | `ColorTokens`, `ListRowProps`   |
+| Database tables / columns | `snake_case`, mapped to `camelCase` in TS    | `amount_minor` → `amountMinor`  |
+| Unit / component tests    | co-located `*.test.ts(x)` (D-33)             | `src/lib/dates.test.ts`         |
+| Route / navigation tests  | `__tests__/` (files in `app/` become routes) | `__tests__/navigation.test.tsx` |
+
+## 7. UI/UX guidelines
+
+Follow `docs/UI_UX_AND_BRANDING.md` exactly — it specifies tokens (§2), components (§3),
+navigation (§4) and every screen (§5).
+
+- Every screen works in **light and dark** themes (theme follows the system until Phase 7).
+- Screens use the `Screen` component (safe area, background, padding). Tab screens pass `title`;
+  stack screens rely on the navigation header and omit it.
+- Empty states use `EmptyState` (icon · title · one sentence). Placeholder screens keep their
+  `footnote` naming the phase that delivers the feature until that phase is implemented.
+- Accessibility checklist (§6), required on every screen:
+  - text contrast meets §2.1 (≥ 4.5 : 1; checked by `src/theme/contrast.test.ts`);
+  - touch targets ≥ 48 × 48 dp (`MIN_TOUCH_TARGET`);
+  - icon-only buttons have `accessibilityLabel`; decorative icons are hidden from TalkBack;
+  - status is shown by text or icon as well as colour;
+  - usable at the largest Android font size; nothing hidden behind system bars.
+- Android Back must always return within the app; modals close with Back.
+- Never show raw errors, SQL, or stack traces to the user.
+
+## 8. Security and privacy
+
+- No network requests, analytics, crash reporting, or third-party SDKs that send data.
+- No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). V1 needs none.
+- SQL uses **bound parameters only** — never concatenate user input into SQL (Phase 3+).
+- Validate all input with Zod in forms **and** in services; the database constraints are the
+  final safeguard (D-19).
+- The database is **not encrypted** — never describe it as encrypted or secure storage.
+- The Diagnostics screen and any developer tools are reachable only when `__DEV__` is true.
+- CSV export (stretch) prefixes cells beginning with `=`, `+`, `-` or `@` with `'` to prevent
+  spreadsheet formula injection (`DATABASE_DESIGN.md` §10, TC-SET-09).
+
+## 9. Testing requirements
+
+Commands:
+
+| Command                 | Purpose                                                       |
+| ----------------------- | ------------------------------------------------------------- |
+| `npm run typecheck`     | `tsc --noEmit`                                                |
+| `npm run lint`          | `expo lint`                                                   |
+| `npm run format:check`  | Prettier check (`npm run format` to fix)                      |
+| `npm test`              | All Jest tests                                                |
+| `npm run test:coverage` | Jest with coverage; enforces the thresholds in `package.json` |
+| `npm run check`         | All of the above in sequence — the CI and pre-commit gate     |
+| `npx expo-doctor`       | Expo SDK compatibility check                                  |
+
+Rules:
+
+- Run `npm run check` before saying any task is finished. Report the **actual** output — never
+  claim a test passed that was not run, and report failures and skips as such.
+- Every new pure function in `src/lib/` gets unit tests including documented examples and
+  boundaries. Coverage threshold: `src/lib/` ≥ 95 % lines (`TESTING_STRATEGY.md` §3); services
+  and repositories ≥ 85 % once they exist (add their thresholds in the phase that creates them).
+- Every new UI component gets a co-located component test of its key behaviour.
+- New routes are added to the navigation smoke test in `__tests__/navigation.test.tsx`.
+- **RNTL v14:** `render`, `renderHook`, `fireEvent` and `act` are async — always `await` them.
+  Queries return host elements only. Prefer `getByText`, `getByRole`, `getByLabelText`.
+- Mock the colour scheme with
+  `jest.mock('react-native/Libraries/Utilities/useColorScheme', …)` to test dark mode.
+- Database code (Phase 3+) is tested against real SQLite via the `node:sqlite` test adapter, plus
+  the on-device Diagnostics self-tests (`TESTING_STRATEGY.md` §4). Mocks alone are not enough.
+- Every fixed bug gets a regression test where automation is possible.
+- **Device testing is done by the student.** Claude never records a device result the student
+  has not reported. Results go into `docs/test-reports/phase-N.md` using the template in
+  `TESTING_STRATEGY.md` §9.
+
+## 10. Git conventions
+
+- Branches: `main` (reviewed, working code) and `phase-N/<feature-name>` per phase, created from
+  `main` and merged by pull request (`GIT_WORKFLOW.md` §2). Also `fix/<name>`, `chore/<name>`.
+  (`phase-1` predates this naming and is kept as-is because PR #1 is open on it.)
+- Commit messages follow Conventional Commits: `<type>(<scope>): <summary>` — types `feat`, `fix`,
+  `docs`, `test`, `refactor`, `style`, `chore`, `ci`, `release`. Summary ≤ 72 characters,
+  present tense, no full stop.
+- One logical change per commit. Never commit failing type checks, lint, or tests.
+- **Claude does not commit, push, tag, merge, or open PRs unless the user explicitly asks.**
+  Inspect `git diff` before every commit. Never force-push or rewrite pushed history.
+- Tags `phase-N-complete` are created only after the phase's acceptance criteria are met and the
+  student confirms.
+- Pull requests include: summary, requirement IDs covered, actual test results, screenshots for
+  UI changes, and any libraries added with verification notes (`GIT_WORKFLOW.md` §4).
+
+## 11. Phase-wise workflow
+
+Phases are defined in `docs/DEVELOPMENT_PHASES.md` (0 Planning · 1 Setup · 2 Design system ·
+3 Database & transactions · 4 Categories & history · 5 Budgets · 6 Reports · 7 Settings &
+themes · 8 QA · 9 Release).
+
+1. A phase starts only when the previous phase meets its acceptance criteria **and** the user
+   approves starting it.
+2. At the start of a phase: present its exact scope, task order, acceptance criteria and test
+   plan from `DEVELOPMENT_PHASES.md`, and wait for confirmation.
+3. Implement tasks in the documented order; work only on the current phase's tasks.
+4. **Definition of Done:** all tasks done; no open Critical/High defects; `npm run check` passes;
+   manual device tests executed by the student with results recorded in
+   `docs/test-reports/phase-N.md`; README status and version records updated.
+5. Phase-specific decisions (e.g. a library choice) are added to the Decision Log in
+   `docs/PROJECT_CONTEXT.md` §5 as a new `D-xx` row.
+
+## 12. Rules for modifying existing code
+
+- **Read before editing.** Understand the file and its tests first.
+- Make the smallest change that achieves the task. No unrequested refactors, renames, or
+  "improvements" to working code.
+- Do not invent features, requirements, or project facts (names, dates, versions, device
+  details). If information is missing, leave the placeholder and ask.
+- Approved decisions are never changed silently. Changes follow the change-control process in
+  `PROJECT_CONTEXT.md` §5.3: propose with reason and impact → user confirms → new Decision Log
+  row; old rows are marked _Superseded_, never deleted.
+- For anything non-trivial (new files, config changes, dependencies, deleting code), **show the
+  proposed change and wait for approval** before making it.
+- Keep code and documentation in step: if behaviour changes, update the relevant `docs/` file in
+  the same task.
+- Don't edit generated files (`expo-env.d.ts`, `.expo/`, `package-lock.json` by hand).
