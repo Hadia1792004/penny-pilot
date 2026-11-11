@@ -13,13 +13,24 @@ type ScreenProps = {
   children: ReactNode;
   /** Rendered above the scroll view, e.g. the floating Add button. */
   overlay?: ReactNode;
+  /** Shown at the right of the title, e.g. the Transactions filter button. */
+  headerAction?: ReactNode;
+  /** Dashboard spacing: 20 dp side padding instead of 16 (§2.3). */
+  dashboard?: boolean;
 };
 
 /**
  * Standard screen layout: themed background, safe-area top inset (when the screen draws its
  * own title) and the horizontal padding from the design spec.
  */
-export function Screen({ title, subtitle, children, overlay }: ScreenProps) {
+export function Screen({
+  title,
+  subtitle,
+  children,
+  overlay,
+  headerAction,
+  dashboard = false,
+}: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -28,19 +39,23 @@ export function Screen({ title, subtitle, children, overlay }: ScreenProps) {
       <ScrollView
         contentContainerStyle={[
           styles.content,
+          dashboard ? styles.dashboard : null,
           title ? { paddingTop: insets.top + spacing.lg } : null,
         ]}
       >
         {title ? (
           <View style={styles.header}>
-            <AppText variant="h1" accessibilityRole="header">
-              {title}
-            </AppText>
-            {subtitle ? (
-              <AppText variant="label" color="textSecondary">
-                {subtitle}
+            <View style={styles.titles}>
+              <AppText variant="h1" accessibilityRole="header">
+                {title}
               </AppText>
-            ) : null}
+              {subtitle ? (
+                <AppText variant="label" color="textSecondary">
+                  {subtitle}
+                </AppText>
+              ) : null}
+            </View>
+            {headerAction}
           </View>
         ) : null}
         {children}
@@ -60,5 +75,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl + spacing.xxl,
     gap: spacing.md,
   },
-  header: { gap: spacing.xxs, marginBottom: spacing.sm },
+  dashboard: { paddingHorizontal: spacing.lg + spacing.xs },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  titles: { flex: 1, gap: spacing.xxs },
 });

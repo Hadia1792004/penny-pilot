@@ -63,6 +63,7 @@ function RootStack() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen
           name="transaction/new"
           options={{ title: 'New transaction', presentation: 'modal' }}
