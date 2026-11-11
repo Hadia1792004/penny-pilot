@@ -13,11 +13,16 @@ export { fontAssets } from './fonts';
 export { toNavigationTheme } from './navigationTheme';
 export { ThemeProvider } from './ThemeProvider';
 export {
+  duration,
+  elevation,
   fontFamily,
   iconSize,
   MIN_TOUCH_TARGET,
+  opacity,
   radius,
+  size,
   spacing,
+  tabularNums,
   typography,
   type TypographyVariant,
 } from './tokens';

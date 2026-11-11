@@ -2,9 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { iconSize, radius, spacing, useTheme } from '@/theme';
-
-const SIZE = 56;
+import { elevation, iconSize, radius, size, spacing, useTheme } from '@/theme';
 
 /** Floating Add button (§3.1): opens the Add Transaction modal. */
 export function FloatingAddButton() {
@@ -29,11 +27,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: spacing.lg,
     bottom: spacing.lg,
-    width: SIZE,
-    height: SIZE,
+    width: size.fab,
+    height: size.fab,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 6,
+    elevation: elevation.fab,
   },
 });
