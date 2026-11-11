@@ -86,7 +86,7 @@ hisaab-expense-tracker/
 │   ├── components/ui/          AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen
 │   ├── constants/app.ts        App name, tagline, version
 │   ├── lib/dates.ts            Date helpers (pure functions)
-│   └── theme/                  Colour, typography, spacing and radius tokens; useTheme()
+│   └── theme/                  Colour (incl. category), typography, spacing and radius tokens; Inter fonts; ThemeProvider and useTheme()
 ├── __tests__/                  App-level tests (navigation)
 ├── assets/images/              App icon, adaptive icon, splash, favicon
 ├── .github/workflows/          CI: project checks on every pull request

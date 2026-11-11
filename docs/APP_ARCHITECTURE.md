@@ -69,7 +69,7 @@ hisaab-expense-tracker/
 │   │   ├── dates.ts              # today, month/week ranges, display labels
 │   │   └── budgetStatus.ts       # status from spent/limit
 │   ├── validation/               # Zod schemas: transaction, category, budget, settings
-│   ├── theme/                    # colors.ts, tokens.ts, useTheme.ts, navigationTheme.ts, ThemeProvider (Phase 2)
+│   ├── theme/                    # colors.ts, tokens.ts, fonts.ts, useTheme.ts, ThemeProvider.tsx, navigationTheme.ts
 │   ├── providers/                # AppProviders, DataVersionProvider, ToastProvider
 │   ├── constants/                # default categories, icon list, limits
 │   ├── dev/                      # Diagnostics self-tests (development only)
@@ -257,9 +257,9 @@ The app never shows raw SQL errors or stack traces to the user.
 ## 8. Theming
 
 - `src/theme/tokens.ts` defines spacing, radius, typography, icon sizes, and the minimum touch target.
-- `src/theme/colors.ts` defines both semantic colour sets (`lightColors`, `darkColors`) from [UI_UX_AND_BRANDING.md §2.1](UI_UX_AND_BRANDING.md#21-colour--light-and-dark-themes) in one file (D-37). Category colours (§3.4), which also have a light and a dark value, are added to the same file in Phase 2.
+- `src/theme/colors.ts` defines both semantic colour sets (`lightColors`, `darkColors`) from [UI_UX_AND_BRANDING.md §2.1](UI_UX_AND_BRANDING.md#21-colour--light-and-dark-themes) in one file (D-37), together with the category colours (§3.4, `lightCategoryColors`, `darkCategoryColors`), which also have a light and a dark value. Category colours are kept apart from the text colour tokens because they are never used for text (D-38).
 - `src/theme/navigationTheme.ts` maps the tokens onto the navigation library's theme.
-- Phase 1: `useTheme()` reads React Native's `useColorScheme()` directly. Phase 2 adds `ThemeProvider`, which the hook then reads; in Phase 7 the provider resolves the saved `system | light | dark` setting.
+- `ThemeProvider` (root layout) resolves the active theme and `useTheme()` reads it; `useTheme()` throws if used outside the provider. Since Phase 2 it follows the phone's colour scheme; in Phase 7 it resolves the saved `system | light | dark` setting.
 - Components read colours only from `useTheme()`; the status bar and navigation theme follow the active theme.
 
 ## 9. Performance considerations

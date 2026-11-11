@@ -1,6 +1,17 @@
-export { darkColors, lightColors, type ColorName, type ColorTokens } from './colors';
+export {
+  CATEGORY_COLOR_TOKENS,
+  darkCategoryColors,
+  darkColors,
+  lightCategoryColors,
+  lightColors,
+  type CategoryColors,
+  type CategoryColorToken,
+  type ColorName,
+  type ColorTokens,
+} from './colors';
 export { fontAssets } from './fonts';
 export { toNavigationTheme } from './navigationTheme';
+export { ThemeProvider } from './ThemeProvider';
 export {
   fontFamily,
   iconSize,

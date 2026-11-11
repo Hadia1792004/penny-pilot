@@ -1,22 +1,39 @@
-import { useColorScheme } from 'react-native';
+import { createContext, useContext } from 'react';
 
-import { darkColors, lightColors, type ColorTokens } from './colors';
+import {
+  darkCategoryColors,
+  darkColors,
+  lightCategoryColors,
+  lightColors,
+  type CategoryColors,
+  type ColorTokens,
+} from './colors';
 
 export type ColorScheme = 'light' | 'dark';
 
 export type Theme = {
   scheme: ColorScheme;
   colors: ColorTokens;
+  categoryColors: CategoryColors;
+};
+
+// One object per scheme, so the provider's value only changes when the scheme does.
+const THEMES: Record<ColorScheme, Theme> = {
+  light: { scheme: 'light', colors: lightColors, categoryColors: lightCategoryColors },
+  dark: { scheme: 'dark', colors: darkColors, categoryColors: darkCategoryColors },
 };
 
 export function getTheme(scheme: ColorScheme): Theme {
-  return { scheme, colors: scheme === 'dark' ? darkColors : lightColors };
+  return THEMES[scheme];
 }
 
-/**
- * Active theme. Follows the phone's colour scheme for now; the saved
- * Light / Dark / System preference (D-11) is added with ThemeProvider in Phase 7.
- */
+export const ThemeContext = createContext<Theme | null>(null);
+
+/** Active theme, provided by `ThemeProvider` at the root of the app. */
 export function useTheme(): Theme {
-  return getTheme(useColorScheme() === 'dark' ? 'dark' : 'light');
+  const theme = useContext(ThemeContext);
+  if (!theme) {
+    throw new Error('useTheme() must be used inside <ThemeProvider>.');
+  }
+  return theme;
 }

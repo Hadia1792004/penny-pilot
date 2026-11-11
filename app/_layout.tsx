@@ -1,10 +1,10 @@
 import { useFonts } from 'expo-font';
-import { Stack, ThemeProvider } from 'expo-router';
+import { ThemeProvider as NavigationThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { fontAssets, toNavigationTheme, typography, useTheme } from '@/theme';
+import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
 
 // Keeps the tabs underneath any screen opened directly (e.g. a deep link to a modal),
 // so Back always returns to the app instead of exiting.
@@ -13,9 +13,8 @@ export const unstable_settings = { anchor: '(tabs)' };
 // Keep the native splash visible until the Inter fonts are ready (§5.1).
 SplashScreen.preventAutoHideAsync();
 
-/** Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). */
+/** Root layout: loads the fonts, then provides the theme to the whole app. */
 export default function RootLayout() {
-  const theme = useTheme();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   // If the fonts fail to load, continue with the platform font rather than block the app.
   const fontsReady = fontsLoaded || fontError !== null;
@@ -37,7 +36,18 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={toNavigationTheme(theme)}>
+    <ThemeProvider>
+      <RootStack />
+    </ThemeProvider>
+  );
+}
+
+/** Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). */
+function RootStack() {
+  const theme = useTheme();
+
+  return (
+    <NavigationThemeProvider value={toNavigationTheme(theme)}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
@@ -61,6 +71,6 @@ export default function RootLayout() {
         <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
         <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
       </Stack>
-    </ThemeProvider>
+    </NavigationThemeProvider>
   );
 }

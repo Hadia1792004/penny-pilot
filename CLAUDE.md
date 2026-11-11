@@ -95,7 +95,8 @@ app/                     Expo Router routes — every file here is a screen
 src/components/ui/       AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen (+ index.ts)
 src/constants/app.ts     APP_NAME, APP_TAGLINE, APP_VERSION (from app.json via expo-constants)
 src/lib/dates.ts         Pure date helpers
-src/theme/               colors.ts, tokens.ts, useTheme.ts, navigationTheme.ts (+ index.ts)
+src/theme/               colors.ts, tokens.ts, fonts.ts, useTheme.ts, ThemeProvider.tsx,
+                         navigationTheme.ts (+ index.ts)
 __tests__/               Route-level tests (navigation)
 assets/images/           Icon, adaptive icon, splash, favicon
 docs/                    Planning documents and test-reports/phase-N.md
@@ -210,7 +211,8 @@ Rules:
 - New routes are added to the navigation smoke test in `__tests__/navigation.test.tsx`.
 - **RNTL v14:** `render`, `renderHook`, `fireEvent` and `act` are async — always `await` them.
   Queries return host elements only. Prefer `getByText`, `getByRole`, `getByLabelText`.
-- Mock the colour scheme with
+- Components call `useTheme()`, which requires `ThemeProvider`: render them with
+  `render(<X />, { wrapper: ThemeProvider })`. Mock the colour scheme with
   `jest.mock('react-native/Libraries/Utilities/useColorScheme', …)` to test dark mode.
 - Database code (Phase 3+) is tested against real SQLite via the `node:sqlite` test adapter, plus
   the on-device Diagnostics self-tests (`TESTING_STRATEGY.md` §4). Mocks alone are not enough.
