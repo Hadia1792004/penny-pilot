@@ -1,13 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { iconSize, MIN_TOUCH_TARGET, spacing, useTheme } from '@/theme';
+import { iconSize, opacity, size, spacing, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 
 type ListRowProps = {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   label: string;
   /** Read-only value shown on the right (e.g. the app version). */
   value?: string;
@@ -15,26 +14,35 @@ type ListRowProps = {
   onPress?: () => void;
 };
 
-/** A single row in a grouped settings-style list. */
+/**
+ * A single row in a grouped settings-style list: at least 64 dp tall (§2.3, D-43). The icons are
+ * decorative, so TalkBack reads only the label and value.
+ */
 export function ListRow({ icon, label, value, onPress }: ListRowProps) {
   const { colors } = useTheme();
+  const accessibilityLabel = value ? `${label}, ${value}` : label;
   const content = (
     <>
-      <Ionicons name={icon} size={iconSize.nav} color={colors.textSecondary} />
+      <Icon name={icon} size={iconSize.nav} color={colors.textSecondary} />
       <AppText style={styles.label}>{label}</AppText>
       {value ? <AppText color="textSecondary">{value}</AppText> : null}
       {onPress ? (
-        <Ionicons name="chevron-forward" size={iconSize.tile} color={colors.textMuted} />
+        <Icon name="chevron-forward" size={iconSize.tile} color={colors.textMuted} />
       ) : null}
     </>
   );
 
   if (!onPress) {
-    return <View style={styles.row}>{content}</View>;
+    return (
+      <View style={styles.row} accessible accessibilityLabel={accessibilityLabel}>
+        {content}
+      </View>
+    );
   }
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
@@ -45,11 +53,11 @@ export function ListRow({ icon, label, value, onPress }: ListRowProps) {
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: MIN_TOUCH_TARGET + spacing.sm,
+    minHeight: size.listRowMinHeight,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: opacity.pressed },
   label: { flex: 1 },
 });
