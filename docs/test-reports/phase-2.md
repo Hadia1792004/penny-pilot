@@ -98,7 +98,7 @@ Screens for P2-01/P2-02: Welcome · Home · Add Transaction · Edit Transaction 
 - Welcome is not shown automatically on first launch (onboarding flag, Phase 3); it is reachable by link.
 - Not built because they depend on later features: the "no matches" empty state (filtering, Phase 4), loading skeletons and screen error banners (data loading, Phase 3; `ErrorBanner` exists and is tested), discard-changes dialog (TC-TXN-11, Phase 3), pull to refresh, Diagnostics (Phase 3), category tap-through from Reports (Phase 6).
 - About credits are placeholders until the student confirms the details (D-42).
-- D-48 (destructive button text colour in the dark theme) is *Recommended* and awaits the student's confirmation.
+- D-48 (destructive button text colour in the dark theme) was confirmed by the student on 11 November 2026.
 
 ## Commits on `phase-2/design-system`
 
@@ -113,4 +113,4 @@ Acceptance criteria met: **Partially — automated criteria met; device criteria
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; TalkBack and largest-font checks are pending (P2-05 to P2-07).
 
-Remaining before tagging `phase-2-complete`: the student's device tests P2-01 to P2-13 (including the BigInt log, D-39), confirmation of D-48, and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the student's device tests P2-01 to P2-13 (including the BigInt log, D-39), and review and merge of the Phase 2 pull request.

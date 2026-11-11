@@ -30,7 +30,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   waits for the P1-01 Expo Go version.
 - **Phase 2** (design system and static screens) is implemented on `phase-2/design-system`.
   Screens show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is
-  saved. Device tests are pending (`docs/test-reports/phase-2.md`). D-48 awaits confirmation.
+  saved. Device tests are pending (`docs/test-reports/phase-2.md`).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
