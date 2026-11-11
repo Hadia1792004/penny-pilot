@@ -78,6 +78,21 @@ export function formatMinor(minor: number): string {
 }
 
 /**
+ * Amount as TalkBack should read it (UI_UX_AND_BRANDING.md §6): `125000` → `1,250 rupees`,
+ * `-50000` → `minus 500 rupees`. "Rs" and the minus glyph are not read reliably.
+ */
+export function formatMinorForSpeech(minor: number): string {
+  const digits = formatMinor(Math.abs(minor)).replace('Rs ', '');
+  const unit = Math.abs(minor) === 100 ? 'rupee' : 'rupees';
+  return `${minor < 0 ? 'minus ' : ''}${digits} ${unit}`;
+}
+
+/** Transaction amount as TalkBack should read it: `Expense, 1,250 rupees` (§6). */
+export function formatTransactionAmountForSpeech(minor: number, type: TransactionType): string {
+  return `${type === 'income' ? 'Income' : 'Expense'}, ${formatMinorForSpeech(minor)}`;
+}
+
+/**
  * Cleans what the user types into the amount field, as they type (UI_UX_AND_BRANDING.md §5.4):
  * digits and one decimal point only, at most 2 decimals, thousands separators shown.
  * `1250.5` → `1,250.5`, `12.345` → `12.34`, `.5` → `0.5`. A trailing point is kept while typing.

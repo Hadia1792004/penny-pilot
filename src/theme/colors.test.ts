@@ -1,9 +1,11 @@
 import {
   CATEGORY_COLOR_TOKENS,
+  categoryColorLabel,
   darkCategoryColors,
   darkColors,
   lightCategoryColors,
   lightColors,
+  withOpacity,
 } from './colors';
 
 const COLOR_PATTERN = /^(#[0-9A-F]{6}|rgba\(\d+,\d+,\d+,(0|1|0?\.\d+)\))$/;
@@ -57,5 +59,33 @@ describe('category colour tokens', () => {
   it('defines exactly the palette tokens in both themes', () => {
     expect(Object.keys(lightCategoryColors)).toEqual([...CATEGORY_COLOR_TOKENS]);
     expect(Object.keys(darkCategoryColors)).toEqual([...CATEGORY_COLOR_TOKENS]);
+  });
+});
+
+describe('withOpacity', () => {
+  it('adds an alpha channel: 15 % is 0x26 (§2.5)', () => {
+    expect(withOpacity('#EA580C', 0.15)).toBe('#EA580C26');
+    expect(withOpacity('#000000', 1)).toBe('#000000FF');
+    expect(withOpacity('#000000', 0)).toBe('#00000000');
+    expect(withOpacity('#000000', 2)).toBe('#000000FF');
+  });
+});
+
+describe('categoryColorLabel', () => {
+  it('names each palette colour', () => {
+    expect(CATEGORY_COLOR_TOKENS.map(categoryColorLabel)).toEqual([
+      'Orange',
+      'Blue',
+      'Pink',
+      'Indigo',
+      'Amber',
+      'Red',
+      'Purple',
+      'Teal',
+      'Green',
+      'Cyan',
+      'Lime',
+      'Slate',
+    ]);
   });
 });

@@ -3,7 +3,9 @@ import { MAX_AMOUNT_MINOR } from '@/constants/limits';
 import {
   formatAmountInputText,
   formatMinor,
+  formatMinorForSpeech,
   formatTransactionAmount,
+  formatTransactionAmountForSpeech,
   MINUS_SIGN,
   parseAmountToMinor,
 } from './money';
@@ -179,5 +181,23 @@ describe('formatAmountInputText (typing in the amount field, §5.4)', () => {
       ok: true,
       minor: 9_999_999_999,
     });
+  });
+});
+
+describe('spoken amounts for TalkBack (UI_UX_AND_BRANDING.md §6)', () => {
+  it.each([
+    [125000, '1,250 rupees'],
+    [125050, '1,250.50 rupees'],
+    [100, '1 rupee'],
+    [5, '0.05 rupees'],
+    [0, '0 rupees'],
+    [-50000, 'minus 500 rupees'],
+  ])('reads %d as %p', (minor, spoken) => {
+    expect(formatMinorForSpeech(minor)).toBe(spoken);
+  });
+
+  it('reads a transaction as "Expense, 1,250 rupees"', () => {
+    expect(formatTransactionAmountForSpeech(125000, 'expense')).toBe('Expense, 1,250 rupees');
+    expect(formatTransactionAmountForSpeech(2_500_000, 'income')).toBe('Income, 25,000 rupees');
   });
 });

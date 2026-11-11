@@ -120,3 +120,15 @@ export const darkCategoryColors: CategoryColors = {
   'cat.lime': '#A3E635',
   'cat.slate': '#94A3B8',
 };
+
+/** `#RRGGBB` plus an opacity (0–1) as `#RRGGBBAA`, e.g. the 15 % category tile tint (§2.5). */
+export function withOpacity(hex: string, alpha: number): string {
+  const channel = Math.round(Math.min(Math.max(alpha, 0), 1) * 255);
+  return `${hex}${channel.toString(16).padStart(2, '0').toUpperCase()}`;
+}
+
+/** Spoken and visible name of a category colour, e.g. `cat.orange` → "Orange". */
+export function categoryColorLabel(token: CategoryColorToken): string {
+  const name = token.slice('cat.'.length);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}

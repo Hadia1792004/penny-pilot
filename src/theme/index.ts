@@ -1,9 +1,11 @@
 export {
   CATEGORY_COLOR_TOKENS,
+  categoryColorLabel,
   darkCategoryColors,
   darkColors,
   lightCategoryColors,
   lightColors,
+  withOpacity,
   type CategoryColors,
   type CategoryColorToken,
   type ColorName,
