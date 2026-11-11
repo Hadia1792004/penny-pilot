@@ -1,7 +1,7 @@
 # Test Report — Phase 1
 
 Date: 10 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests) | Branch: `phase-1` (base commit `7c49ab8`) | App version: 0.1.0
-Device: Android phone — _model and Android version still to be recorded_ | Expo Go: _version still to be recorded_; loads this SDK 58.0.0 project (see P1-01)
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 — reported by the student on 11 November 2026 | Expo Go: _version not yet confirmed_; loads this SDK 58.0.0 project (see P1-01)
 
 Scope: project initialisation, Expo configuration, TypeScript, folder structure, navigation skeleton, design foundation, tooling. Requirements: [DEVELOPMENT_PHASES.md — Phase 1](../DEVELOPMENT_PHASES.md#phase-1--project-setup-expo-configuration-folder-structure-navigation).
 
@@ -60,13 +60,38 @@ Scope: project initialisation, Expo configuration, TypeScript, folder structure,
 
 All automated checks were executed again on the current working tree: `npm ls --depth=0` (exit 0, no missing or invalid packages; `package.json` and `package-lock.json` unchanged since `7c49ab8`), `npx expo install --check` (up to date), `npx expo-doctor` (20/20), `typecheck` (0 errors), `lint` (0 errors, 0 warnings), `format:check` (clean), `npm test` (**22/22 passed**, no warnings).
 
+### Re-run after Phase 1 test improvements (11 November 2026)
+
+Executed by Claude Code on the PC against the working tree based on `5e36c2b`, after adding the coverage configuration, the `test:coverage` / `check` scripts and the new tests listed below. No device tests were run in this session.
+
+| # | Command | Result |
+|---|---|---|
+| R1 | `npm run typecheck` | **Pass** — 0 errors |
+| R2 | `npx expo lint --max-warnings 0` | **Pass** — 0 errors, 0 warnings |
+| R3 | `npm run format:check` | **Pass** — "All matched files use Prettier code style!" |
+| R4 | `npm run check` (R1 + lint + R3 + `jest --coverage --ci`) | **Pass** — 10 suites, **104 passed, 0 failed, 0 skipped**; coverage 100 % statements, branches, functions and lines; `src/lib/` ≥ 95 % line threshold met |
+| R5 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
+| R6 | `npx expo-doctor` | **Not run to completion** — the latest release, expo-doctor 1.21.7 (published 11 November 2026), crashes with `Cannot find module '@expo/env'` before checking anything (tool defect, not a project problem). `npx expo-doctor@1.21.6`: **Pass** — "20/20 checks passed. No issues detected!" |
+
+New automated tests (82 added; the original 22 still pass):
+
+| Suite | Covers |
+|---|---|
+| `__tests__/navigation.test.tsx` (+4) | Not-found → Go to Home; pressing every tab (path and selected state); Settings → Manage categories → Add category → Back → Back (P1-06); Settings → About shows version and data notice → Back (P1-07) |
+| `__tests__/darkTheme.test.tsx` (2) | Full app rendered with the phone in dark mode: Home and a stack screen use the dark palette (automated part of P1-09) |
+| `src/theme/useTheme.test.tsx` (6) | `getTheme`; `useTheme` follows light, dark and no system preference; `AppText` and `Card` in dark mode |
+| `src/theme/navigationTheme.test.ts` (2) | Light and dark mapping of tokens onto the navigation theme |
+| `src/theme/contrast.test.ts` (62) | Every text colour on `background`, `surface`, `surfaceAlt` ≥ 4.5 : 1 in both themes; `onPrimary` on `primary`; the measured ratios recorded in UI_UX_AND_BRANDING.md §2.1 |
+| `src/components/ui/ListRow.test.tsx` (3) | Read-only value row; pressable row calls `onPress`; pressed state dims and restores |
+| `src/components/ui/FloatingAddButton.test.tsx` (3) | Accessible label and ≥ 48 dp size; opens `/transaction/new`; pressed colour |
+
 ## Manual test cases on the phone
 
 Run with `npm start` (or `exp://<PC IP>:8081` entered in Expo Go) on the same network. Development server used: LAN mode on the Galaxy A04s hotspot (`exp://10.159.57.47:8081`). Server log: `Android Bundled 18666ms node_modules\expo-router\entry.js (1332 modules)`, no runtime errors or warnings logged.
 
 | ID | Test | Result |
 |---|---|---|
-| P1-01 | **SDK gate** (TECH_STACK §6): Expo Go on the phone reports support for **SDK 58**; record Expo Go version, phone model, Android version | **Partially passed** — the SDK 58 project loads and runs in the phone's Expo Go, which Expo Go only does for a supported SDK. Expo Go version, phone model and Android version **not yet recorded**. |
+| P1-01 | **SDK gate** (TECH_STACK §6): Expo Go on the phone reports support for **SDK 58**; record Expo Go version, phone model, Android version | **Partially passed** — the SDK 58 project loads and runs in the phone's Expo Go, which Expo Go only does for a supported SDK. Phone model (Samsung Galaxy A04s, SM-A047F/DS) and Android version (14) recorded on 11 November 2026 as reported by the student. **Expo Go version not yet confirmed** — P1-01 stays incomplete until it is recorded. |
 | P1-02 | App opens in Expo Go without a red error screen; Home shows "Hisaab", the current month, the balance card and the empty state | **Pass** — reported by the student: "The app is running successfully on my Android phone"; server bundled the app with no runtime errors |
 | P1-03 | Tap each of the five tabs; each shows its title and placeholder; active tab icon is filled and teal | **Pass** — reported by the student: "all five navigation tabs are working" (icon fill/colour detail not separately reported) |
 | P1-04 | Tap the floating **+** on Home → "New transaction" opens as a modal; Android Back closes it and returns to Home | **Pass** — reported by the student |
@@ -93,6 +118,8 @@ Second device session (10 November 2026): the student reported "All device tests
 | 7 | Medium | Expo Router warning: modal opened directly by URL had no screen beneath it (Back would leave the app). Added `unstable_settings.anchor = '(tabs)'`; covered by a test. | Fixed |
 | 8 | Low | Prettier: 2 files needed reformatting (line wrapping only). | Fixed |
 | 9 | Low | Add Transaction placeholder said "Swipe down or press Back to close"; swipe-to-dismiss is iOS behaviour, and the app is Android-first. Text changed to "Press Back to close." | Fixed |
+| 10 | Low | `ListRow` icons are not hidden from accessibility, so a row's accessible name includes the icon-font glyphs (e.g. "<glyph> Manage categories <glyph>") instead of only the label. `EmptyState` already hides its icon. Found by `ListRow.test.tsx`; TalkBack behaviour on the phone not yet checked (TC-UI-04). | Open — proposed for Phase 2 component work |
+| 11 | — (tooling) | `expo-doctor` 1.21.7 crashes (`Cannot find module '@expo/env'`). CI pins `expo-doctor@1.21.6`. | Worked around |
 
 ## Add Transaction flow — what Phase 1 covers
 
@@ -111,14 +138,15 @@ Second device session (10 November 2026): the student reported "All device tests
 - The Android package name `com.hadiahassan.hisaab` was **confirmed by the student on 10 November 2026** (decision D-36). It cannot change after the app is published.
 - Placeholder screens only; Inter font, full component set, welcome screen and the saved theme setting arrive in Phases 2 and 7.
 - `npm run ios` is configured but iOS is not tested in Version 1 (D-02).
+- In Jest, `expo-constants` does not load `app.json`, so `APP_VERSION` falls back to `0.0.0` in tests (the phone shows 0.1.0 — P1-07). Tests compare against `APP_VERSION` instead of a fixed number.
 
 ## Conclusion
 
 Acceptance criteria met: **Partially — automated criteria met; device criteria pending.**
 
-- [x] Project SDK matches Expo Go; app runs on the phone — the SDK 58 project runs in the phone's Expo Go (P1-02 pass). **Record-keeping gap:** Expo Go version, phone model and Android version (P1-01, TECH_STACK §6 step 6) are not yet recorded.
+- [x] Project SDK matches Expo Go; app runs on the phone — the SDK 58 project runs in the phone's Expo Go (P1-02 pass). **Record-keeping gap:** phone model and Android version recorded (Samsung Galaxy A04s SM-A047F/DS, Android 14); the **Expo Go version** (P1-01, TECH_STACK §6 step 6) is not yet confirmed.
 - [x] `typecheck`, `lint`, and `test` scripts all pass
 - [x] Five tabs and placeholder routes navigate correctly — automated tests pass and P1-03 to P1-08 passed on the phone
 - [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.1
 
-All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed in substance with its device details still to be recorded. Android package name confirmed (D-36). Remaining before tagging `phase-1-complete`: record the P1-01 device details, supervisor review of PR #1, and merge.
+All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed in substance with the Expo Go version still to be recorded. Android package name confirmed (D-36). Remaining before tagging `phase-1-complete`: record the Expo Go version for P1-01, supervisor review of PR #1, and merge.
