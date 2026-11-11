@@ -13,7 +13,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage -- --ci"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -57,6 +59,17 @@
     "moduleNameMapper": {
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
       "^@/(.*)$": "<rootDir>/src/$1"
+    },
+    "collectCoverageFrom": [
+      "app/**/*.{ts,tsx}",
+      "src/**/*.{ts,tsx}",
+      "!**/index.ts",
+      "!**/*.test.{ts,tsx}"
+    ],
+    "coverageThreshold": {
+      "./src/lib/": {
+        "lines": 95
+      }
     }
   }
 }
