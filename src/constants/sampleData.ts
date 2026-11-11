@@ -223,3 +223,15 @@ export function sampleIsOverAllocated(
   const total = categoryBudgets.reduce((sum, budget) => sum + budget.limitMinor, 0);
   return total > overall.limitMinor;
 }
+
+/**
+ * Route id of a default category, e.g. `/categories/1` for Food & Groceries. Real ids come from
+ * SQLite in Phase 3; until then the position in FEATURES.md §3 is used.
+ */
+export function sampleCategoryId(name: string): string {
+  return String(DEFAULT_CATEGORIES.findIndex((category) => category.name === name) + 1);
+}
+
+export function sampleCategoryById(id: string): DefaultCategory | undefined {
+  return DEFAULT_CATEGORIES[Number(id) - 1];
+}

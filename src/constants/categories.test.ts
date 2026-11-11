@@ -2,7 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { CATEGORY_COLOR_TOKENS } from '@/theme';
 
-import { CATEGORY_ICONS, categoriesOfType, DEFAULT_CATEGORIES } from './categories';
+import {
+  CATEGORY_ICONS,
+  categoriesOfType,
+  categoryIconLabel,
+  DEFAULT_CATEGORIES,
+} from './categories';
 
 describe('DEFAULT_CATEGORIES (FEATURES.md §3)', () => {
   it('lists the 9 expense and 4 income defaults in order', () => {
@@ -54,5 +59,15 @@ describe('category icons (D-46)', () => {
   // FEATURES.md §3: "Icon names are checked against the installed @expo/vector-icons version."
   it.each(CATEGORY_ICONS)('%s exists in the installed Ionicons', (icon) => {
     expect(Object.keys(Ionicons.glyphMap)).toContain(icon);
+  });
+});
+
+describe('categoryIconLabel', () => {
+  it('turns icon names into spoken labels', () => {
+    expect(categoryIconLabel('fast-food-outline')).toBe('Fast food');
+    expect(categoryIconLabel('ellipsis-horizontal-circle-outline')).toBe(
+      'Ellipsis horizontal circle',
+    );
+    expect(categoryIconLabel('car-outline')).toBe('Car');
   });
 });

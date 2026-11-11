@@ -45,3 +45,9 @@ export const CATEGORY_ICONS: readonly IconName[] = DEFAULT_CATEGORIES.map(
 export function categoriesOfType(type: TransactionType): DefaultCategory[] {
   return DEFAULT_CATEGORIES.filter((category) => category.type === type);
 }
+
+/** Spoken name of an icon in the icon grid, e.g. `fast-food-outline` → "Fast food". */
+export function categoryIconLabel(icon: IconName): string {
+  const words = icon.replace(/-outline$/, '').replace(/-/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

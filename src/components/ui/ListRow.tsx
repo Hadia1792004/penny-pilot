@@ -12,19 +12,27 @@ type ListRowProps = {
   value?: string;
   /** When set, the row is pressable and shows a chevron. */
   onPress?: () => void;
+  /** Destructive action such as "Reset all data": label and icon in the error colour (§5.8). */
+  destructive?: boolean;
 };
 
 /**
  * A single row in a grouped settings-style list: at least 64 dp tall (§2.3, D-43). The icons are
  * decorative, so TalkBack reads only the label and value.
  */
-export function ListRow({ icon, label, value, onPress }: ListRowProps) {
+export function ListRow({ icon, label, value, onPress, destructive = false }: ListRowProps) {
   const { colors } = useTheme();
   const accessibilityLabel = value ? `${label}, ${value}` : label;
   const content = (
     <>
-      <Icon name={icon} size={iconSize.nav} color={colors.textSecondary} />
-      <AppText style={styles.label}>{label}</AppText>
+      <Icon
+        name={icon}
+        size={iconSize.nav}
+        color={destructive ? colors.error : colors.textSecondary}
+      />
+      <AppText color={destructive ? 'error' : 'textPrimary'} style={styles.label}>
+        {label}
+      </AppText>
       {value ? <AppText color="textSecondary">{value}</AppText> : null}
       {onPress ? (
         <Icon name="chevron-forward" size={iconSize.tile} color={colors.textMuted} />

@@ -9,7 +9,7 @@ import {
 import { StyleSheet } from 'react-native';
 
 import { touchEvent } from '@/test/press';
-import { size, ThemeProvider } from '@/theme';
+import { lightColors, size, ThemeProvider } from '@/theme';
 
 import { ListRow } from './ListRow';
 
@@ -86,5 +86,16 @@ describe('ListRow', () => {
     await fireEvent(row(), 'responderRelease', touchEvent());
     // Pressable keeps the pressed state for its minimum press duration (130 ms) after release.
     await waitFor(() => expect(opacity()).toBeUndefined());
+  });
+
+  it('shows a destructive row in the error colour', async () => {
+    await render(
+      <ListRow icon="trash-outline" label="Reset all data" destructive onPress={jest.fn()} />,
+      { wrapper: ThemeProvider },
+    );
+
+    expect(StyleSheet.flatten(screen.getByText('Reset all data').props.style).color).toBe(
+      lightColors.error,
+    );
   });
 });

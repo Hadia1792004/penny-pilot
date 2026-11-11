@@ -29,9 +29,9 @@ describe('navigation', () => {
     ['/transaction/new', 'Category'],
     ['/transaction/1', 'Category'],
     ['/transaction/42', 'Transaction not found'],
-    ['/categories', 'Your categories'],
-    ['/categories/new', 'Choose a name, type, icon and colour for a custom category.'],
-    ['/categories/7', 'Category 7'],
+    ['/categories', 'Show archived'],
+    ['/categories/new', 'Preview'],
+    ['/categories/7', "Default categories can't be deleted, but you can archive them."],
     ['/about', 'What Hisaab does'],
   ])('renders %s', async (url, text) => {
     await renderRouter('./app', { initialUrl: url });
@@ -104,7 +104,7 @@ describe('navigation', () => {
       await fireEvent.press(screen.getByRole('button', { name: /Manage categories/ }));
     });
     expect(screen).toHavePathname('/categories');
-    expect(screen.getByText('Your categories')).toBeOnTheScreen();
+    expect(screen.getByText('Show archived')).toBeOnTheScreen();
 
     await act(async () => {
       await fireEvent.press(screen.getByRole('button', { name: /Add category/ }));
