@@ -167,7 +167,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 | Phase | Packages to install | Installed version (recorded during implementation) |
 |---|---|---|
 | 1 | Project template (Expo SDK as confirmed by the §6 gate), `jest-expo`, `jest` (30.x for SDK 58), `@types/jest` (same major), `@testing-library/react-native` (14.1+), `test-renderer` (line matching React, 1.3.x for React 19.3), `@react-native/jest-preset` (only if required), ESLint (via `npx expo lint`), Prettier. Set `"strict": true` in `tsconfig.json`. | Recorded 10 Nov 2026 — see §7.1 |
-| 2 | `@expo-google-fonts/inter` (`expo-font` from template) | _to be recorded_ |
+| 2 | `@expo-google-fonts/inter` (`expo-font` from template) | Recorded 11 Nov 2026 — see §7.2 |
 | 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | _to be recorded_ |
 | 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | _to be recorded_ |
 | 7 (stretch) | `expo-file-system`, `expo-sharing` | _to be recorded_ |
@@ -199,7 +199,15 @@ Environment: Windows 10 · Node.js 24.18.0 · npm 11.16.0 · Expo CLI 58.1.19. T
 
 Removed from the template as unused: `@expo/ui`, `expo-device`, `expo-glass-effect`, `expo-image`, `expo-symbols`, `expo-web-browser`, and the template's example screens, components and images.
 
-**Not installed yet (by plan, D-34):** `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` (Phase 3); `@expo-google-fonts/inter` (Phase 2); `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` (Phase 6).
+**Not installed yet (by plan, D-34):** `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` (Phase 3); `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` (Phase 6).
+
+### 7.2 Phase 2 installed versions (11 November 2026)
+
+| Package | Installed | How |
+|---|---|---|
+| @expo-google-fonts/inter | 0.4.2 (licence MIT AND OFL-1.1; latest release on npm) | `npx expo install` — no other package added or changed in `package-lock.json`; uses the template's `expo-font` 58.0.11 |
+
+Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are imported, from the package's per-weight entry points, so the other 14 Inter files are not bundled. `npx expo install --check` and `npx expo-doctor` results for Phase 2 are recorded in `docs/test-reports/phase-2.md`.
 
 **TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
 

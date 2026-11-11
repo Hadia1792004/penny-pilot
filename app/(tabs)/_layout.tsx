@@ -32,7 +32,10 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: typography.label.fontSize, fontWeight: '500' },
+        tabBarLabelStyle: {
+          fontSize: typography.label.fontSize,
+          fontFamily: typography.label.fontFamily,
+        },
       }}
     >
       <Tabs.Screen

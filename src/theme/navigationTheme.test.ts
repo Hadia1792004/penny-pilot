@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme } from 'expo-router';
 
 import { toNavigationTheme } from './navigationTheme';
+import { fontFamily } from './tokens';
 import { getTheme } from './useTheme';
 
 describe('toNavigationTheme', () => {
@@ -13,7 +14,6 @@ describe('toNavigationTheme', () => {
     const result = toNavigationTheme(getTheme(scheme));
 
     expect(result.dark).toBe(base.dark);
-    expect(result.fonts).toBe(base.fonts);
     expect(result.colors).toEqual({
       primary: colors.primary,
       background: colors.background,
@@ -21,6 +21,15 @@ describe('toNavigationTheme', () => {
       text: colors.textPrimary,
       border: colors.border,
       notification: colors.error,
+    });
+  });
+
+  it('uses the Inter family for each navigation font weight, with fontWeight left normal', () => {
+    expect(toNavigationTheme(getTheme('light')).fonts).toEqual({
+      regular: { fontFamily: fontFamily.regular, fontWeight: 'normal' },
+      medium: { fontFamily: fontFamily.medium, fontWeight: 'normal' },
+      bold: { fontFamily: fontFamily.semiBold, fontWeight: 'normal' },
+      heavy: { fontFamily: fontFamily.bold, fontWeight: 'normal' },
     });
   });
 });

@@ -41,6 +41,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | Language      | TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`)                     |
 | Navigation    | Expo Router 58 (file-based, typed routes, root `app/` folder — D-32)      |
 | Icons         | `@expo/vector-icons` (Ionicons only)                                      |
+| Fonts         | Inter via `@expo-google-fonts/inter` 0.4.2 (weights 400, 500, 600, 700)   |
 | Testing       | Jest 30, `jest-expo` 58, React Native Testing Library 14.1, test-renderer |
 | Lint / format | ESLint 9 (`eslint-config-expo`) + Prettier 3 (`eslint-config-prettier`)   |
 | Device        | Physical Android phone with Expo Go (no emulator)                         |
@@ -50,7 +51,6 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 
 | Phase | Planned packages                                                                                                     |
 | ----- | -------------------------------------------------------------------------------------------------------------------- |
-| 2     | `@expo-google-fonts/inter`                                                                                           |
 | 3     | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` |
 | 6     | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient`                                             |
 | 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only)                                                        |
@@ -127,6 +127,8 @@ Import rules:
   values are added to `docs/UI_UX_AND_BRANDING.md` §2.1 first, then `src/theme/colors.ts`, for
   both light and dark.
 - All text goes through `AppText` (typography variant + colour token), not bare `Text`.
+- Font weight comes from the typography token's Inter `fontFamily` (`fontFamily` in
+  `@/theme`). Never set `fontWeight` on text: Android would synthesise bold on top of Inter.
 - **Money is integer paisa** (`amount_minor`), never floating point, formatted by the in-house
   formatter in `src/lib/money.ts` (D-27, Phase 2) — not `Intl` or `toLocaleString`.
 - Dates use the device's local calendar; weeks start on Monday (D-25); transaction dates are

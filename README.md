@@ -24,7 +24,7 @@ Stretch goal: CSV export. See [docs/FEATURES.md](docs/FEATURES.md) for the full 
 
 ## Technology stack
 
-Installed (Phase 1):
+Installed:
 
 | Area | Technology |
 |---|---|
@@ -32,6 +32,7 @@ Installed (Phase 1):
 | Language | TypeScript (strict) |
 | Navigation | Expo Router |
 | Icons | Ionicons (`@expo/vector-icons`) |
+| Fonts | Inter (`@expo-google-fonts/inter`) — Phase 2 |
 | Testing | Jest (jest-expo), React Native Testing Library |
 | Code quality | ESLint (Expo config), Prettier, GitHub Actions checks on pull requests |
 | Device testing | Physical Android phone with Expo Go |
@@ -40,7 +41,6 @@ Planned (installed in the phase that needs them):
 
 | Area | Technology | Phase |
 |---|---|---|
-| Fonts | Inter (`@expo-google-fonts/inter`) | 2 |
 | Database | Expo SQLite (offline, local) | 3 |
 | Forms and validation | React Hook Form + Zod | 3 |
 | Dates | date-fns | 3 |

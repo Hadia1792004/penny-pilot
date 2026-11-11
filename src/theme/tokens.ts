@@ -33,19 +33,38 @@ export const iconSize = {
 /** Minimum touch target (accessibility checklist, §6). */
 export const MIN_TOUCH_TARGET = 48;
 
-type TypographyToken = Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight'>;
+/**
+ * Inter font families, one per weight (§2.2), loaded by the root layout (see fonts.ts).
+ * Android cannot pick a weight inside a custom font family, so each weight is its own family
+ * and typography sets `fontFamily` instead of `fontWeight`.
+ */
+export const fontFamily = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semiBold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+} as const;
 
-// Uses the platform font until Inter is loaded in Phase 2.
+type TypographyToken = Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontFamily' | 'fontVariant'>;
+
+/** Equal-width digits so amounts line up in columns (§2.2). */
+const TABULAR_NUMS: TextStyle['fontVariant'] = ['tabular-nums'];
+
 export const typography = {
-  display: { fontSize: 32, lineHeight: 40, fontWeight: '700' },
-  h1: { fontSize: 24, lineHeight: 32, fontWeight: '600' },
-  h2: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
-  title: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
-  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
-  bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: '500' },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
-  amountInput: { fontSize: 40, lineHeight: 48, fontWeight: '700' },
+  display: { fontSize: 32, lineHeight: 40, fontFamily: fontFamily.bold, fontVariant: TABULAR_NUMS },
+  h1: { fontSize: 24, lineHeight: 32, fontFamily: fontFamily.semiBold },
+  h2: { fontSize: 20, lineHeight: 28, fontFamily: fontFamily.semiBold },
+  title: { fontSize: 17, lineHeight: 24, fontFamily: fontFamily.semiBold },
+  body: { fontSize: 15, lineHeight: 22, fontFamily: fontFamily.regular },
+  bodyStrong: { fontSize: 15, lineHeight: 22, fontFamily: fontFamily.medium },
+  label: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.medium },
+  caption: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.regular },
+  amountInput: {
+    fontSize: 40,
+    lineHeight: 48,
+    fontFamily: fontFamily.bold,
+    fontVariant: TABULAR_NUMS,
+  },
 } as const satisfies Record<string, TypographyToken>;
 
 export type TypographyVariant = keyof typeof typography;
