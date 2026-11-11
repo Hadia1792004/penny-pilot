@@ -33,6 +33,7 @@ describe('navigation', () => {
     ['/categories/new', 'Preview'],
     ['/categories/7', "Default categories can't be deleted, but you can archive them."],
     ['/about', 'What Hisaab does'],
+    ['/welcome', 'Get Started'],
   ])('renders %s', async (url, text) => {
     await renderRouter('./app', { initialUrl: url });
 
