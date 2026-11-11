@@ -119,7 +119,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Tasks (in order):**
 1. Load Inter fonts; hide splash after fonts load.
-2. Implement tokens (`tokens.ts`, `light.ts`, `dark.ts`), `ThemeProvider`, `useTheme()` (theme follows system for now).
+2. Extend the Phase 1 theme (`tokens.ts`, `colors.ts`, `useTheme()`; D-37): add the category colours, and add `ThemeProvider` (theme follows system for now).
 3. Build UI components: Button (all variants/states), Card, TextField, AmountInput, SegmentedControl, Chip, ProgressBar, EmptyState, ErrorBanner, Toast, Sheet, Dialog, FAB.
 4. Build common components: CategoryTile, TransactionRow, BudgetRow, SectionHeader, StatCard, BalanceCard.
 5. Implement `lib/money.ts` (`parseAmountToMinor`, `formatMinor`) with unit tests — needed to display sample amounts correctly.

@@ -104,6 +104,12 @@ Status key: **Approved** = confirmed by the student · **Recommended** = propose
 | D-35 | The Phase 1 brief listed tabs as Dashboard · Transactions · Add Expense · Budgets · Profile/Settings. The implementation follows the **approved D-04** instead: Home (Dashboard) · Transactions · Budgets · Reports · Settings, with **Add Transaction** opened as a modal by the floating Add button on Home and Transactions. No Profile screen exists because V1 has no accounts (D-05, D-12). | Approved requirements are not changed silently (working rule 10). Changing to an "Add" tab would need a change request under §5.3. | Recommended |
 | D-36 | Android application ID (package name) is **`com.hadiahassan.hisaab`**. | Fills the "to be chosen" placeholder in DEVELOPMENT_PHASES.md Phase 1 task 5. It identifies the app on the device and cannot be changed after the app is published. | Approved (10 Nov 2026) |
 
+### 5.2b Decisions made while preparing Phase 2 (11 November 2026)
+
+| ID | Decision | Reason | Status |
+|---|---|---|---|
+| D-37 | Light and dark semantic colours stay together in the existing **`src/theme/colors.ts`**; they are not split into `light.ts` / `dark.ts` as originally planned. APP_ARCHITECTURE.md §2 and §8 and DEVELOPMENT_PHASES.md Phase 2 task 2 are updated to match the code. | The Phase 1 file works and is tested; splitting it adds no value. | Approved (11 Nov 2026) |
+
 ### 5.3 Change control
 
 After supervisor approval, any change to a decision above must be:
