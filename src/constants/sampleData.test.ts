@@ -5,6 +5,7 @@ import {
   SAMPLE_TRANSACTIONS,
   sampleCategory,
   sampleCategoryShares,
+  sampleIsOverAllocated,
   samplePercentUsed,
   sampleRemaining,
   sampleSections,
@@ -117,5 +118,21 @@ describe('budget display values', () => {
     if (!shopping) throw new Error('missing sample budget');
     expect(samplePercentUsed(shopping)).toBe(112);
     expect(sampleRemaining(shopping)).toBe(-50000);
+  });
+});
+
+describe('sampleIsOverAllocated (D-22)', () => {
+  const budget = (limitMinor: number): SampleBudget => ({
+    categoryName: 'Shopping',
+    limitMinor,
+    spentMinor: 0,
+    status: 'onTrack',
+  });
+
+  it('is true only when category limits add up to more than the overall limit', () => {
+    expect(sampleIsOverAllocated(budget(2000000), [budget(1500000), budget(1000000)])).toBe(true);
+    expect(sampleIsOverAllocated(budget(2000000), [budget(1000000), budget(1000000)])).toBe(false);
+    expect(sampleIsOverAllocated(null, [budget(1000000)])).toBe(false);
+    expect(sampleIsOverAllocated(overallBudget(), SAMPLE_CATEGORY_BUDGETS)).toBe(false);
   });
 });

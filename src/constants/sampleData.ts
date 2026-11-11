@@ -210,3 +210,16 @@ export function samplePercentUsed({ spentMinor, limitMinor }: SampleBudget): num
 export function sampleRemaining({ spentMinor, limitMinor }: SampleBudget): number {
   return limitMinor - spentMinor;
 }
+
+/**
+ * True when the category budgets add up to more than the overall budget. Budgets shows an
+ * informational notice; saving is still allowed (D-22, TC-BUD-11).
+ */
+export function sampleIsOverAllocated(
+  overall: SampleBudget | null,
+  categoryBudgets: readonly SampleBudget[],
+): boolean {
+  if (!overall) return false;
+  const total = categoryBudgets.reduce((sum, budget) => sum + budget.limitMinor, 0);
+  return total > overall.limitMinor;
+}

@@ -23,7 +23,7 @@ describe('navigation', () => {
 
   it.each([
     ['/transactions', 'Transactions'],
-    ['/budgets', 'No budgets yet'],
+    ['/budgets', 'Category budgets'],
     ['/reports', 'No transactions in this period'],
     ['/settings', 'Manage categories'],
     ['/transaction/new', 'Category'],
