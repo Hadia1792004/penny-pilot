@@ -5,7 +5,7 @@
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
 > **Project status: Phase 2 — Design system and screens (implemented on branch `phase-2/design-system`; device testing pending).**
-> Every screen is built and styled in light and dark themes with **hard-coded sample data** — nothing is saved yet. Automated checks pass; the device tests are pending ([Phase 2 test report](docs/test-reports/phase-2.md)). Phase 1 is merged into `main`; its `phase-1-complete` tag waits for the P1-01 Expo Go version ([Phase 1 test report](docs/test-reports/phase-1.md)). The database, saving, budgets and reports logic arrive in Phases 3–7 — features below are **planned** for Version 1.
+> Every screen is built and styled in light and dark themes with **hard-coded sample data** — nothing is saved yet. Automated checks pass; the device tests are pending ([Phase 2 test report](docs/test-reports/phase-2.md)). Phase 1 is complete and merged into `main` ([Phase 1 test report](docs/test-reports/phase-1.md)). The database, saving, budgets and reports logic arrive in Phases 3–7 — features below are **planned** for Version 1.
 
 ---
 
@@ -157,7 +157,7 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Requirements, planning, documentation | 🟡 In review |
-| 1 | Project setup and navigation | 🟡 Merged into `main` (PR #1); automated checks and device tests P1-02–P1-11 passed; P1-01 record incomplete — [test report](docs/test-reports/phase-1.md) |
+| 1 | Project setup and navigation | 🟢 Complete — merged into `main` (PR #1); all automated checks and device tests P1-01–P1-11 passed (P1-01 accepted, D-50); `phase-1-complete` tag pending confirmation — [test report](docs/test-reports/phase-1.md) |
 | 2 | Design system and screens | 🟡 Implemented with sample data; automated checks pass; device tests pending — [test report](docs/test-reports/phase-2.md) |
 | 3 | Database and transactions | ⚪ Not started |
 | 4 | Categories and history | ⚪ Not started |

@@ -103,11 +103,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Testing:** Sample unit test passes; manual: launch, switch every tab, open and close a placeholder modal, Back button behaviour.
 
-**Acceptance criteria:**
-- [ ] Project SDK matches Expo Go; app runs on the phone.
-- [ ] `typecheck`, `lint`, and `test` scripts all pass.
-- [ ] Five tabs and placeholder routes navigate correctly.
-- [ ] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.
+**Acceptance criteria** (met 11 November 2026 — [test report](test-reports/phase-1.md), D-50):
+- [x] Project SDK matches Expo Go; app runs on the phone.
+- [x] `typecheck`, `lint`, and `test` scripts all pass.
+- [x] Five tabs and placeholder routes navigate correctly.
+- [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.
 
 **Git milestone:** `chore: initialize expo project and navigation skeleton` → tag `phase-1-complete`.
 

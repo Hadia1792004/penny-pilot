@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-49):
+Hard constraints (Decision Log D-01 … D-50):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -26,8 +26,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 
 ## 2. Current status
 
-- **Phase 1** (setup and navigation) is merged into `main` (PR #1); the `phase-1-complete` tag
-  waits for the P1-01 Expo Go version.
+- **Phase 1** (setup and navigation) is complete and merged into `main` (PR #1); all acceptance
+  criteria are met (P1-01 accepted, D-50). The `phase-1-complete` tag (recommended on merge
+  commit `30b1dc8`) is created only when the student confirms.
 - **Phase 2** (design system and static screens) is implemented on `phase-2/design-system`.
   Screens show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is
   saved. Device tests are pending (`docs/test-reports/phase-2.md`).
