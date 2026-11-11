@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { ToastProvider } from '@/providers/ToastProvider';
 import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
 
 // Keeps the tabs underneath any screen opened directly (e.g. a deep link to a modal),
@@ -13,7 +14,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 // Keep the native splash visible until the Inter fonts are ready (§5.1).
 SplashScreen.preventAutoHideAsync();
 
-/** Root layout: loads the fonts, then provides the theme to the whole app. */
+/** Root layout: loads the fonts, then provides the theme and toasts to the whole app. */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   // If the fonts fail to load, continue with the platform font rather than block the app.
@@ -37,7 +38,9 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <RootStack />
+      <ToastProvider>
+        <RootStack />
+      </ToastProvider>
     </ThemeProvider>
   );
 }
