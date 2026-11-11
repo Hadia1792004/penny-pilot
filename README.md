@@ -4,8 +4,8 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 1 — Project setup and navigation skeleton (on branch `phase-1`, pull request #1 awaiting review).**
-> The Expo app runs on an Android phone in Expo Go with five working tabs and placeholder screens. Automated checks pass and device tests P1-02 to P1-11 passed; the P1-01 device record is not yet complete (see the [Phase 1 test report](docs/test-reports/phase-1.md)). No transactions, budgets, or database yet — features below are **planned** for Version 1.
+> **Project status: Phase 2 — Design system and screens (in progress on branch `phase-2/design-system`).**
+> Phase 1 (project setup and navigation) is merged into `main` (pull request #1). The Expo app runs on an Android phone in Expo Go with five working tabs and placeholder screens. The `phase-1-complete` tag waits for the P1-01 device record (Expo Go version) — see the [Phase 1 test report](docs/test-reports/phase-1.md). No transactions, budgets, or database yet — features below are **planned** for Version 1.
 
 ---
 
@@ -123,7 +123,6 @@ Prerequisites:
 ```bash
 git clone <repository-url>
 cd hisaab-expense-tracker
-git switch phase-1          # until Phase 1 is merged into main
 npm install
 npm start                   # then scan the QR code with Expo Go
 ```
@@ -151,8 +150,8 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Requirements, planning, documentation | 🟡 In review |
-| 1 | Project setup and navigation | 🟡 Implemented; automated checks and device tests P1-02–P1-11 passed; P1-01 record incomplete; PR #1 in review — [test report](docs/test-reports/phase-1.md) |
-| 2 | Design system and screens | ⚪ Not started |
+| 1 | Project setup and navigation | 🟡 Merged into `main` (PR #1); automated checks and device tests P1-02–P1-11 passed; P1-01 record incomplete — [test report](docs/test-reports/phase-1.md) |
+| 2 | Design system and screens | 🟡 In progress |
 | 3 | Database and transactions | ⚪ Not started |
 | 4 | Categories and history | ⚪ Not started |
 | 5 | Budgets | ⚪ Not started |
