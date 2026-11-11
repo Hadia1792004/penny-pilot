@@ -1,6 +1,12 @@
 import { MAX_AMOUNT_MINOR } from '@/constants/limits';
 
-import { formatMinor, formatTransactionAmount, MINUS_SIGN, parseAmountToMinor } from './money';
+import {
+  formatAmountInputText,
+  formatMinor,
+  formatTransactionAmount,
+  MINUS_SIGN,
+  parseAmountToMinor,
+} from './money';
 
 describe('MAX_AMOUNT_MINOR', () => {
   it('is Rs 99,999,999.99 in paisa (DATABASE_DESIGN.md §6.1)', () => {
@@ -137,5 +143,41 @@ describe('formatTransactionAmount', () => {
 
   it.each([0, -100])('rejects a non-positive transaction amount (%d)', (minor) => {
     expect(() => formatTransactionAmount(minor, 'income')).toThrow(RangeError);
+  });
+});
+
+describe('formatAmountInputText (typing in the amount field, §5.4)', () => {
+  it.each([
+    ['', ''],
+    ['1', '1'],
+    ['1250', '1,250'],
+    ['1250000', '1,250,000'],
+    ['1,2,5,0', '1,250'],
+    ['1250.', '1,250.'],
+    ['1250.5', '1,250.5'],
+    ['1250.50', '1,250.50'],
+    ['12.345', '12.34'],
+    ['1.2.3', '1.23'],
+    ['.5', '0.5'],
+    ['.', '0.'],
+    ['0', '0'],
+    ['0.0', '0.0'],
+    ['0012', '12'],
+    ['-5', '5'],
+    ['abc12', '12'],
+    [' 1 250 ', '1,250'],
+  ])('%p → %p', (typed, shown) => {
+    expect(formatAmountInputText(typed)).toBe(shown);
+  });
+
+  it('produces text that parses to the same paisa', () => {
+    expect(parseAmountToMinor(formatAmountInputText('1250.5'))).toEqual({
+      ok: true,
+      minor: 125050,
+    });
+    expect(parseAmountToMinor(formatAmountInputText('99999999.99'))).toEqual({
+      ok: true,
+      minor: 9_999_999_999,
+    });
   });
 });

@@ -78,6 +78,30 @@ export function formatMinor(minor: number): string {
 }
 
 /**
+ * Cleans what the user types into the amount field, as they type (UI_UX_AND_BRANDING.md §5.4):
+ * digits and one decimal point only, at most 2 decimals, thousands separators shown.
+ * `1250.5` → `1,250.5`, `12.345` → `12.34`, `.5` → `0.5`. A trailing point is kept while typing.
+ * The result is not validated; `parseAmountToMinor` checks the final value.
+ */
+export function formatAmountInputText(text: string): string {
+  const kept = text.replace(/[^\d.]/g, '');
+  const pointIndex = kept.indexOf('.');
+  const hasPoint = pointIndex !== -1;
+  const integerDigits = hasPoint ? kept.slice(0, pointIndex) : kept;
+  const decimalDigits = hasPoint
+    ? kept
+        .slice(pointIndex + 1)
+        .replace(/\./g, '')
+        .slice(0, 2)
+    : '';
+
+  // Drop leading zeros, but keep one "0" before the point ("0.5", not ".5").
+  const integerPart = integerDigits.replace(/^0+(?=\d)/, '') || (hasPoint ? '0' : '');
+  const grouped = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return hasPoint ? `${grouped}.${decimalDigits}` : grouped;
+}
+
+/**
  * Transaction amount for lists: income `+Rs 25,000`, expense `−Rs 450` (§6.3).
  * `minor` is the stored (positive) transaction amount.
  */
