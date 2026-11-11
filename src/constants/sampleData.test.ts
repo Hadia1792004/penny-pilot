@@ -5,6 +5,8 @@ import {
   SAMPLE_TRANSACTIONS,
   sampleCategory,
   sampleCategoryShares,
+  samplePercentUsed,
+  sampleRemaining,
   sampleSections,
   sampleTotals,
   sampleTransaction,
@@ -80,8 +82,13 @@ describe('sample transactions', () => {
   });
 });
 
+function overallBudget(): SampleBudget {
+  if (!SAMPLE_OVERALL_BUDGET) throw new Error('expected a sample overall budget');
+  return SAMPLE_OVERALL_BUDGET;
+}
+
 describe('sample budgets', () => {
-  it.each([SAMPLE_OVERALL_BUDGET, ...SAMPLE_CATEGORY_BUDGETS])(
+  it.each([overallBudget(), ...SAMPLE_CATEGORY_BUDGETS])(
     '$categoryName status agrees with the §6.4 thresholds',
     (budget) => {
       expect(budget.status).toBe(expectedStatus(budget));
@@ -89,7 +96,7 @@ describe('sample budgets', () => {
   );
 
   it('overall spending equals the sample expenses', () => {
-    expect(SAMPLE_OVERALL_BUDGET.spentMinor).toBe(sampleTotals(SAMPLE_TRANSACTIONS).expenseMinor);
+    expect(overallBudget().spentMinor).toBe(sampleTotals(SAMPLE_TRANSACTIONS).expenseMinor);
   });
 
   it('show every status once', () => {
@@ -99,5 +106,16 @@ describe('sample budgets', () => {
       'overBudget',
       'warning',
     ]);
+  });
+});
+
+describe('budget display values', () => {
+  it('floor the percentage used and allow a negative remaining amount', () => {
+    expect(samplePercentUsed(overallBudget())).toBe(58);
+    expect(sampleRemaining(overallBudget())).toBe(825000);
+    const shopping = SAMPLE_CATEGORY_BUDGETS[0];
+    if (!shopping) throw new Error('missing sample budget');
+    expect(samplePercentUsed(shopping)).toBe(112);
+    expect(sampleRemaining(shopping)).toBe(-50000);
   });
 });

@@ -106,7 +106,8 @@ export const SAMPLE_TRANSACTIONS: readonly SampleTransaction[] = [
   },
 ];
 
-export const SAMPLE_OVERALL_BUDGET: SampleBudget = {
+/** `null` would mean no overall budget is set (Home shows a prompt instead). */
+export const SAMPLE_OVERALL_BUDGET: SampleBudget | null = {
   categoryName: null,
   limitMinor: 2000000,
   spentMinor: 1175000,
@@ -195,4 +196,17 @@ export function sampleCategoryShares(transactions: readonly SampleTransaction[])
       percent: total === 0 ? 0 : Math.round((amountMinor * 1000) / total) / 10,
     }))
     .sort((a, b) => b.amountMinor - a.amountMinor);
+}
+
+/**
+ * Display percentage of a budget used: floor(spent × 100 / limit) (DATABASE_DESIGN.md §6.4).
+ * Sample amounts are small, so plain integer arithmetic is exact; Phase 5 uses `mulDiv`.
+ */
+export function samplePercentUsed({ spentMinor, limitMinor }: SampleBudget): number {
+  return Math.floor((spentMinor * 100) / limitMinor);
+}
+
+/** Remaining amount of a budget; negative when over budget (§6.4). */
+export function sampleRemaining({ spentMinor, limitMinor }: SampleBudget): number {
+  return limitMinor - spentMinor;
 }
