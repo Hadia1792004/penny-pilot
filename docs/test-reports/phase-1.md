@@ -149,4 +149,4 @@ Acceptance criteria met: **Yes** (11 November 2026) — automated and device cri
 - [x] Five tabs and placeholder routes navigate correctly — automated tests pass and P1-03 to P1-08 passed on the phone
 - [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.1
 
-All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed (accepted by the student, D-50). Android package name confirmed (D-36). PR #1 was merged into `main` on 11 November 2026 (merge commit `30b1dc8`). Remaining: the student's confirmation to create the `phase-1-complete` tag, recommended on the reviewed merge commit `30b1dc8`.
+All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed (accepted by the student, D-50). Android package name confirmed (D-36). PR #1 was merged into `main` on 11 November 2026 (merge commit `30b1dc8`). Tagged `phase-1-complete` on the reviewed merge commit `30b1dc8` on 11 November 2026, with the student's confirmation.

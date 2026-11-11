@@ -27,8 +27,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 ## 2. Current status
 
 - **Phase 1** (setup and navigation) is complete and merged into `main` (PR #1); all acceptance
-  criteria are met (P1-01 accepted, D-50). The `phase-1-complete` tag (recommended on merge
-  commit `30b1dc8`) is created only when the student confirms.
+  criteria are met (P1-01 accepted, D-50). Tagged `phase-1-complete` on merge commit `30b1dc8`
+  (11 November 2026).
 - **Phase 2** (design system and static screens) is implemented on `phase-2/design-system`.
   Screens show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is
   saved. Device tests are pending (`docs/test-reports/phase-2.md`).

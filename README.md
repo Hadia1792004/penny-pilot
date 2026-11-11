@@ -157,7 +157,7 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Requirements, planning, documentation | 🟡 In review |
-| 1 | Project setup and navigation | 🟢 Complete — merged into `main` (PR #1); all automated checks and device tests P1-01–P1-11 passed (P1-01 accepted, D-50); `phase-1-complete` tag pending confirmation — [test report](docs/test-reports/phase-1.md) |
+| 1 | Project setup and navigation | 🟢 Complete — merged into `main` (PR #1); all automated checks and device tests P1-01–P1-11 passed (P1-01 accepted, D-50); tagged `phase-1-complete` (`30b1dc8`) — [test report](docs/test-reports/phase-1.md) |
 | 2 | Design system and screens | 🟡 Implemented with sample data; automated checks pass; device tests pending — [test report](docs/test-reports/phase-2.md) |
 | 3 | Database and transactions | ⚪ Not started |
 | 4 | Categories and history | ⚪ Not started |
