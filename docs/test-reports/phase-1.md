@@ -1,7 +1,7 @@
 # Test Report — Phase 1
 
 Date: 10 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests) | Branch: `phase-1` (base commit `7c49ab8`) | App version: 0.1.0
-Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 — reported by the student on 11 November 2026 | Expo Go: _version not yet confirmed_; loads this SDK 58.0.0 project (see P1-01)
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 — reported by the student on 11 November 2026 | Expo Go: 58.0.5 — reported by the student on 11 November 2026; loads this SDK 58.0.0 project (see P1-01)
 
 Scope: project initialisation, Expo configuration, TypeScript, folder structure, navigation skeleton, design foundation, tooling. Requirements: [DEVELOPMENT_PHASES.md — Phase 1](../DEVELOPMENT_PHASES.md#phase-1--project-setup-expo-configuration-folder-structure-navigation).
 
@@ -91,7 +91,7 @@ Run with `npm start` (or `exp://<PC IP>:8081` entered in Expo Go) on the same ne
 
 | ID | Test | Result |
 |---|---|---|
-| P1-01 | **SDK gate** (TECH_STACK §6): Expo Go on the phone reports support for **SDK 58**; record Expo Go version, phone model, Android version | **Partially passed** — the SDK 58 project loads and runs in the phone's Expo Go, which Expo Go only does for a supported SDK. Phone model (Samsung Galaxy A04s, SM-A047F/DS) and Android version (14) recorded on 11 November 2026 as reported by the student. **Expo Go version not yet confirmed** — P1-01 stays incomplete until it is recorded. |
+| P1-01 | **SDK gate** (TECH_STACK §6): Expo Go on the phone reports support for **SDK 58**; record Expo Go version, phone model, Android version | **Partially passed** — the SDK 58 project loads and runs in the phone's Expo Go, which Expo Go only does for a supported SDK. Phone model (Samsung Galaxy A04s, SM-A047F/DS), Android version (14) and **Expo Go version (58.0.5)** recorded on 11 November 2026 as reported by the student. Not recorded: the SDK version as displayed inside Expo Go (TECH_STACK §6 step 1) and a blank-template trial run (§6 steps 2–3). **Final result awaits the student's review of this evidence.** |
 | P1-02 | App opens in Expo Go without a red error screen; Home shows "Hisaab", the current month, the balance card and the empty state | **Pass** — reported by the student: "The app is running successfully on my Android phone"; server bundled the app with no runtime errors |
 | P1-03 | Tap each of the five tabs; each shows its title and placeholder; active tab icon is filled and teal | **Pass** — reported by the student: "all five navigation tabs are working" (icon fill/colour detail not separately reported) |
 | P1-04 | Tap the floating **+** on Home → "New transaction" opens as a modal; Android Back closes it and returns to Home | **Pass** — reported by the student |
@@ -144,9 +144,9 @@ Second device session (10 November 2026): the student reported "All device tests
 
 Acceptance criteria met: **Partially — automated criteria met; device criteria pending.**
 
-- [x] Project SDK matches Expo Go; app runs on the phone — the SDK 58 project runs in the phone's Expo Go (P1-02 pass). **Record-keeping gap:** phone model and Android version recorded (Samsung Galaxy A04s SM-A047F/DS, Android 14); the **Expo Go version** (P1-01, TECH_STACK §6 step 6) is not yet confirmed.
+- [x] Project SDK matches Expo Go; app runs on the phone — the SDK 58 project runs in the phone's Expo Go (P1-02 pass). Device details recorded (Samsung Galaxy A04s SM-A047F/DS, Android 14, **Expo Go 58.0.5**, TECH_STACK §6 step 6). Open for the student's review: the SDK shown inside Expo Go and the blank-template trial (§6 steps 1–3) were not recorded.
 - [x] `typecheck`, `lint`, and `test` scripts all pass
 - [x] Five tabs and placeholder routes navigate correctly — automated tests pass and P1-03 to P1-08 passed on the phone
 - [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.1
 
-All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 passed in substance with the Expo Go version still to be recorded. Android package name confirmed (D-36). Remaining before tagging `phase-1-complete`: record the Expo Go version for P1-01, supervisor review of PR #1, and merge.
+All 11 device tests have now been run: P1-02 to P1-11 passed, and P1-01 has all device details recorded (Expo Go 58.0.5) with its final result awaiting the student's review. Android package name confirmed (D-36). PR #1 was merged into `main` on 11 November 2026 (merge commit `30b1dc8`). Remaining before tagging `phase-1-complete`: the student's decision on P1-01.

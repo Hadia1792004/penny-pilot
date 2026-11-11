@@ -177,7 +177,7 @@ Before each installation: check the library's current documentation, latest rele
 
 ### 7.1 Phase 1 installed versions (10 November 2026)
 
-Environment: Windows 10 · Node.js 24.18.0 · npm 11.16.0 · Expo CLI 58.1.19. Template: `create-expo-app --template default@sdk-58`, trimmed to the packages below. `npx expo install --check`: *Dependencies are up to date*. `npx expo-doctor`: *20/20 checks passed*.
+Environment: Windows 10 · Node.js 24.18.0 · npm 11.16.0 · Expo CLI 58.1.19. Test phone (§6 step 6, reported by the student on 11 November 2026): Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Template: `create-expo-app --template default@sdk-58`, trimmed to the packages below. `npx expo install --check`: *Dependencies are up to date*. `npx expo-doctor`: *20/20 checks passed*.
 
 | Package | Installed | How |
 |---|---|---|
