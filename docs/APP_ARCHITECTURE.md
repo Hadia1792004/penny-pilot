@@ -71,8 +71,9 @@ hisaab-expense-tracker/
 │   ├── validation/               # Zod schemas: transaction, category, budget, settings
 │   ├── theme/                    # colors.ts, tokens.ts, fonts.ts, useTheme.ts, ThemeProvider.tsx, navigationTheme.ts
 │   ├── providers/                # AppProviders, DataVersionProvider, ToastProvider
-│   ├── constants/                # default categories, icon list, limits
+│   ├── constants/                # default categories, icon list, limits, Phase 2 sample data
 │   ├── dev/                      # Diagnostics self-tests (development only)
+│   ├── test/                     # Test helpers (root providers, touch events); used only by tests
 │   └── types/                    # Shared TypeScript types
 ├── __tests__/                    # Or co-located *.test.ts(x) files (decided in Phase 1)
 │   └── db/                       # Real-SQLite tests (node:sqlite adapter lives here)

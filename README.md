@@ -4,8 +4,8 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 2 — Design system and screens (in progress on branch `phase-2/design-system`).**
-> Phase 1 (project setup and navigation) is merged into `main` (pull request #1). The Expo app runs on an Android phone in Expo Go with five working tabs and placeholder screens. The `phase-1-complete` tag waits for the P1-01 device record (Expo Go version) — see the [Phase 1 test report](docs/test-reports/phase-1.md). No transactions, budgets, or database yet — features below are **planned** for Version 1.
+> **Project status: Phase 2 — Design system and screens (implemented on branch `phase-2/design-system`; device testing pending).**
+> Every screen is built and styled in light and dark themes with **hard-coded sample data** — nothing is saved yet. Automated checks pass; the device tests are pending ([Phase 2 test report](docs/test-reports/phase-2.md)). Phase 1 is merged into `main`; its `phase-1-complete` tag waits for the P1-01 Expo Go version ([Phase 1 test report](docs/test-reports/phase-1.md)). The database, saving, budgets and reports logic arrive in Phases 3–7 — features below are **planned** for Version 1.
 
 ---
 
@@ -80,14 +80,21 @@ hisaab-expense-tracker/
 │   │   ├── index.tsx           Manage Categories
 │   │   ├── new.tsx             Add Category
 │   │   └── [id].tsx            Edit Category
+│   ├── welcome.tsx             Welcome (first launch, reachable by link until Phase 3)
 │   ├── about.tsx
 │   └── +not-found.tsx
 ├── src/
-│   ├── components/ui/          AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen
-│   ├── constants/              App name, tagline, version; shared limits
+│   ├── components/ui/          Design system: Button, TextField, AmountInput, SegmentedControl, Chip,
+│   │                           ProgressBar, EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, …
+│   ├── components/common/      CategoryTile, TransactionRow, BudgetRow, SectionHeader, StatCard, BalanceCard
+│   ├── features/               Screen-specific parts: transaction form and filters, budget sheet, category form
+│   ├── providers/              ToastProvider
+│   ├── constants/              App name and version, default categories, shared limits, Phase 2 sample data
 │   ├── lib/                    Pure helpers: dates, money (integer paisa parsing and formatting)
-│   └── theme/                  Colour (incl. category), typography, spacing and radius tokens; Inter fonts; ThemeProvider and useTheme()
-├── __tests__/                  App-level tests (navigation)
+│   ├── theme/                  Colour (incl. category), typography, spacing, size and motion tokens;
+│   │                           Inter fonts; ThemeProvider and useTheme()
+│   └── test/                   Test helpers (app providers, touch events)
+├── __tests__/                  App-level tests (navigation, screens, fonts, icons)
 ├── assets/images/              App icon, adaptive icon, splash, favicon
 ├── .github/workflows/          CI: project checks on every pull request
 ├── docs/
@@ -102,13 +109,13 @@ hisaab-expense-tracker/
 │   ├── DEVELOPMENT_PHASES.md
 │   ├── TESTING_STRATEGY.md
 │   ├── GIT_WORKFLOW.md
-│   └── test-reports/phase-1.md
+│   └── test-reports/           phase-1.md, phase-2.md
 ├── app.json · tsconfig.json · eslint.config.js · .prettierrc.json · package.json
 ├── CLAUDE.md                   Development rules for Claude Code (AI assistant)
 └── README.md
 ```
 
-Unit and component tests live next to the code they test (`*.test.ts(x)`); route-level tests live in `__tests__/` because files inside `app/` are treated as routes. Folders such as `src/db/`, `src/features/` and `src/validation/` are created in the phase that first needs them (see [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md)).
+Unit and component tests live next to the code they test (`*.test.ts(x)`); route-level tests live in `__tests__/` because files inside `app/` are treated as routes. Folders such as `src/db/` and `src/validation/` are created in the phase that first needs them (see [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md)).
 
 ## Setup instructions
 
@@ -151,7 +158,7 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 |---|---|---|
 | 0 | Requirements, planning, documentation | 🟡 In review |
 | 1 | Project setup and navigation | 🟡 Merged into `main` (PR #1); automated checks and device tests P1-02–P1-11 passed; P1-01 record incomplete — [test report](docs/test-reports/phase-1.md) |
-| 2 | Design system and screens | 🟡 In progress |
+| 2 | Design system and screens | 🟡 Implemented with sample data; automated checks pass; device tests pending — [test report](docs/test-reports/phase-2.md) |
 | 3 | Database and transactions | ⚪ Not started |
 | 4 | Categories and history | ⚪ Not started |
 | 5 | Budgets | ⚪ Not started |

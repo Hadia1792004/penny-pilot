@@ -1,0 +1,116 @@
+# Test Report — Phase 2
+
+Date: 11 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **pending**) | Branch: `phase-2/design-system` (automated checks run on commit `659b200`) | App version: 0.1.0
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: _version not yet confirmed_ (see Phase 1 P1-01)
+
+Scope: design system, reusable components and static screens with sample data — [DEVELOPMENT_PHASES.md — Phase 2](../DEVELOPMENT_PHASES.md#phase-2--design-system-reusable-components-main-ui-screens), task order 1 → 2 → 5 → 3 → 4 → 6 → 7 → 8 (D-45). No database, saving, validation, date picker, onboarding flag, theme selection, charts, filtering or diagnostics (Phase 3 onward).
+
+## Environment
+
+| Item | Value |
+|---|---|
+| OS | Windows 10 Education 10.0.19045 |
+| Node.js / npm | 24.18.0 / 11.16.0 |
+| Expo SDK | 58.0.0 (`expo` 58.0.23), React Native 0.88.1, React 19.3.0 |
+| New dependency | `@expo-google-fonts/inter` 0.4.2 — the only package added in Phase 2 ([TECH_STACK_AND_LIBRARIES.md §7.2](../TECH_STACK_AND_LIBRARIES.md#72-phase-2-installed-versions-11-november-2026)) |
+
+## Automated checks (executed on the PC)
+
+| # | Command | Result |
+|---|---|---|
+| A1 | `npm run check` (typecheck → lint → Prettier → `jest --coverage --ci`) | **Pass** — 34 suites, **450 passed, 0 failed, 0 skipped**; exit 0 |
+| A2 | `npm run typecheck` (`tsc --noEmit`, strict) | **Pass** — 0 errors |
+| A3 | `npx expo lint --max-warnings 0` | **Pass** — 0 errors, 0 warnings |
+| A4 | `npm run format:check` | **Pass** — "All matched files use Prettier code style!" |
+| A5 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
+| A6 | `npx expo-doctor` | **Not run to completion** with the latest release (1.21.7 crashes on start: `Cannot find module '@expo/env'`, a tool defect also seen in Phase 1). `npx expo-doctor@1.21.6`: **Pass** — "20/20 checks passed. No issues detected!" |
+| A7 | `npx expo export --platform android` | **Pass** — Hermes bundle built (1,243 modules, 2.6 MB); the bundle contains exactly the four Inter weights 400/500/600/700 |
+| A8 | `npm audit --omit=dev` | 1 low, 21 moderate, **0 high, 0 critical** — the same `glob`, `minimatch` and `deepmerge` advisories in Expo CLI / Jest tooling recorded in Phase 1; none added by Phase 2. Not fixed: `npm audit fix` downgrades Expo/Jest. |
+
+### Coverage (A1)
+
+| Area | % Lines | % Branches |
+|---|---|---|
+| All files | 98.88 | 93.64 |
+| `src/lib/` (threshold ≥ 95 % lines) | **100** | 97.61 |
+| `src/theme/` | 100 | 100 |
+| `src/components/ui/` | 100 | 98.08 |
+| `src/components/common/` | 100 | 84.37 |
+| `src/constants/` | 100 | 94.44 |
+| `app/` (all routes) | 93.75 – 100 | 75 – 100 |
+
+### What the automated tests cover
+
+| Requirement (Phase 2 plan) | Tests | Result |
+|---|---|---|
+| Money: every example in DATABASE_DESIGN.md §6.1 and §6.3 | `src/lib/money.test.ts` | Pass |
+| Money: TC-VAL-01 … TC-VAL-08 at the parsing level, and TC-VAL-16 (0.10 + 0.20 = Rs 0.30) | `src/lib/money.test.ts` | Pass |
+| Money: integer paisa only; positive, negative and signed formatting; the minus sign is U+2212 (checked by code point, and no hyphen) | `src/lib/money.test.ts` | Pass |
+| Category colours: all 12, light and dark values against UI_UX_AND_BRANDING.md §3.4, palette order, ≥ 3 : 1 on `surface` in both themes | `src/theme/colors.test.ts`, `src/theme/contrast.test.ts` | Pass |
+| Text contrast ≥ 4.5 : 1 for every text colour on background/surface/surfaceAlt; `onPrimary` on primary and on error (D-48); toast colours | `src/theme/contrast.test.ts` | Pass |
+| Icons: the 13 default-category icons only (D-46), each in the installed Ionicons; every icon name written in `app/` and `src/` (41) exists in Ionicons | `src/constants/categories.test.ts`, `__tests__/icons.test.ts` | Pass |
+| Inter fonts: family per weight, no `fontWeight`, tabular digits, splash held until fonts load, fallback if loading fails | `src/theme/tokens.test.ts`, `__tests__/fonts.test.tsx` | Pass |
+| Theme: ThemeProvider follows light / dark / no preference and live changes; whole app in dark mode | `src/theme/useTheme.test.tsx`, `__tests__/darkTheme.test.tsx` | Pass |
+| Button: all variants, pressed, disabled (40 %, not focusable), loading (busy, spinner); IconButton 48 dp | `src/components/ui/Button.test.tsx` | Pass |
+| TextField focus and error states, helper, counter, search clear; AmountInput formatting and type colour; SegmentedControl; Chip; StatusChip text and colours | `src/components/ui/inputs.test.tsx` | Pass |
+| ProgressBar status colours, accessible value, clamping, animation ≤ 300 ms and "Remove animations"; EmptyState action | `src/components/ui/ProgressBar.test.tsx`, `EmptyState.test.tsx` | Pass |
+| ErrorBanner, Toast (3 s, replace, announced), Sheet and Dialog (Close, Android Back) | `src/components/ui/feedback.test.tsx` | Pass |
+| ListRow ≥ 64 dp (D-43) and decorative icons hidden from TalkBack (defect #10) | `src/components/ui/ListRow.test.tsx`, `Icon.test.tsx` | Pass |
+| Accessible names: TransactionRow ("Expense, 1,250 rupees, …"), CategoryTile, CategoryRow, BudgetRow, StatCard, BalanceCard (negative "−Rs 500" in onPrimary, D-47) | `src/components/common/common.test.tsx` | Pass |
+| Sample data: valid paisa, category types, totals, sections, shares; every budget status agrees with the §6.4 formula (D-44) | `src/constants/sampleData.test.ts` | Pass |
+| Screens and navigation: Welcome → Home (Back does not return), Home (+ empty states), Add/Edit Transaction, Transactions (+ filter sheet, empty state), Budgets (+ sheet, empty state, over-allocation notice), Reports (+ week view, empty states), Settings, Manage Categories, Category form, About; every route renders | `__tests__/*.test.tsx` | Pass |
+
+## Manual test cases on the phone — PENDING
+
+Not yet executed. **No device result is recorded until the student runs the test and reports it.** Run with `npm start` and Expo Go on the Galaxy A04s. Record the Expo Go version first (also closes Phase 1 P1-01).
+
+| ID | Test | Result |
+|---|---|---|
+| P2-01 | Every screen in the **light** theme matches UI_UX_AND_BRANDING.md §5 (list below) | Pending |
+| P2-02 | Every screen in the **dark** theme (phone Settings → Display → Dark mode) | Pending |
+| P2-03 | Inter renders on all text (not the phone's default font); headings are semi-bold, not faux-bold | Pending |
+| P2-04 | Tabular digits: on Transactions and Reports, amounts in a column line up digit for digit | Pending |
+| P2-05 | Largest system font size (Settings → Display → Font size and style): no clipped or overlapping text on any screen; buttons and tabs still usable | Pending |
+| P2-06 | TalkBack on Home: rows read as "Expense, 1,250 rupees, Food & Groceries, …"; balance as "Available balance, 50,250 rupees"; no icon glyphs read | Pending |
+| P2-07 | TalkBack on Add Transaction: Close, type tabs, "Amount in rupees", each category name, Date, Note, Save | Pending |
+| P2-08 | BigInt in Hermes (D-39): temporary log in the Metro terminal reads `D-39 BigInt check: PASS` | Pending |
+| P2-09 | Category colours: all 12 visible on their tiles in both themes (Add Category colour swatches; Transactions rows) | Pending |
+| P2-10 | Welcome: open `exp://<PC IP>:8081/--/welcome` in Expo Go; Get Started → Home; Back on Home leaves the app | Pending |
+| P2-11 | Toasts appear above the tab bar and floating Add button, and disappear after about 3 seconds | Pending |
+| P2-12 | Sheets (Transactions filter, Budgets) and dialogs (Delete transaction) close with Android Back | Pending |
+| P2-13 | App icon and splash unchanged from Phase 1 (D-41) and the splash stays until the fonts load | Pending |
+
+Screens for P2-01/P2-02: Welcome · Home · Add Transaction · Edit Transaction (tap a row) · Transactions (+ filter sheet) · Budgets (+ Set Budget sheet) · Reports (Month and Week) · Settings · Manage Categories (+ Show archived) · Add Category · Edit Category · About.
+
+## Defects found
+
+| # | Severity | Description | Status |
+|---|---|---|---|
+| 10 | Low | (From Phase 1) ListRow icons read by TalkBack as glyphs. Icons are now hidden and rows have explicit labels; covered by tests. | Fixed (automated); TalkBack check is P2-06 |
+| 12 | Medium | Welcome "Get Started" with `router.replace('/')` left two Home entries on the stack, so Back on Home showed Home again. Changed to `router.dismissTo('/')`; covered by a test (`router.canGoBack()` is false). | Fixed |
+| 13 | Low | ProgressBar and ErrorBanner had accessibility roles on non-accessible views, so TalkBack would not treat them as one item. Made accessible; covered by tests. | Fixed |
+| 14 | — (tooling) | `expo-doctor` 1.21.7 still crashes on start; 1.21.6 is used locally and in CI. | Worked around |
+
+## Known limitations (by design in Phase 2)
+
+- Sample data (`src/constants/sampleData.ts`, D-40) with fixed date labels ("Today", "Mon, 9 Nov") and a fixed sample week (9–15 Nov 2026); month labels use the real current month. Every data screen shows a "Sample data" note.
+- Save, Delete, Archive, Reset, Apply filters and previous periods only show a toast naming the phase that delivers them. No input is validated yet.
+- Welcome is not shown automatically on first launch (onboarding flag, Phase 3); it is reachable by link.
+- Not built because they depend on later features: the "no matches" empty state (filtering, Phase 4), loading skeletons and screen error banners (data loading, Phase 3; `ErrorBanner` exists and is tested), discard-changes dialog (TC-TXN-11, Phase 3), pull to refresh, Diagnostics (Phase 3), category tap-through from Reports (Phase 6).
+- About credits are placeholders until the student confirms the details (D-42).
+- D-48 (destructive button text colour in the dark theme) is *Recommended* and awaits the student's confirmation.
+
+## Commits on `phase-2/design-system`
+
+`fe9be75` docs: record phase 2 scope decisions · `615575c` feat(theme): load Inter fonts and hold splash until ready · `4dca72f` docs: update README status after phase 1 merge · `4ecc9b5` feat(theme): add category colours and ThemeProvider · `e260a9d` feat(money): add amount parsing and formatting · `fc29027` feat(theme): add documented component size, elevation and motion tokens · `ee2ca75` fix(ui): make ListRow 64 dp and hide decorative icons · `8940174` feat(ui): add Button and IconButton · `4d368d6` feat(ui): add form inputs · `1823bfc` feat(ui): add ProgressBar and EmptyState action · `5a8b44e` feat(ui): add feedback components · `7e58f7c` feat(ui): add common finance components · `751e83c` feat(screens): add sample data and Welcome screen · `d5d32d0` feat(screens): build Home dashboard · `858ab98` feat(screens): build Add and Edit Transaction · `76666a2` feat(screens): build Transactions history · `5476fbd` feat(screens): build Budgets · `8fe80f3` feat(screens): build Reports · `87e33cb` feat(screens): build Settings, Manage Categories, Category form and About · `659b200` test: check every icon name in the app exists in Ionicons — plus the documentation commit that adds this report.
+
+## Conclusion
+
+Acceptance criteria met: **Partially — automated criteria met; device criteria pending.**
+
+- [x] All components use tokens only (no raw colours or sizes in screens) — every size, colour, radius, elevation, opacity and duration comes from `src/theme`; reviewed in code.
+- [ ] All listed screens match the specification in light and dark themes **on the phone** — pending P2-01/P2-02.
+- [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
+- [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; TalkBack and largest-font checks are pending (P2-05 to P2-07).
+
+Remaining before tagging `phase-2-complete`: the student's device tests P2-01 to P2-13 (including the BigInt log, D-39), confirmation of D-48, and review and merge of the Phase 2 pull request.
