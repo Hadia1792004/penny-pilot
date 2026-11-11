@@ -8,6 +8,7 @@ export { FloatingAddButton } from './FloatingAddButton';
 export { Icon, type IconName } from './Icon';
 export { IconButton } from './IconButton';
 export { ListRow } from './ListRow';
+export { ProgressBar } from './ProgressBar';
 export { Screen } from './Screen';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { BUDGET_STATUS, StatusChip, type BudgetStatus } from './StatusChip';
