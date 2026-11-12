@@ -177,7 +177,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-TXN-07 | Delete → Cancel → still exists | **Pass** — reported by the student on 12 November 2026: the transaction is kept after Cancel. |
 | TC-TXN-08 | Delete → Delete → removed, totals updated | **Pass** — reported by the student on 12 November 2026: the transaction is deleted and the totals are updated. |
 | TC-TXN-09 | Mismatch rejected by the service and the database | Automated only (A) — **Pass** (T8-1, T8-2) |
-| TC-TXN-10 | Valid save → toast, the modal closes | Pending |
+| TC-TXN-10 | Valid save → toast, the modal closes | **Pass** — reported by the student on 12 November 2026: the toast is shown and the screen closes. |
 | TC-TXN-11 | Change the amount, press Android Back → "Discard changes?" | Pending |
 | TC-VAL-01 … 15 | Amount, category, date (the picker blocks future dates) and note rules on the form | Pending (also automated — T7-2, T9-1) |
 | TC-VAL-16 | 0.10 + 0.20 as two transactions → Rs 0.30 | Pending (also automated — T8-1) |
