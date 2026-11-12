@@ -66,7 +66,7 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 
 ## Manual test cases on the phone — in progress
 
-**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 to P2-07 and P2-09 on 12 November 2026; every other test is pending.
+**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 to P2-07, P2-09 and P2-10 on 12 November 2026; every other test is pending.
 
 | ID | Test | Result |
 |---|---|---|
@@ -79,7 +79,7 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 | P2-07 | TalkBack on Add Transaction: Close, type tabs, "Amount in rupees", each category name, Date, Note, Save | **Pass** — reported by the student on 12 November 2026. |
 | P2-08 | BigInt in Hermes (D-39): temporary log in the Metro terminal reads `D-39 BigInt check: PASS` | **Pass** — reported by the student on 11 November 2026: Metro output `D-39 BigInt check: PASS (product 9007199254740991000, floor quotient 1286742750677284428)`, matching the expected values. BigInt is available in Hermes on the test phone, so `mulDiv` can use it (DATABASE_DESIGN.md §6.5). The temporary log stays in the working tree (never committed) until all Phase 2 device tests are done. |
 | P2-09 | Category colours: all 12 visible on their tiles in both themes (Add Category colour swatches; Transactions rows) | **Pass** — reported by the student on 12 November 2026: pass in both light and dark themes. |
-| P2-10 | Welcome: open `exp://<PC IP>:8081/--/welcome` in Expo Go; Get Started → Home; Back on Home leaves the app | Pending |
+| P2-10 | Welcome: open `exp://<PC IP>:8081/--/welcome` in Expo Go; Get Started → Home; Back on Home leaves the app | **Pass** — reported by the student on 12 November 2026. |
 | P2-11 | Toasts appear above the tab bar and floating Add button, and disappear after about 3 seconds | Pending |
 | P2-12 | Sheets (Transactions filter, Budgets) and dialogs (Delete transaction) close with Android Back | Pending |
 | P2-13 | App icon and splash unchanged from Phase 1 (D-41) and the splash stays until the fonts load | Pending |
@@ -117,4 +117,4 @@ Acceptance criteria met: **Partially — automated criteria met; device criteria
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack passed on Home (P2-06) and Add Transaction (P2-07). Not ticked: TalkBack has been checked on those two screens only, not every screen.
 
-Remaining before tagging `phase-2-complete`: the student's device tests P2-10 to P2-13 (P2-01 to P2-09 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the student's device tests P2-11 to P2-13 (P2-01 to P2-10 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
