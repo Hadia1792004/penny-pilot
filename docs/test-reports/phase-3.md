@@ -3,7 +3,7 @@
 Date: 12 November 2026 (in progress) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **not started**) | Branch: `phase-3/database-transactions` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
-Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design).
+Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details).
 
 ## Task 1 — SQLite verification
 
@@ -37,12 +37,29 @@ The adapter contract tests (APP_ARCHITECTURE.md §4.2) come with task 2.
 
 **Found while reading expo-sqlite 58.0.16:** `withExclusiveTransactionAsync` opens a second connection and issues `BEGIN` before the work runs, so foreign keys would be off inside it. Not used (D-55).
 
+## Task 3 — Migration runner and migration 1
+
+| # | Check | Result |
+|---|---|---|
+| T3-1 | Migration 1 SQL equals the SQL block in DATABASE_DESIGN.md §8 (whitespace-insensitive; includes D-53) | **Pass** (`__tests__/db/schema.test.ts`) |
+| T3-2 | DBT-MIG-01: empty database → `user_version` 1; 4 tables, 6 indexes, 8 triggers by name | **Pass** |
+| T3-3 | DBT-MIG-02: 13 default categories (keys, names, types, icons, colours, sort order 1–13, timestamps) and 2 settings seeded exactly once; a second run changes nothing | **Pass** |
+| T3-4 | DBT-MIG-03: a failing second migration and a failing first migration roll back completely; `user_version` unchanged (1 and 0) | **Pass** |
+| T3-5 | DBT-MIG-05: `PRAGMA foreign_keys` = 1 | **Pass** |
+| T3-6 | DBT-MIG-06: `integrity_check` = `ok`, `foreign_key_check` empty | **Pass** |
+| T3-7 | A newer schema version (5) is refused with `SchemaVersionError`; a misnumbered migration list is rejected before anything runs | **Pass** |
+| T3-8 | File database: migrate, write, close, reopen → runner changes nothing, data identical (TC-PER-07 basis) | **Pass** |
+| T3-9 | Frozen seed equals the UI's `DEFAULT_CATEGORIES`; keys unique and snake_case (`src/db/seed.test.ts`) | **Pass** |
+| T3-10 | Schema constraints and triggers (`__tests__/db/schema.test.ts`): category name rules, case-insensitive uniqueness per type, `default_key` rule, `CATEGORY_TYPE_IMMUTABLE`, `DEFAULT_CATEGORY_NOT_DELETABLE`, delete blocked by transactions (TC-CAT-10) and by budget history (TC-CAT-13, D-53); amount limits and STRICT decimal rejection (DEV-06); valid and invalid dates (DEV-07); note rules; `CATEGORY_TYPE_MISMATCH` on insert, update and missing category (TC-TXN-09, DEV-05); `CATEGORY_ARCHIVED` on insert and switch, editing within an archived category allowed (DEV-08, TC-TXN-06 database part); `BUDGET_CATEGORY_NOT_EXPENSE`; partial unique budget indexes (DEV-12); month and limit checks; one row per setting | **Pass** — 51 tests |
+
+DBT-MIG-04 (upgrade from the previous version with data) applies from migration 2 onward. The migrations run on the phone through Diagnostics DEV-02 (task 12) and on app start (task 4).
+
 ## Automated checks (executed on the PC)
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 39 suites, **507 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 2; after task 1: 36 suites, 458 passed) |
-| A2 | Coverage | 99.04 % lines, 94.02 % branches overall; `src/db/` 100 % lines (≥ 85 % threshold, added in task 2); `src/lib/` 100 % lines (≥ 95 %) |
+| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 42 suites, **570 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 3; after task 2: 39 suites, 507; after task 1: 36 suites, 458) |
+| A2 | Coverage | 99.08 % lines, 93.89 % branches overall; `src/db/` (incl. `migrations/`) 100 % lines (≥ 85 % threshold); `src/lib/` 100 % lines (≥ 95 %) |
 | A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
 | A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks |
 
@@ -60,4 +77,4 @@ None so far.
 
 ## Conclusion
 
-In progress — tasks 1 and 2 of 12 complete.
+In progress — tasks 1 to 3 of 12 complete (task 3 awaiting the student's review before commit).

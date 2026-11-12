@@ -460,7 +460,19 @@ WHEN NEW.category_id IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'BUDGET_CATEGORY_NOT_EXPENSE'); END;
 ```
 
-**Seed data (same migration, same transaction):** the 13 default categories from [FEATURES.md §3](FEATURES.md#3-default-categories) with `is_default = 1` and a `default_key`, plus settings `theme = system` and `onboarding_complete = 0`.
+**Seed data (same migration, same transaction):** the 13 default categories from [FEATURES.md §3](FEATURES.md#3-default-categories) with `is_default = 1` and a `default_key`, plus settings `theme = system` and `onboarding_complete = 0`. The seed is frozen in `src/db/seed.ts` (D-56); a test keeps it equal to the UI's `DEFAULT_CATEGORIES`. `created_at` and `updated_at` are the migration time.
+
+| `sort_order` | `default_key` | Name | `sort_order` | `default_key` | Name |
+|---|---|---|---|---|---|
+| 1 | `food_groceries` | Food & Groceries | 8 | `personal_care` | Personal Care |
+| 2 | `transportation` | Transportation | 9 | `other_expense` | Other Expense |
+| 3 | `shopping` | Shopping | 10 | `salary` | Salary |
+| 4 | `education` | Education | 11 | `freelancing` | Freelancing |
+| 5 | `bills_utilities` | Bills & Utilities | 12 | `allowance` | Allowance |
+| 6 | `healthcare` | Healthcare | 13 | `other_income` | Other Income |
+| 7 | `entertainment` | Entertainment | | | |
+
+The `default_key` values are permanent once data exists: reset (§8.2) finds each default by its key.
 
 ### 8.1 Key queries (verified in Phase 0)
 
@@ -510,8 +522,9 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 | Topic | Design |
 |---|---|
 | Version tracking | `PRAGMA user_version` stores the schema version (0 = new database). |
-| Migration list | An ordered array in `src/db/migrations/` — `{ version: 1, up: '<SQL>' }`, `{ version: 2, … }`. Migrations are **never edited after release**; changes are new migrations. |
-| Runner | On app start (`SQLiteProvider`'s initialisation), set PRAGMAs, read `user_version`, run each pending migration **inside its own transaction**, then set `user_version` to that migration's version. |
+| Migration list | An ordered array in `src/db/migrations/index.ts` — `{ version: 1, up(tx, now) }`, `{ version: 2, … }`, numbered 1, 2, 3 … without gaps. `up` runs schema SQL with `tx.exec` and writes data with bound parameters through `tx.run`; `now` is the ISO UTC time used for timestamps (D-56). Migrations are **never edited after release**; changes are new migrations. |
+| Runner | On app start (`SQLiteProvider`'s initialisation), set PRAGMAs (`openDb`), read `user_version`, run each pending migration **inside its own transaction** and set `user_version` to that migration's version **in the same transaction** (`runMigrations` in `src/db/migrate.ts`). |
+| Newer database | If `user_version` is higher than the app's latest migration (a database written by a newer app version), the runner refuses with `SchemaVersionError` and changes nothing; the app shows the database error screen (D-56). |
 | Failure | If a migration fails, its transaction rolls back, the version stays unchanged, and the app shows the database error screen (no partial schema). |
 | Empty database | First launch: `user_version = 0` → migration 1 creates the schema and seeds defaults → Welcome screen. |
 | Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)). |
