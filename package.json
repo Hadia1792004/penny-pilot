@@ -89,6 +89,9 @@
     "coverageThreshold": {
       "./src/lib/": {
         "lines": 95
+      },
+      "./src/db/": {
+        "lines": 85
       }
     }
   }
