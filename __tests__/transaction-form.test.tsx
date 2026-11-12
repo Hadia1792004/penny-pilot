@@ -66,6 +66,39 @@ describe('Add Transaction', () => {
     expect(screen.queryByRole('button', { name: 'Food & Groceries' })).toBeNull();
   });
 
+  it('hints only when a category is cleared, and ignores the selected type (TC-TXN-04)', async () => {
+    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    const pressTab = async (name: string) => {
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('tab', { name }));
+      });
+    };
+
+    // Pressing the type that is already selected keeps the category.
+    await press('Food & Groceries');
+    await pressTab('Expense');
+    expect(selectedCategories()).toEqual(['Food & Groceries']);
+    expect(screen.queryByText(/^Choose an/)).toBeNull();
+
+    // Back to Expense after choosing an income category: the hint names expense.
+    await pressTab('Income');
+    await press('Salary');
+    await pressTab('Expense');
+    expect(selectedCategories()).toEqual([]);
+    expect(screen.getByText('Choose an expense category')).toBeOnTheScreen();
+  });
+
+  it('switching type with no category chosen shows no hint', async () => {
+    await renderRouter('./app', { initialUrl: '/transaction/new' });
+
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
+    });
+
+    expect(screen.getByRole('tab', { name: 'Income' })).toBeSelected();
+    expect(screen.queryByText(/^Choose an/)).toBeNull();
+  });
+
   it('Save explains that saving arrives in Phase 3 (nothing is saved)', async () => {
     await renderRouter('./app', { initialUrl: '/transaction/new' });
 
