@@ -66,14 +66,14 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 
 ## Manual test cases on the phone — in progress
 
-**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 and P2-03 on 12 November 2026; every other test is pending.
+**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 to P2-04 on 12 November 2026; every other test is pending.
 
 | ID | Test | Result |
 |---|---|---|
 | P2-01 | Every screen in the **light** theme matches UI_UX_AND_BRANDING.md §5 (list below) | **Pass** — reported by the student on 11 November 2026. Recorded as reported; the student has not confirmed that every screen in the list below was checked. |
 | P2-02 | Every screen in the **dark** theme (phone Settings → Display → Dark mode) | **Pass** — reported by the student on 12 November 2026: all screens in the list below pass in the dark theme. |
 | P2-03 | Inter renders on all text (not the phone's default font); headings are semi-bold, not faux-bold | **Pass** — reported by the student on 12 November 2026: Inter on all screens. |
-| P2-04 | Tabular digits: on Transactions and Reports, amounts in a column line up digit for digit | Pending |
+| P2-04 | Tabular digits: on Transactions and Reports, amounts in a column line up digit for digit | **Pass** — reported by the student on 12 November 2026: digits line up on all screens. |
 | P2-05 | Largest system font size (Settings → Display → Font size and style): no clipped or overlapping text on any screen; buttons and tabs still usable | Pending |
 | P2-06 | TalkBack on Home: rows read as "Expense, 1,250 rupees, Food & Groceries, …"; balance as "Available balance, 50,250 rupees"; no icon glyphs read | Pending |
 | P2-07 | TalkBack on Add Transaction: Close, type tabs, "Amount in rupees", each category name, Date, Note, Save | Pending |
@@ -117,4 +117,4 @@ Acceptance criteria met: **Partially — automated criteria met; device criteria
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; TalkBack and largest-font checks are pending (P2-05 to P2-07).
 
-Remaining before tagging `phase-2-complete`: the student's device tests P2-04 to P2-07 and P2-09 to P2-13 (P2-01 to P2-03 and P2-08 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the student's device tests P2-05 to P2-07 and P2-09 to P2-13 (P2-01 to P2-04 and P2-08 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
