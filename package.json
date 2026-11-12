@@ -64,6 +64,7 @@
           "/__tests__/db/"
         ],
         "moduleNameMapper": {
+          "^expo-sqlite$": "<rootDir>/__tests__/db/expoSqliteMock.ts",
           "^@/assets/(.*)$": "<rootDir>/assets/$1",
           "^@/(.*)$": "<rootDir>/src/$1"
         }

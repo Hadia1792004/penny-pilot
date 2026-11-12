@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { DatabaseProvider } from '@/providers/DatabaseProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
 
@@ -11,10 +12,18 @@ import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } fr
 // so Back always returns to the app instead of exiting.
 export const unstable_settings = { anchor: '(tabs)' };
 
-// Keep the native splash visible until the Inter fonts are ready (§5.1).
+// Keep the native splash visible until the Inter fonts and the database are ready (§5.1).
 SplashScreen.preventAutoHideAsync();
 
-/** Root layout: loads the fonts, then provides the theme and toasts to the whole app. */
+/** Hides the splash once the database is ready or has failed (its error view replaces the app). */
+function hideSplash() {
+  void SplashScreen.hideAsync();
+}
+
+/**
+ * Root layout: loads the fonts, then opens the database (APP_ARCHITECTURE.md §3.1) and provides
+ * the theme, database and toasts to the whole app.
+ */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   // If the fonts fail to load, continue with the platform font rather than block the app.
@@ -26,21 +35,17 @@ export default function RootLayout() {
     }
   }, [fontError]);
 
-  useEffect(() => {
-    if (fontsReady) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsReady]);
-
   if (!fontsReady) {
     return null;
   }
 
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <RootStack />
-      </ToastProvider>
+      <DatabaseProvider onSettled={hideSplash}>
+        <ToastProvider>
+          <RootStack />
+        </ToastProvider>
+      </DatabaseProvider>
     </ThemeProvider>
   );
 }
