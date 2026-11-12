@@ -1,22 +1,74 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo } from 'react';
 
-import { Dialog, EmptyState, IconButton, Screen } from '@/components/ui';
-import { sampleTransaction } from '@/constants/sampleData';
+import { AppText, EmptyState, ErrorBanner, IconButton, Screen } from '@/components/ui';
+import type { TransactionRecord } from '@/db/repositories/transactionRepository';
 import { TransactionForm } from '@/features/transactions/components/TransactionForm';
+import {
+  useTransaction,
+  useTransactionActions,
+} from '@/features/transactions/hooks/useTransactionData';
 import { formatMinor } from '@/lib/money';
-import { useToast } from '@/providers/ToastProvider';
+import type { TransactionFormValues } from '@/validation/transaction';
 
-/** Edit Transaction — UI_UX_AND_BRANDING.md §5.4, opened by tapping a (sample) transaction. */
+/** A positive whole-number id from the route, or `null` for anything else. */
+function parseId(value: string | undefined): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function toFormValues(transaction: TransactionRecord): TransactionFormValues {
+  return {
+    type: transaction.type,
+    amountText: formatMinor(transaction.amountMinor).replace('Rs ', ''),
+    categoryId: transaction.categoryId,
+    date: transaction.date,
+    note: transaction.note ?? '',
+  };
+}
+
+function CloseOnly() {
+  return (
+    <Stack.Screen
+      options={{
+        headerLeft: () => (
+          <IconButton icon="close" accessibilityLabel="Close" onPress={() => router.back()} />
+        ),
+      }}
+    />
+  );
+}
+
+/** Edit Transaction — UI_UX_AND_BRANDING.md §5.4, FR-TXN-07 and FR-TXN-08. */
 export default function EditTransactionScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { showToast } = useToast();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const transaction = sampleTransaction(id);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = parseId(params.id);
+  const loaded = useTransaction(id);
+  const { update, remove } = useTransactionActions();
+  const transaction = loaded.status === 'ready' ? loaded.data : null;
+  const initial = useMemo(() => (transaction ? toFormValues(transaction) : null), [transaction]);
 
-  if (!transaction) {
+  if (loaded.status === 'loading') {
     return (
       <Screen>
+        <CloseOnly />
+        <AppText color="textSecondary">Loading…</AppText>
+      </Screen>
+    );
+  }
+  if (loaded.status === 'error') {
+    return (
+      <Screen>
+        <CloseOnly />
+        <ErrorBanner message="Couldn't load this transaction." onRetry={loaded.retry} />
+      </Screen>
+    );
+  }
+  if (!transaction || !initial || id === null) {
+    return (
+      <Screen>
+        <CloseOnly />
         <EmptyState
           icon="help-circle-outline"
           title="Transaction not found"
@@ -27,48 +79,11 @@ export default function EditTransactionScreen() {
   }
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          headerLeft: () => (
-            <IconButton icon="close" accessibilityLabel="Close" onPress={() => router.back()} />
-          ),
-          headerRight: () => (
-            <IconButton
-              icon="trash-outline"
-              accessibilityLabel="Delete transaction"
-              color="error"
-              onPress={() => setConfirmingDelete(true)}
-            />
-          ),
-        }}
-      />
-      <TransactionForm
-        initial={{
-          type: transaction.type,
-          amountText: formatMinor(transaction.amountMinor).replace('Rs ', ''),
-          categoryName: transaction.categoryName,
-          note: transaction.note ?? '',
-          dateLabel: transaction.dateLabel,
-        }}
-      />
-      <Dialog
-        visible={confirmingDelete}
-        title="Delete this transaction?"
-        message="This can't be undone."
-        onDismiss={() => setConfirmingDelete(false)}
-        actions={[
-          { label: 'Cancel', onPress: () => setConfirmingDelete(false) },
-          {
-            label: 'Delete',
-            variant: 'destructive',
-            onPress: () => {
-              setConfirmingDelete(false);
-              showToast('Deleting arrives in Phase 3.');
-            },
-          },
-        ]}
-      />
-    </>
+    <TransactionForm
+      initial={initial}
+      keptCategoryId={transaction.categoryId}
+      onSave={(input) => update(id, input)}
+      onDelete={() => remove(id)}
+    />
   );
 }

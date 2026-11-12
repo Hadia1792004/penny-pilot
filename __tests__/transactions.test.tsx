@@ -49,11 +49,14 @@ describe('Transactions', () => {
     ).toBeOnTheScreen();
   });
 
-  it('opens Edit Transaction from a row', async () => {
+  it('sample rows explain that opening them arrives in Phase 4 (D-59)', async () => {
     await renderApp({ initialUrl: '/transactions' });
 
     await press('Expense, 850 rupees, Healthcare, Pharmacy');
-    expect(screen).toHavePathname('/transaction/8');
+    expect(screen).toHavePathname('/transactions');
+    expect(
+      screen.getByText('Opening transactions from the history arrives in Phase 4.'),
+    ).toBeOnTheScreen();
   });
 
   it('opens the filter and sort sheet with its four groups', async () => {

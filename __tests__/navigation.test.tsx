@@ -2,7 +2,20 @@ import { router } from 'expo-router';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import { APP_VERSION } from '@/constants/app';
+import type { DbClient } from '@/db/client';
+import { createTransaction } from '@/features/transactions/services/transactionService';
+import { todayKey } from '@/lib/dates';
 import { renderApp } from '@/test/renderApp';
+
+async function addOneTransaction(db: DbClient) {
+  await createTransaction(db, {
+    type: 'expense',
+    amountMinor: 125000,
+    categoryId: 1,
+    date: todayKey(),
+    note: null,
+  });
+}
 
 /**
  * Navigation smoke tests against the real `app/` directory: every tab and placeholder
@@ -37,7 +50,8 @@ describe('navigation', () => {
     ['/welcome', 'Get Started'],
   ])('renders %s', async (url, text) => {
     // Welcome is reachable only before onboarding; every other route only after it (D-58).
-    await renderApp({ initialUrl: url, onboarded: url !== '/welcome' });
+    // One real transaction (id 1) exists, so Edit Transaction has something to open.
+    await renderApp({ initialUrl: url, onboarded: url !== '/welcome', setup: addOneTransaction });
 
     expect(screen).toHavePathname(url);
     expect(screen.getAllByText(text).length).toBeGreaterThan(0);

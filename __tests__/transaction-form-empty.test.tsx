@@ -1,35 +1,28 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
-import type { TransactionType } from '@/lib/money';
 import { renderApp } from '@/test/renderApp';
 
-/** Add Transaction when a type has no active categories (§5.4). */
-
-jest.mock('@/constants/categories', () => {
-  const actual: typeof import('@/constants/categories') =
-    jest.requireActual('@/constants/categories');
-  return {
-    ...actual,
-    categoriesOfType: (type: TransactionType) =>
-      type === 'income' ? [] : actual.categoriesOfType(type),
-  };
-});
+/** Add Transaction when a type has no active categories (UI_UX_AND_BRANDING.md §5.4). */
 
 // Rendering the full router is slow on a cold Jest cache.
 jest.setTimeout(30_000);
 
-describe('Add Transaction with no income categories', () => {
-  it('says there are no active income categories instead of an empty grid', async () => {
-    await renderApp({ initialUrl: '/transaction/new' });
-    expect(screen.getByRole('button', { name: 'Food & Groceries' })).toBeOnTheScreen();
+describe('Add Transaction with no active income categories', () => {
+  it('says so instead of an empty grid, and Manage stays available', async () => {
+    await renderApp({
+      initialUrl: '/transaction/new',
+      setup: async (db) => {
+        await db.run("UPDATE categories SET is_archived = 1 WHERE type = 'income'");
+      },
+    });
+    expect(await screen.findByRole('button', { name: 'Food & Groceries' })).toBeOnTheScreen();
 
     await act(async () => {
       await fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
     });
 
-    expect(screen.getByText('No active income categories')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Food & Groceries' })).toBeNull();
-    // Manage stays available so the user can add a category.
+    expect(await screen.findByText('No active income categories')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Salary' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Manage' })).toBeOnTheScreen();
   });
 });

@@ -77,7 +77,10 @@ export default function TransactionsScreen() {
                       categoryIcon={category.icon}
                       categoryColor={category.color}
                       subtitle={transaction.note ?? transaction.dateLabel}
-                      onPress={() => router.push(`/transaction/${transaction.id}`)}
+                      // Sample rows are not real transactions, so they cannot open Edit (D-59).
+                      onPress={() =>
+                        showToast('Opening transactions from the history arrives in Phase 4.')
+                      }
                     />
                   );
                 })}
