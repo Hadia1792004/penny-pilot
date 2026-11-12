@@ -71,7 +71,7 @@ DBT-MIG-04 (upgrade from the previous version with data) applies from migration 
 
 | ID | Test | Result |
 |---|---|---|
-| P3-01 | Start the app in Expo Go (after `npm start -- --clear`): the splash stays until the app is ready, then Home appears with no database error view. This is the first run of the real expo-sqlite connection and migrations on the phone. | Pending |
+| P3-01 | Start the app in Expo Go (after `npm start -- --clear`): the splash stays until the app is ready, then Home appears with no database error view. This is the first run of the real expo-sqlite connection and migrations on the phone. | **Pass** — reported by the student on 12 November 2026: the app opens without the database error view. |
 
 The error view cannot easily be forced on the phone; it is covered by the automated tests above.
 
@@ -157,7 +157,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 
 | ID | Test (TESTING_STRATEGY.md §7) | Result |
 |---|---|---|
-| P3-01 | The app starts without the database error view | Pending |
+| P3-01 | The app starts without the database error view | **Pass** — reported by the student on 12 November 2026: the app opens without the database error view. |
 | TC-ONB-01 | Fresh install (Expo Go storage cleared) → Welcome | Pending |
 | TC-ONB-02 | Get Started → Home; reopen → Home directly | Pending |
 | TC-ONB-03 | After Reset all data, Welcome not shown | Deferred to Phase 7 (D-52) |
