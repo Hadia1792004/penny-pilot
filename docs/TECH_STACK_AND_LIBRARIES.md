@@ -206,6 +206,7 @@ Removed from the template as unused: `@expo/ui`, `expo-device`, `expo-glass-effe
 | Package | Installed | How |
 |---|---|---|
 | @expo-google-fonts/inter | 0.4.2 (licence MIT AND OFL-1.1; latest release on npm) | `npx expo install` — no other package added or changed in `package-lock.json`; uses the template's `expo-font` 58.0.11 |
+| expo · expo-constants · expo-font · expo-linking · expo-router · expo-splash-screen · expo-status-bar | 58.0.24 · 58.0.16 · 58.0.12 · 58.0.17 · 58.0.31 · 58.0.14 · 58.0.5 (12 November 2026; from 58.0.23 · 58.0.15 · 58.0.11 · 58.0.16 · 58.0.30 · 58.0.13 · 58.0.4) | `npx expo install --fix` — SDK 58 patch releases that `expo-doctor` reported as expected. The lockfile changed only Expo's own SDK 58 packages (no new third-party package). The `expo-status-bar` config plugin that the command added to `app.json` was not kept: Expo Go ignores config plugins, and the native build is Phase 9. |
 
 Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are imported, from the package's per-weight entry points, so the other 14 Inter files are not bundled. `npx expo install --check` and `npx expo-doctor` results for Phase 2 are recorded in `docs/test-reports/phase-2.md`.
 

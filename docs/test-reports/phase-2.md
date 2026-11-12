@@ -11,8 +11,9 @@ Scope: design system, reusable components and static screens with sample data �
 |---|---|
 | OS | Windows 10 Education 10.0.19045 |
 | Node.js / npm | 24.18.0 / 11.16.0 |
-| Expo SDK | 58.0.0 (`expo` 58.0.23), React Native 0.88.1, React 19.3.0 |
+| Expo SDK | 58.0.0 (`expo` 58.0.24 since 12 November 2026; 58.0.23 before), React Native 0.88.1, React 19.3.0 |
 | New dependency | `@expo-google-fonts/inter` 0.4.2 — the only package added in Phase 2 ([TECH_STACK_AND_LIBRARIES.md §7.2](../TECH_STACK_AND_LIBRARIES.md#72-phase-2-installed-versions-11-november-2026)) |
+| SDK patch update | 12 November 2026: CI's `expo-doctor` failed because seven Expo packages were one patch release behind SDK 58's expected versions. Updated with `npx expo install --fix` (versions in TECH_STACK_AND_LIBRARIES.md §7.2). P2-01 and P2-08 were run on the earlier versions; the remaining device tests run on the updated ones. |
 
 ## Automated checks (executed on the PC)
 
@@ -22,10 +23,10 @@ Scope: design system, reusable components and static screens with sample data �
 | A2 | `npm run typecheck` (`tsc --noEmit`, strict) | **Pass** — 0 errors |
 | A3 | `npx expo lint --max-warnings 0` | **Pass** — 0 errors, 0 warnings |
 | A4 | `npm run format:check` | **Pass** — "All matched files use Prettier code style!" |
-| A5 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
-| A6 | `npx expo-doctor` | **Not run to completion** with the latest release (1.21.7 crashes on start: `Cannot find module '@expo/env'`, a tool defect also seen in Phase 1). `npx expo-doctor@1.21.6`: **Pass** — "20/20 checks passed. No issues detected!" |
-| A7 | `npx expo export --platform android` | **Pass** — Hermes bundle built (1,243 modules, 2.6 MB); the bundle contains exactly the four Inter weights 400/500/600/700 |
-| A8 | `npm audit --omit=dev` | 1 low, 21 moderate, **0 high, 0 critical** — the same `glob`, `minimatch` and `deepmerge` advisories in Expo CLI / Jest tooling recorded in Phase 1; none added by Phase 2. Not fixed: `npm audit fix` downgrades Expo/Jest. |
+| A5 | `npx expo install --check` | **Pass** — "Dependencies are up to date" (re-run 12 November 2026 after the SDK patch update; before it, 7 packages were reported out of date) |
+| A6 | `npx expo-doctor` | **Not run to completion** with the latest release (1.21.7 crashes on start: `Cannot find module '@expo/env'`, a tool defect also seen in Phase 1). `npx expo-doctor@1.21.6`: **Pass** — "20/20 checks passed. No issues detected!" (re-run 12 November 2026 after the SDK patch update; it had failed in CI with 19/20) |
+| A7 | `npx expo export --platform android` | **Pass** — Hermes bundle built (1,222 modules, 2.6 MB; 1,243 modules before the SDK patch update); the bundle contains exactly the four Inter weights 400/500/600/700 |
+| A8 | `npm audit --omit=dev` | 1 low, 20 moderate, **0 high, 0 critical** (12 November 2026; 1 low, 21 moderate before the SDK patch update) — the same `glob`, `minimatch` and `deepmerge` advisories in Expo CLI / Jest tooling recorded in Phase 1; none added by Phase 2. Not fixed: `npm audit fix` downgrades Expo/Jest. |
 
 ### Coverage (A1)
 
@@ -105,7 +106,7 @@ Screens for P2-01/P2-02: Welcome · Home · Add Transaction · Edit Transaction 
 
 ## Commits on `phase-2/design-system`
 
-`fe9be75` docs: record phase 2 scope decisions · `615575c` feat(theme): load Inter fonts and hold splash until ready · `4dca72f` docs: update README status after phase 1 merge · `4ecc9b5` feat(theme): add category colours and ThemeProvider · `e260a9d` feat(money): add amount parsing and formatting · `fc29027` feat(theme): add documented component size, elevation and motion tokens · `ee2ca75` fix(ui): make ListRow 64 dp and hide decorative icons · `8940174` feat(ui): add Button and IconButton · `4d368d6` feat(ui): add form inputs · `1823bfc` feat(ui): add ProgressBar and EmptyState action · `5a8b44e` feat(ui): add feedback components · `7e58f7c` feat(ui): add common finance components · `751e83c` feat(screens): add sample data and Welcome screen · `d5d32d0` feat(screens): build Home dashboard · `858ab98` feat(screens): build Add and Edit Transaction · `76666a2` feat(screens): build Transactions history · `5476fbd` feat(screens): build Budgets · `8fe80f3` feat(screens): build Reports · `87e33cb` feat(screens): build Settings, Manage Categories, Category form and About · `659b200` test: check every icon name in the app exists in Ionicons — plus the documentation commit that adds this report, later documentation commits recording device results, and `test(transactions): cover type-switch hint and empty category list`.
+`fe9be75` docs: record phase 2 scope decisions · `615575c` feat(theme): load Inter fonts and hold splash until ready · `4dca72f` docs: update README status after phase 1 merge · `4ecc9b5` feat(theme): add category colours and ThemeProvider · `e260a9d` feat(money): add amount parsing and formatting · `fc29027` feat(theme): add documented component size, elevation and motion tokens · `ee2ca75` fix(ui): make ListRow 64 dp and hide decorative icons · `8940174` feat(ui): add Button and IconButton · `4d368d6` feat(ui): add form inputs · `1823bfc` feat(ui): add ProgressBar and EmptyState action · `5a8b44e` feat(ui): add feedback components · `7e58f7c` feat(ui): add common finance components · `751e83c` feat(screens): add sample data and Welcome screen · `d5d32d0` feat(screens): build Home dashboard · `858ab98` feat(screens): build Add and Edit Transaction · `76666a2` feat(screens): build Transactions history · `5476fbd` feat(screens): build Budgets · `8fe80f3` feat(screens): build Reports · `87e33cb` feat(screens): build Settings, Manage Categories, Category form and About · `659b200` test: check every icon name in the app exists in Ionicons — plus the documentation commit that adds this report, later documentation commits recording device results, `test(transactions): cover type-switch hint and empty category list`, and `chore(deps): update Expo SDK 58 patch versions`.
 
 ## Conclusion
 
