@@ -1,32 +1,52 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { BalanceCard, SectionHeader, StatCard, TransactionRow } from '@/components/common';
 import {
-  BalanceCard,
-  SampleDataNote,
-  SectionHeader,
-  StatCard,
-  TransactionRow,
-} from '@/components/common';
-import { Button, Card, EmptyState, FloatingAddButton, Screen } from '@/components/ui';
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  FloatingAddButton,
+  Screen,
+  Skeleton,
+} from '@/components/ui';
 import { APP_NAME } from '@/constants/app';
-import {
-  SAMPLE_OVERALL_BUDGET,
-  SAMPLE_TRANSACTIONS,
-  sampleCategory,
-  samplePercentUsed,
-  sampleTotals,
-} from '@/constants/sampleData';
 import { BudgetSnapshotCard } from '@/features/budgets/components/BudgetSnapshotCard';
-import { formatMonthYear } from '@/lib/dates';
-import { spacing } from '@/theme';
+import { toCategoryVisual } from '@/features/categories/categoryVisual';
+import { useDashboard } from '@/features/transactions/hooks/useDashboard';
+import { formatDateLabel, formatMonthYear, todayKey } from '@/lib/dates';
+import { size, spacing } from '@/theme';
 
-const RECENT_COUNT = 5;
+const SKELETON_ROWS = 3;
 
-/** Home (Dashboard) — UI_UX_AND_BRANDING.md §5.3, with Phase 2 sample data (D-40). */
+/** Shown while Home loads or after a load failure: placeholders, never wrong numbers (§5.3). */
+function DashboardPlaceholders() {
+  return (
+    <View accessible accessibilityLabel="Loading" style={styles.placeholders}>
+      <Skeleton height={size.listRowMinHeight * 2} />
+      <View style={styles.stats}>
+        <View style={styles.grow}>
+          <Skeleton height={size.listRowMinHeight} />
+        </View>
+        <View style={styles.grow}>
+          <Skeleton height={size.listRowMinHeight} />
+        </View>
+      </View>
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <Skeleton key={index} height={size.listRowMinHeight} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Home (Dashboard) — UI_UX_AND_BRANDING.md §5.3, FR-DSH-01–07, on the real database. The budget
+ * snapshot shows its "Set a monthly budget" prompt: budgets arrive in Phase 5 (D-52, D-59).
+ */
 export default function HomeScreen() {
-  const totals = sampleTotals(SAMPLE_TRANSACTIONS);
-  const recent = SAMPLE_TRANSACTIONS.slice(0, RECENT_COUNT);
+  const dashboard = useDashboard();
+  const today = todayKey();
   const openBudgets = () => router.navigate('/budgets');
 
   return (
@@ -35,71 +55,78 @@ export default function HomeScreen() {
       subtitle={formatMonthYear(new Date())}
       dashboard
       overlay={<FloatingAddButton />}
+      onRefresh={dashboard.refresh}
+      refreshing={dashboard.status === 'ready' && dashboard.refreshing === true}
     >
-      <BalanceCard balanceMinor={totals.netMinor} />
+      {dashboard.status === 'error' ? (
+        <ErrorBanner message="Couldn't load your figures." onRetry={dashboard.retry} />
+      ) : null}
+      {dashboard.status !== 'ready' ? <DashboardPlaceholders /> : null}
+      {dashboard.status === 'ready' ? (
+        <>
+          <BalanceCard balanceMinor={dashboard.data.balanceMinor} />
 
-      <SectionHeader title="This month" />
-      <View style={styles.stats}>
-        <StatCard label="Income" amountMinor={totals.incomeMinor} type="income" />
-        <StatCard label="Expenses" amountMinor={totals.expenseMinor} type="expense" />
-      </View>
+          <SectionHeader title="This month" />
+          <View style={styles.stats}>
+            <StatCard label="Income" amountMinor={dashboard.data.monthIncomeMinor} type="income" />
+            <StatCard
+              label="Expenses"
+              amountMinor={dashboard.data.monthExpenseMinor}
+              type="expense"
+            />
+          </View>
 
-      <BudgetSnapshotCard
-        budget={
-          SAMPLE_OVERALL_BUDGET
-            ? { ...SAMPLE_OVERALL_BUDGET, percentUsed: samplePercentUsed(SAMPLE_OVERALL_BUDGET) }
-            : null
-        }
-        onOpenBudgets={openBudgets}
-      />
+          <BudgetSnapshotCard budget={null} onOpenBudgets={openBudgets} />
 
-      <View style={styles.recentHeader}>
-        <View style={styles.grow}>
-          <SectionHeader title="Recent transactions" />
-        </View>
-        {recent.length > 0 ? (
-          <Button
-            label="See all"
-            variant="ghost"
-            onPress={() => router.navigate('/transactions')}
-          />
-        ) : null}
-      </View>
-      <Card>
-        {recent.length === 0 ? (
-          <EmptyState
-            icon="receipt-outline"
-            title="No transactions yet"
-            message="Tap + to add your first income or expense."
-            footnote="Tip: add the money you already have as income under Other Income."
-          />
-        ) : (
-          recent.map((transaction) => {
-            const category = sampleCategory(transaction.categoryName);
-            return (
-              <TransactionRow
-                key={transaction.id}
-                type={transaction.type}
-                amountMinor={transaction.amountMinor}
-                categoryName={category.name}
-                categoryIcon={category.icon}
-                categoryColor={category.color}
-                subtitle={transaction.note ?? transaction.dateLabel}
-                onPress={() => router.push(`/transaction/${transaction.id}`)}
+          <View style={styles.recentHeader}>
+            <View style={styles.grow}>
+              <SectionHeader title="Recent transactions" />
+            </View>
+            {dashboard.data.recent.length > 0 ? (
+              <Button
+                label="See all"
+                variant="ghost"
+                onPress={() => router.navigate('/transactions')}
               />
-            );
-          })
-        )}
-      </Card>
-
-      <SampleDataNote>
-        Sample data. Real figures arrive with the database in Phase 3.
-      </SampleDataNote>
+            ) : null}
+          </View>
+          <Card>
+            {dashboard.data.recent.length === 0 ? (
+              <EmptyState
+                icon="receipt-outline"
+                title="No transactions yet"
+                message="Tap + to add your first income or expense."
+                footnote="Tip: add the money you already have as income under Other Income."
+              />
+            ) : (
+              dashboard.data.recent.map((transaction) => {
+                const visual = toCategoryVisual({
+                  icon: transaction.categoryIcon,
+                  color: transaction.categoryColor,
+                });
+                return (
+                  <TransactionRow
+                    key={transaction.id}
+                    type={transaction.type}
+                    amountMinor={transaction.amountMinor}
+                    categoryName={transaction.categoryName}
+                    categoryIcon={visual.icon}
+                    categoryColor={visual.color}
+                    subtitle={transaction.note ?? formatDateLabel(transaction.date, today)}
+                    onPress={() => router.push(`/transaction/${transaction.id}`)}
+                  />
+                );
+              })
+            )}
+          </Card>
+        </>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  placeholders: { gap: spacing.md },
   stats: { flexDirection: 'row', gap: spacing.md },
   recentHeader: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },

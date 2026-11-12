@@ -14,6 +14,7 @@ export { ProgressBar } from './ProgressBar';
 export { Screen } from './Screen';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { Sheet } from './Sheet';
+export { Skeleton } from './Skeleton';
 export { BUDGET_STATUS, StatusChip, type BudgetStatus } from './StatusChip';
 export { TextField } from './TextField';
 export { Toast } from './Toast';

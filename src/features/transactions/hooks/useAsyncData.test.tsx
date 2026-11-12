@@ -75,6 +75,28 @@ describe('useAsyncData', () => {
     expect(result.current).toEqual({ status: 'ready', data: 'new' });
   });
 
+  it('with keepPrevious, shows the previous data while a newer request loads', async () => {
+    const second = deferred<string>();
+    const loads: Record<string, () => Promise<string>> = {
+      a: () => Promise.resolve('old'),
+      b: () => second.promise,
+    };
+    const fallback = () => Promise.resolve('unused');
+    const { result, rerender } = await renderHook(
+      ({ key }: { key: string }) =>
+        useAsyncData(key, loads[key] ?? fallback, 'Words', { keepPrevious: true }),
+      { initialProps: { key: 'a' } },
+    );
+    await act(async () => {});
+    expect(result.current).toEqual({ status: 'ready', data: 'old' });
+
+    await rerender({ key: 'b' });
+    expect(result.current).toEqual({ status: 'ready', data: 'old', refreshing: true });
+
+    await act(async () => second.resolve('new'));
+    expect(result.current).toEqual({ status: 'ready', data: 'new' });
+  });
+
   it('does not update after unmounting', async () => {
     const pending = deferred<number>();
     const { unmount } = await renderHook(() => useAsyncData('a', () => pending.promise, 'X'));

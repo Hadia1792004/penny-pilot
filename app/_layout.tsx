@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { DatabaseProvider } from '@/providers/DatabaseProvider';
+import { DataVersionProvider } from '@/providers/DataVersionProvider';
 import { OnboardingProvider, useOnboarding } from '@/providers/OnboardingProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
@@ -49,9 +50,11 @@ export default function RootLayout() {
     <ThemeProvider>
       <DatabaseProvider onSettled={hideSplashOnDatabaseError}>
         <OnboardingProvider onReady={hideSplash}>
-          <ToastProvider>
-            <RootStack />
-          </ToastProvider>
+          <DataVersionProvider>
+            <ToastProvider>
+              <RootStack />
+            </ToastProvider>
+          </DataVersionProvider>
         </OnboardingProvider>
       </DatabaseProvider>
     </ThemeProvider>

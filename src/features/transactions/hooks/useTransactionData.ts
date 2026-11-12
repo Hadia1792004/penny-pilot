@@ -5,6 +5,7 @@ import { listCategoriesForPicker } from '@/db/repositories/categoryRepository';
 import type { TransactionRecord } from '@/db/repositories/transactionRepository';
 import { toCategoryVisual } from '@/features/categories/categoryVisual';
 import type { TransactionType } from '@/lib/money';
+import { useDataVersion } from '@/providers/DataVersionProvider';
 import { useDb } from '@/providers/DatabaseProvider';
 import type { CategoryColorToken } from '@/theme';
 import type { TransactionInput } from '@/validation/transaction';
@@ -18,7 +19,10 @@ import {
 
 /** Loading state of data read for a screen. */
 export type Loadable<T> =
-  { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; retry: () => void };
+  | { status: 'loading' }
+  /** `refreshing`: newer data is being loaded; `data` is the previous answer meanwhile. */
+  | { status: 'ready'; data: T; refreshing?: boolean }
+  | { status: 'error'; retry: () => void };
 
 type Outcome<T> = { request: string; ok: true; data: T } | { request: string; ok: false };
 
@@ -28,7 +32,12 @@ type Outcome<T> = { request: string; ok: true; data: T } | { request: string; ok
  * own answer arrives and a late answer to an older request is ignored. `load` must be stable
  * (wrap it in `useCallback`).
  */
-export function useAsyncData<T>(key: string, load: () => Promise<T>, what: string): Loadable<T> {
+export function useAsyncData<T>(
+  key: string,
+  load: () => Promise<T>,
+  what: string,
+  { keepPrevious = false }: { keepPrevious?: boolean } = {},
+): Loadable<T> {
   const [attempt, setAttempt] = useState(0);
   const [outcome, setOutcome] = useState<Outcome<T> | null>(null);
   const request = `${key}#${attempt}`;
@@ -50,7 +59,12 @@ export function useAsyncData<T>(key: string, load: () => Promise<T>, what: strin
     };
   }, [request, load, what]);
 
-  if (!outcome || outcome.request !== request) return { status: 'loading' };
+  if (!outcome || outcome.request !== request) {
+    // Reloading after a change: keep the previous figures instead of a blank screen (§5.1).
+    if (keepPrevious && outcome?.ok)
+      return { status: 'ready', data: outcome.data, refreshing: true };
+    return { status: 'loading' };
+  }
   return outcome.ok ? { status: 'ready', data: outcome.data } : { status: 'error', retry };
 }
 
@@ -92,20 +106,35 @@ export function useTransaction(id: number | null): Loadable<TransactionRecord | 
   return useAsyncData(String(id), load, 'The transaction');
 }
 
-/** Writes through the transaction service; errors are thrown for the form to show. */
+/**
+ * Writes through the transaction service; errors are thrown for the form to show. After each
+ * committed write the data version increases once, so Home and other data screens reload
+ * (APP_ARCHITECTURE.md §5.1); a failed write changes nothing.
+ */
 export function useTransactionActions() {
   const db = useDb();
+  const { bump } = useDataVersion();
   return {
     create: useCallback(
       async (input: TransactionInput) => {
         await createTransaction(db, input);
+        bump();
       },
-      [db],
+      [db, bump],
     ),
     update: useCallback(
-      (id: number, input: TransactionInput) => updateTransaction(db, id, input),
-      [db],
+      async (id: number, input: TransactionInput) => {
+        await updateTransaction(db, id, input);
+        bump();
+      },
+      [db, bump],
     ),
-    remove: useCallback((id: number) => deleteTransaction(db, id), [db]),
+    remove: useCallback(
+      async (id: number) => {
+        await deleteTransaction(db, id);
+        bump();
+      },
+      [db, bump],
+    ),
   };
 }
