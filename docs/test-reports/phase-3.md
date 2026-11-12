@@ -179,7 +179,21 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-TXN-09 | Mismatch rejected by the service and the database | Automated only (A) — **Pass** (T8-1, T8-2) |
 | TC-TXN-10 | Valid save → toast, the modal closes | **Pass** — reported by the student on 12 November 2026: the toast is shown and the screen closes. |
 | TC-TXN-11 | Change the amount, press Android Back → "Discard changes?" | **Pass** — reported by the student on 12 November 2026: the "Discard changes?" dialog is shown. |
-| TC-VAL-01 … 15 | Amount, category, date (the picker blocks future dates) and note rules on the form | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-01 | Amount empty → "Enter an amount." | **Pass** — reported by the student on 12 November 2026: "Enter an amount." shown. |
+| TC-VAL-02 | Amount `0` or `0.00` → "Amount must be more than Rs 0." | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-03 | Amount `0.01` → accepted (Rs 0.01) | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-04 | Amount `1,250.5` → accepted (Rs 1,250.50) | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-05 | Amount `12.345` → typing stops at `12.34` | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-06 | Amount `99999999.99` → accepted | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-07 | Amount `100000000` → "Amount can't be more than Rs 99,999,999.99." | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-08 | Amount `-5`, `abc`, `1.2.3`, `.` → rejected (the number keyboard cannot type `-` or letters) | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-09 | No category → "Choose a category." | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-10 | Tomorrow cannot be chosen in the date picker | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-11 | Today, 1 Jan 2000 and 29 Feb 2024 can be chosen | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-12 | 31 Dec 1999 cannot be chosen (and 30 Feb does not exist in the picker) | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-13 | A 200-character note is accepted | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-14 | Typing in the note stops at 200 characters | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-15 | A note of only spaces is saved as no note (the row shows the date) | Pending (also automated — T7-2, T9-1) |
 | TC-VAL-16 | 0.10 + 0.20 as two transactions → Rs 0.30 | Pending (also automated — T8-1) |
 | TC-PER-01 | Add 3 transactions → swipe the app away → reopen → identical (category and budget steps: Phases 4–5, D-52) | Pending |
 | TC-PER-02 | Same → Android Settings → Force stop → reopen | Pending |
