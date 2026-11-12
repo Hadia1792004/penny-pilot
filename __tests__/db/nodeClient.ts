@@ -45,5 +45,11 @@ export function openRawNodeDatabase(path = ':memory:'): DatabaseSync {
 export async function openNodeDb(path = ':memory:'): Promise<NodeDb> {
   const db = openRawNodeDatabase(path);
   const client = await openDb(createNodeDriver(db));
-  return { client, close: () => db.close() };
+  // Safe to call twice: a test may close early (e.g. to reopen a file) and again in afterEach.
+  return {
+    client,
+    close: () => {
+      if (db.isOpen) db.close();
+    },
+  };
 }
