@@ -80,7 +80,7 @@ hisaab-expense-tracker/
 │   │   ├── index.tsx           Manage Categories
 │   │   ├── new.tsx             Add Category
 │   │   └── [id].tsx            Edit Category
-│   ├── welcome.tsx             Welcome (first launch, reachable by link until Phase 3)
+│   ├── welcome.tsx             Welcome (first launch only, until Get Started)
 │   ├── about.tsx
 │   └── +not-found.tsx
 ├── src/

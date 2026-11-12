@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-57):
+Hard constraints (Decision Log D-01 … D-58):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -113,9 +113,13 @@ src/features/            transactions/components (TransactionForm, FilterSheet),
                          categories/components (CategoryForm)
 src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
-                         migrations/ (001_initial.ts, index.ts), seed.ts (frozen defaults — D-56)
+                         migrations/ (001_initial.ts, index.ts), seed.ts (frozen defaults — D-56),
+                         repositories/settingsRepository.ts
 src/dev/                 adapterContract.ts (AC-01 … AC-13, run in Jest and on the phone)
-src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57)
+src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
+                         OnboardingProvider (useOnboarding() — D-58)
+src/features/settings/   services/settingsService.ts (onboarding flag)
+src/validation/          settings.ts (Zod schema per setting key)
 src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46),
                          sampleData.ts (Phase 2 only)
 src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text)
@@ -246,6 +250,8 @@ Rules:
 - Wrap components in `AppProviders` from `@/test/providers` (safe area, theme, toasts) or just
   `ThemeProvider`. Test the pressed state with `touchEvent()` from `@/test/press`
   (`responderGrant` / `responderRelease`). Test empty states by mocking `@/constants/sampleData`.
+- Route tests render the app with `renderApp()` from `@/test/renderApp` (an onboarded database);
+  use `renderApp({ onboarded: false })` to start like a fresh install (D-58).
 - Router tests: the native-stack header title is a prop of the header config, not text, and a
   Modal's Android Back is its `onRequestClose` (find it through `render(...).root`).
 - New routes are added to the navigation smoke test in `__tests__/navigation.test.tsx`.

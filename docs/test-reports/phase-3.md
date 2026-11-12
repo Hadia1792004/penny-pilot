@@ -3,7 +3,7 @@
 Date: 12 November 2026 (in progress) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **not started**) | Branch: `phase-3/database-transactions` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
-Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details), D-57 (`DatabaseProvider`).
+Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details), D-57 (`DatabaseProvider`), D-58 (first-launch routing).
 
 ## Task 1 — SQLite verification
 
@@ -75,12 +75,34 @@ DBT-MIG-04 (upgrade from the previous version with data) applies from migration 
 
 The error view cannot easily be forced on the phone; it is covered by the automated tests above.
 
+## Task 5 — Settings repository and Welcome logic
+
+| # | Check | Result |
+|---|---|---|
+| T5-1 | Settings repository against real SQLite: seeded values, `null` for a missing key, update with `updated_at`, insert when missing, value bound as a parameter | **Pass** (`__tests__/db/settingsRepository.test.ts`) |
+| T5-2 | Zod schemas: `onboarding_complete` only `'0'`/`'1'`, theme only `system`/`light`/`dark`; every seeded setting has a schema and a valid value | **Pass** (`src/validation/settings.test.ts`) |
+| T5-3 | Service: fresh database not complete; `completeOnboarding` stores `'1'` and the time; invalid stored values (`'2'`, `'yes'`, `'true'`, `' 1'`, empty) and a missing row count as not complete | **Pass** (`settingsService.test.ts`) |
+| T5-4 | TC-ONB-01 (automated): a fresh install opens Welcome (path `/welcome`) with the 13 default categories seeded | **Pass** (`__tests__/welcome.test.tsx`) |
+| T5-5 | TC-ONB-02 (automated): Get Started stores `'1'`, opens Home, `router.canGoBack()` is false (defect #12 stays fixed); the next start on the same database opens Home directly | **Pass** |
+| T5-6 | Guards: before onboarding `/transactions` opens Welcome; after onboarding `/welcome` opens Home | **Pass** |
+| T5-7 | Splash stays until the flag is read; a read failure shows the error view and Try again reads it again; a save failure shows the toast, opens Home and leaves the stored value `'0'` | **Pass** |
+| T5-8 | All 16 other route test files run through `renderApp()` on an onboarded database; navigation smoke test opens `/welcome` with `onboarded: false` | **Pass** |
+| T5-9 | Android bundle (`npx expo export --platform android`) | **Pass** — 1,360 modules, 3.4 MB (2.7 MB before zod; see TECH_STACK_AND_LIBRARIES.md §7.3) |
+
+### Device checks for task 5
+
+| ID | Test | Result |
+|---|---|---|
+| TC-ONB-01 | Clear Expo Go's storage (Android Settings → Apps → Expo Go → Storage → Clear storage; this deletes all Expo Go app data, including Hisaab's database), then open the app: Welcome appears | Pending |
+| TC-ONB-02 | Tap Get Started → Home; Back on Home leaves the app; close the app fully (swipe away) and reopen → Home opens directly, no Welcome | Pending |
+| TC-ONB-03 | After Reset all data, Welcome is still not shown | Deferred to Phase 7 (D-52) |
+
 ## Automated checks (executed on the PC)
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 46 suites, **589 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 4; after task 3: 42 suites, 570; after task 2: 39, 507; after task 1: 36, 458) |
-| A2 | Coverage | 99.13 % lines, 93.58 % branches overall; `src/db/` (incl. `migrations/`) 100 % lines (≥ 85 % threshold); `src/providers/` 100 % lines; `src/lib/` 100 % lines (≥ 95 %) |
+| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 49 suites, **612 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 5; after task 4: 46 suites, 589; after task 3: 42, 570; after task 2: 39, 507; after task 1: 36, 458) |
+| A2 | Coverage | 99.19 % lines, 93 % branches overall; `src/db/` (incl. `migrations/`, `repositories/`) 100 % lines (≥ 85 % threshold); `src/providers/`, `src/features/settings/`, `src/validation/` 100 % lines; `src/lib/` 100 % lines (≥ 95 %) |
 | A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
 | A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks |
 
@@ -98,4 +120,4 @@ None so far.
 
 ## Conclusion
 
-In progress — tasks 1 to 4 of 12 complete (task 4 awaiting the student's review before commit; device check P3-01 pending).
+In progress — tasks 1 to 5 of 12 complete (task 5 awaiting the student's review before commit; device checks P3-01, TC-ONB-01 and TC-ONB-02 pending).

@@ -287,7 +287,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components:** Illustration area (simple geometric shapes in brand colours), app name (`h1`), tagline, three value points with icons — "Track every rupee in seconds", "Stay within your monthly budget", "Private — your data stays on this phone", primary **Get Started** button.
 - **Layout:** Vertically centred content; button pinned to the bottom with 24 dp margin.
 - **Interactions:** Get Started → saves onboarding flag → replaces Welcome with Home (Back does not return to Welcome).
-- **Empty/Errors:** If saving the flag fails, show a toast and still continue to Home (it will appear again next launch).
+- **Empty/Errors:** If saving the flag fails, show a toast and still continue to Home (it will appear again next launch). Toast text: "Couldn't save your progress. Welcome will show again next time." (D-58)
 
 ### 5.3 Home (Dashboard)
 - **Purpose:** Current financial position at a glance.
