@@ -93,7 +93,7 @@ The error view cannot easily be forced on the phone; it is covered by the automa
 
 | ID | Test | Result |
 |---|---|---|
-| TC-ONB-01 | Clear Expo Go's storage (Android Settings → Apps → Expo Go → Storage → Clear storage; this deletes all Expo Go app data, including Hisaab's database), then open the app: Welcome appears | Pending |
+| TC-ONB-01 | Clear Expo Go's storage (Android Settings → Apps → Expo Go → Storage → Clear storage; this deletes all Expo Go app data, including Hisaab's database), then open the app: Welcome appears | **Pass** — reported by the student on 12 November 2026: Welcome appears after clearing Expo Go's storage. |
 | TC-ONB-02 | Tap Get Started → Home; Back on Home leaves the app; close the app fully (swipe away) and reopen → Home opens directly, no Welcome | Pending |
 | TC-ONB-03 | After Reset all data, Welcome is still not shown | Deferred to Phase 7 (D-52) |
 
@@ -158,7 +158,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | ID | Test (TESTING_STRATEGY.md §7) | Result |
 |---|---|---|
 | P3-01 | The app starts without the database error view | **Pass** — reported by the student on 12 November 2026: the app opens without the database error view. |
-| TC-ONB-01 | Fresh install (Expo Go storage cleared) → Welcome | Pending |
+| TC-ONB-01 | Fresh install (Expo Go storage cleared) → Welcome | **Pass** — reported by the student on 12 November 2026: Welcome appears after clearing Expo Go's storage. |
 | TC-ONB-02 | Get Started → Home; reopen → Home directly | Pending |
 | TC-ONB-03 | After Reset all data, Welcome not shown | Deferred to Phase 7 (D-52) |
 | TC-DSH-01 | No transactions → balance Rs 0, empty state with the Other Income tip | Pending |
