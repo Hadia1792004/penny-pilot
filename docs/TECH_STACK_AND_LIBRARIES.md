@@ -168,7 +168,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 |---|---|---|
 | 1 | Project template (Expo SDK as confirmed by the §6 gate), `jest-expo`, `jest` (30.x for SDK 58), `@types/jest` (same major), `@testing-library/react-native` (14.1+), `test-renderer` (line matching React, 1.3.x for React 19.3), `@react-native/jest-preset` (only if required), ESLint (via `npx expo lint`), Prettier. Set `"strict": true` in `tsconfig.json`. | Recorded 10 Nov 2026 — see §7.1 |
 | 2 | `@expo-google-fonts/inter` (`expo-font` from template) | Recorded 11 Nov 2026 — see §7.2 |
-| 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | _to be recorded_ |
+| 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | Recording in progress — see §7.3 |
 | 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | _to be recorded_ |
 | 7 (stretch) | `expo-file-system`, `expo-sharing` | _to be recorded_ |
 | 9 | `eas-cli` (run with `npx`) — only after the EAS Free-plan re-check in §6.1 | _to be recorded_ |
@@ -209,6 +209,13 @@ Removed from the template as unused: `@expo/ui`, `expo-device`, `expo-glass-effe
 | expo · expo-constants · expo-font · expo-linking · expo-router · expo-splash-screen · expo-status-bar | 58.0.24 · 58.0.16 · 58.0.12 · 58.0.17 · 58.0.31 · 58.0.14 · 58.0.5 (12 November 2026; from 58.0.23 · 58.0.15 · 58.0.11 · 58.0.16 · 58.0.30 · 58.0.13 · 58.0.4) | `npx expo install --fix` — SDK 58 patch releases that `expo-doctor` reported as expected. The lockfile changed only Expo's own SDK 58 packages (no new third-party package). The `expo-status-bar` config plugin that the command added to `app.json` was not kept: Expo Go ignores config plugins, and the native build is Phase 9. |
 
 Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are imported, from the package's per-weight entry points, so the other 14 Inter files are not bundled. `npx expo install --check` and `npx expo-doctor` results for Phase 2 are recorded in `docs/test-reports/phase-2.md`.
+
+### 7.3 Phase 3 installed versions (in progress, from 12 November 2026)
+
+| Package | Installed | How |
+|---|---|---|
+| expo-sqlite | 58.0.16 (licence MIT; maintained by Expo; latest release 11 November 2026) | `npx expo install expo-sqlite` — the version Expo's SDK 58 list (`bundledNativeModules.json`) expects; included in Expo Go. It adds one dependency, `await-lock` 2.2.2. Bundles SQLite **3.53.3** (`vendor/sqlite3/sqlite3.h`), above the 3.37 needed for `STRICT` tables. The `"expo-sqlite"` plugin entry the command added to `app.json` was not kept: with no options it changes nothing (the plugin only writes the optional build properties `customBuildFlags`, `enableFTS`, `useSQLCipher` and `withSQLiteVecExtension`, none of which Hisaab uses — the database is not encrypted), Expo Go ignores config plugins, and the native module is linked automatically without it. It is needed only if a native build must set one of those options. |
+| @types/node (dev) | 24.19.2 (licence MIT) | `npm install -D` — types for `node:sqlite`, matching the PC's Node 24.18.0 (D-54). It replaces the transitive 26.6.6 copy at the top level of the lockfile (`undici-types` 8.9.0 → 7.24.6). Used only by `__tests__/db/tsconfig.json`; app code is type-checked without Node types. Not in the original Phase 3 list. |
 
 **TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
 

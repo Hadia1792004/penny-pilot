@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-53):
+Hard constraints (Decision Log D-01 … D-54):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -219,7 +219,7 @@ Commands:
 
 | Command                 | Purpose                                                       |
 | ----------------------- | ------------------------------------------------------------- |
-| `npm run typecheck`     | `tsc --noEmit`                                                |
+| `npm run typecheck`     | `tsc --noEmit` for the app, then `-p __tests__/db` (D-54)     |
 | `npm run lint`          | `expo lint`                                                   |
 | `npm run format:check`  | Prettier check (`npm run format` to fix)                      |
 | `npm test`              | All Jest tests                                                |
