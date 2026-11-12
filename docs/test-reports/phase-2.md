@@ -32,7 +32,7 @@ Scope: design system, reusable components and static screens with sample data �
 
 | Area | % Lines | % Branches |
 |---|---|---|
-| All files | 98.72 | 94.47 |
+| All files | 98.88 | 94.86 |
 | `src/lib/` (threshold ≥ 95 % lines) | **100** | 97.61 |
 | `src/theme/` | 100 | 100 |
 | `src/components/ui/` | 100 | 98.08 |
@@ -40,7 +40,7 @@ Scope: design system, reusable components and static screens with sample data �
 | `src/constants/` | 100 | 94.44 |
 | `app/` (all routes) | 93.75 – 100 | 75 – 100 |
 
-Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) because the new tests cover the TransactionForm type-switch hint and "no active categories" branches (TransactionForm 92.3 % branches). Overall lines fell from 98.88 % only because the run includes the uncommitted temporary BigInt log in `app/_layout.tsx` (P2-08), whose `catch` line is not covered; it is removed after the device tests.
+Re-run of 12 November 2026, after the temporary BigInt log was removed. Overall branches rose from 93.64 % (`659b200`) because the new tests cover the TransactionForm type-switch hint and "no active categories" branches (TransactionForm 92.3 % branches). While the log was in the working tree, overall lines read 98.72 % (its `catch` line was not covered); without it they are back to 98.88 %.
 
 ### What the automated tests cover
 
@@ -77,7 +77,7 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 | P2-05 | Largest system font size (Settings → Display → Font size and style): no clipped or overlapping text on any screen; buttons and tabs still usable | **Pass** — reported by the student on 12 November 2026: pass on all screens. |
 | P2-06 | TalkBack on Home: rows read as "Expense, 1,250 rupees, Food & Groceries, …"; balance as "Available balance, 50,250 rupees"; no icon glyphs read | **Pass** — reported by the student on 12 November 2026. |
 | P2-07 | TalkBack on Add Transaction: Close, type tabs, "Amount in rupees", each category name, Date, Note, Save | **Pass** — reported by the student on 12 November 2026. |
-| P2-08 | BigInt in Hermes (D-39): temporary log in the Metro terminal reads `D-39 BigInt check: PASS` | **Pass** — reported by the student on 11 November 2026: Metro output `D-39 BigInt check: PASS (product 9007199254740991000, floor quotient 1286742750677284428)`, matching the expected values. BigInt is available in Hermes on the test phone, so `mulDiv` can use it (DATABASE_DESIGN.md §6.5). The temporary log stays in the working tree (never committed) until all Phase 2 device tests are done. |
+| P2-08 | BigInt in Hermes (D-39): temporary log in the Metro terminal reads `D-39 BigInt check: PASS` | **Pass** — reported by the student on 11 November 2026: Metro output `D-39 BigInt check: PASS (product 9007199254740991000, floor quotient 1286742750677284428)`, matching the expected values. BigInt is available in Hermes on the test phone, so `mulDiv` can use it (DATABASE_DESIGN.md §6.5). The temporary log was never committed and was removed from the working tree on 12 November 2026, after all Phase 2 device tests were reported. |
 | P2-09 | Category colours: all 12 visible on their tiles in both themes (Add Category colour swatches; Transactions rows) | **Pass** — reported by the student on 12 November 2026: pass in both light and dark themes. |
 | P2-10 | Welcome: open `exp://<PC IP>:8081/--/welcome` in Expo Go; Get Started → Home; Back on Home leaves the app | **Pass** — reported by the student on 12 November 2026. |
 | P2-11 | Toasts appear above the tab bar and floating Add button, and disappear after about 3 seconds | **Pass** — reported by the student on 12 November 2026. |
@@ -117,4 +117,4 @@ Acceptance criteria met: **Partially — automated criteria met and device tests
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack passed on Home (P2-06) and Add Transaction (P2-07). Not ticked: TalkBack has been checked on those two screens only, not every screen.
 
-Remaining before tagging `phase-2-complete`: the two unticked criteria above (the student re-checks the remaining screens, or they are accepted as documented gaps), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the two unticked criteria above (the student re-checks the remaining screens, or they are accepted as documented gaps), and review and merge of the Phase 2 pull request.
