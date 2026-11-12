@@ -66,7 +66,7 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 
 ## Manual test cases on the phone — in progress
 
-**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 to P2-05 on 12 November 2026; every other test is pending.
+**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 to P2-06 on 12 November 2026; every other test is pending.
 
 | ID | Test | Result |
 |---|---|---|
@@ -75,7 +75,7 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 | P2-03 | Inter renders on all text (not the phone's default font); headings are semi-bold, not faux-bold | **Pass** — reported by the student on 12 November 2026: Inter on all screens. |
 | P2-04 | Tabular digits: on Transactions and Reports, amounts in a column line up digit for digit | **Pass** — reported by the student on 12 November 2026: digits line up on all screens. |
 | P2-05 | Largest system font size (Settings → Display → Font size and style): no clipped or overlapping text on any screen; buttons and tabs still usable | **Pass** — reported by the student on 12 November 2026: pass on all screens. |
-| P2-06 | TalkBack on Home: rows read as "Expense, 1,250 rupees, Food & Groceries, …"; balance as "Available balance, 50,250 rupees"; no icon glyphs read | Pending |
+| P2-06 | TalkBack on Home: rows read as "Expense, 1,250 rupees, Food & Groceries, …"; balance as "Available balance, 50,250 rupees"; no icon glyphs read | **Pass** — reported by the student on 12 November 2026. |
 | P2-07 | TalkBack on Add Transaction: Close, type tabs, "Amount in rupees", each category name, Date, Note, Save | Pending |
 | P2-08 | BigInt in Hermes (D-39): temporary log in the Metro terminal reads `D-39 BigInt check: PASS` | **Pass** — reported by the student on 11 November 2026: Metro output `D-39 BigInt check: PASS (product 9007199254740991000, floor quotient 1286742750677284428)`, matching the expected values. BigInt is available in Hermes on the test phone, so `mulDiv` can use it (DATABASE_DESIGN.md §6.5). The temporary log stays in the working tree (never committed) until all Phase 2 device tests are done. |
 | P2-09 | Category colours: all 12 visible on their tiles in both themes (Add Category colour swatches; Transactions rows) | Pending |
@@ -115,6 +115,6 @@ Acceptance criteria met: **Partially — automated criteria met; device criteria
 - [x] All components use tokens only (no raw colours or sizes in screens) — every size, colour, radius, elevation, opacity and duration comes from `src/theme`; reviewed in code.
 - [ ] All listed screens match the specification in light and dark themes **on the phone** — P2-01 (light) and P2-02 (dark) reported Pass; not ticked because full screen coverage for P2-01 is not confirmed.
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
-- [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack checks are pending (P2-06, P2-07).
+- [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack on Home passed (P2-06); TalkBack on Add Transaction is pending (P2-07).
 
-Remaining before tagging `phase-2-complete`: the student's device tests P2-06, P2-07 and P2-09 to P2-13 (P2-01 to P2-05 and P2-08 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the student's device tests P2-07 and P2-09 to P2-13 (P2-01 to P2-06 and P2-08 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
