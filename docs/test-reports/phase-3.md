@@ -167,7 +167,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-DSH-04 | 7 transactions on different dates → exactly 5 shown, newest first; a tap opens Edit | **Pass** — reported by the student on 12 November 2026: exactly the 5 newest transactions shown. |
 | TC-DSH-05 | Budget snapshot | Excluded until Phase 5 (D-52) |
 | TC-DSH-06 | Edit a transaction amount, return to Home → figures updated without restarting | **Pass** — reported by the student on 12 November 2026: the figures update after editing. |
-| TC-DSH-07 | Floating Add on Home and Transactions opens Add as a modal; closing returns to the same tab | Pending |
+| TC-DSH-07 | Floating Add on Home and Transactions opens Add as a modal; closing returns to the same tab | **Pass** — reported by the student on 12 November 2026: Add opens and closing returns to the same tab. |
 | TC-TXN-01 | Add opens with Expense and Today; Save without amount or category shows the messages | **Pass** — reported by the student on 12 November 2026: the validation messages appear. |
 | TC-TXN-02 | Income Rs 25,000, Salary, today, note "November salary" → saved; "+Rs 25,000" on Home | **Pass** — reported by the student on 12 November 2026: the income is saved and shown on Home. |
 | TC-TXN-03 | Expense Rs 450, Transportation, yesterday (date picker), no note → "Yesterday" shown | **Pass** — reported by the student on 12 November 2026: "Yesterday" shown and future dates blocked in the picker. |
