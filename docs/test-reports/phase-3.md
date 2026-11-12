@@ -145,11 +145,11 @@ The error view cannot easily be forced on the phone; it is covered by the automa
 
 ## On-device database self-tests (Diagnostics)
 
-Not run on the phone yet. **To run:** Settings → Developer → Diagnostics → **Run database self-tests**; the expected summary is "28/28 passed". Record the summary, the SQLite version and a screenshot here.
+Run on the phone on 12 November 2026 (reported by the student): **28/28 passed**. **To repeat:** Settings → Developer → Diagnostics → **Run database self-tests**.
 
 | ID | Test | Result |
 |---|---|---|
-| P3-02 | Diagnostics on the phone: 28/28 passed; SQLite version shown (expected 3.53.x); no "temporary self-test file could not be deleted" warning | Pending |
+| P3-02 | Diagnostics on the phone: 28/28 passed; SQLite version shown (expected 3.53.x); no "temporary self-test file could not be deleted" warning | **Pass** — reported by the student on 12 November 2026: 28/28 passed. SQLite version and screenshot not reported yet. |
 
 ## Manual test cases on the phone
 
