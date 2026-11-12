@@ -185,7 +185,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-VAL-04 | Amount `1,250.5` → accepted (Rs 1,250.50) | **Pass** — reported by the student on 12 November 2026: saved as Rs 1,250.50. |
 | TC-VAL-05 | Amount `12.345` → typing stops at `12.34` | **Pass** — reported by the student on 12 November 2026: typing stops at `12.34`. |
 | TC-VAL-06 | Amount `99999999.99` → accepted | **Pass** — reported by the student on 12 November 2026: `99999999.99` accepted. |
-| TC-VAL-07 | Amount `100000000` → "Amount can't be more than Rs 99,999,999.99." | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-07 | Amount `100000000` → "Amount can't be more than Rs 99,999,999.99." | **Pass** — reported by the student on 12 November 2026: the maximum-amount message is shown. |
 | TC-VAL-08 | Amount `-5`, `abc`, `1.2.3`, `.` → rejected (the number keyboard cannot type `-` or letters) | Pending (also automated — T7-2, T9-1) |
 | TC-VAL-09 | No category → "Choose a category." | Pending (also automated — T7-2, T9-1) |
 | TC-VAL-10 | Tomorrow cannot be chosen in the date picker | Pending (also automated — T7-2, T9-1) |
