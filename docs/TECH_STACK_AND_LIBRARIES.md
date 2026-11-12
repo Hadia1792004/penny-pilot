@@ -167,7 +167,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 | Phase | Packages to install | Installed version (recorded during implementation) |
 |---|---|---|
 | 1 | Project template (Expo SDK as confirmed by the §6 gate), `jest-expo`, `jest` (30.x for SDK 58), `@types/jest` (same major), `@testing-library/react-native` (14.1+), `test-renderer` (line matching React, 1.3.x for React 19.3), `@react-native/jest-preset` (only if required), ESLint (via `npx expo lint`), Prettier. Set `"strict": true` in `tsconfig.json`. | Recorded 10 Nov 2026 — see §7.1 |
-| 2 | `@expo-google-fonts/inter` (`expo-font` from template) | _to be recorded_ |
+| 2 | `@expo-google-fonts/inter` (`expo-font` from template) | Recorded 11 Nov 2026 — see §7.2 |
 | 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | _to be recorded_ |
 | 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | _to be recorded_ |
 | 7 (stretch) | `expo-file-system`, `expo-sharing` | _to be recorded_ |
@@ -177,7 +177,7 @@ Before each installation: check the library's current documentation, latest rele
 
 ### 7.1 Phase 1 installed versions (10 November 2026)
 
-Environment: Windows 10 · Node.js 24.18.0 · npm 11.16.0 · Expo CLI 58.1.19. Template: `create-expo-app --template default@sdk-58`, trimmed to the packages below. `npx expo install --check`: *Dependencies are up to date*. `npx expo-doctor`: *20/20 checks passed*.
+Environment: Windows 10 · Node.js 24.18.0 · npm 11.16.0 · Expo CLI 58.1.19. Test phone (§6 step 6, reported by the student on 11 November 2026): Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Template: `create-expo-app --template default@sdk-58`, trimmed to the packages below. `npx expo install --check`: *Dependencies are up to date*. `npx expo-doctor`: *20/20 checks passed*.
 
 | Package | Installed | How |
 |---|---|---|
@@ -199,7 +199,16 @@ Environment: Windows 10 · Node.js 24.18.0 · npm 11.16.0 · Expo CLI 58.1.19. T
 
 Removed from the template as unused: `@expo/ui`, `expo-device`, `expo-glass-effect`, `expo-image`, `expo-symbols`, `expo-web-browser`, and the template's example screens, components and images.
 
-**Not installed yet (by plan, D-34):** `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` (Phase 3); `@expo-google-fonts/inter` (Phase 2); `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` (Phase 6).
+**Not installed yet (by plan, D-34):** `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` (Phase 3); `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` (Phase 6).
+
+### 7.2 Phase 2 installed versions (11 November 2026)
+
+| Package | Installed | How |
+|---|---|---|
+| @expo-google-fonts/inter | 0.4.2 (licence MIT AND OFL-1.1; latest release on npm) | `npx expo install` — no other package added or changed in `package-lock.json`; uses the template's `expo-font` 58.0.11 |
+| expo · expo-constants · expo-font · expo-linking · expo-router · expo-splash-screen · expo-status-bar | 58.0.24 · 58.0.16 · 58.0.12 · 58.0.17 · 58.0.31 · 58.0.14 · 58.0.5 (12 November 2026; from 58.0.23 · 58.0.15 · 58.0.11 · 58.0.16 · 58.0.30 · 58.0.13 · 58.0.4) | `npx expo install --fix` — SDK 58 patch releases that `expo-doctor` reported as expected. The lockfile changed only Expo's own SDK 58 packages (no new third-party package). The `expo-status-bar` config plugin that the command added to `app.json` was not kept: Expo Go ignores config plugins, and the native build is Phase 9. |
+
+Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are imported, from the package's per-weight entry points, so the other 14 Inter files are not bundled. `npx expo install --check` and `npx expo-doctor` results for Phase 2 are recorded in `docs/test-reports/phase-2.md`.
 
 **TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
 

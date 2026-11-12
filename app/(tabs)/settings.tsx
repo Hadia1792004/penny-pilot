@@ -2,9 +2,15 @@ import { router } from 'expo-router';
 
 import { AppText, Card, ListRow, Screen } from '@/components/ui';
 import { APP_VERSION } from '@/constants/app';
+import { useToast } from '@/providers/ToastProvider';
 
-/** Settings — UI_UX_AND_BRANDING.md §5.8. Theme selection and reset arrive in Phase 7. */
+/**
+ * Settings — UI_UX_AND_BRANDING.md §5.8. Theme selection and Reset all data arrive in Phase 7;
+ * Export CSV (stretch) stays hidden until implemented, and Diagnostics arrives in Phase 3.
+ */
 export default function SettingsScreen() {
+  const { showToast } = useToast();
+
   return (
     <Screen title="Settings">
       <AppText variant="label" color="textSecondary">
@@ -22,6 +28,12 @@ export default function SettingsScreen() {
           icon="pricetags-outline"
           label="Manage categories"
           onPress={() => router.push('/categories')}
+        />
+        <ListRow
+          icon="trash-outline"
+          label="Reset all data"
+          destructive
+          onPress={() => showToast('Reset all data arrives in Phase 7.')}
         />
       </Card>
 

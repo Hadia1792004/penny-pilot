@@ -103,11 +103,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Testing:** Sample unit test passes; manual: launch, switch every tab, open and close a placeholder modal, Back button behaviour.
 
-**Acceptance criteria:**
-- [ ] Project SDK matches Expo Go; app runs on the phone.
-- [ ] `typecheck`, `lint`, and `test` scripts all pass.
-- [ ] Five tabs and placeholder routes navigate correctly.
-- [ ] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.
+**Acceptance criteria** (met 11 November 2026 — [test report](test-reports/phase-1.md), D-50):
+- [x] Project SDK matches Expo Go; app runs on the phone.
+- [x] `typecheck`, `lint`, and `test` scripts all pass.
+- [x] Five tabs and placeholder routes navigate correctly.
+- [x] Versions recorded in TECH_STACK_AND_LIBRARIES.md §7.
 
 **Git milestone:** `chore: initialize expo project and navigation skeleton` → tag `phase-1-complete`.
 
@@ -117,7 +117,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Objectives:** Implement the visual identity and every screen's layout with sample (hard-coded) data, in light and dark themes.
 
-**Tasks (in order):**
+**Tasks** (order 1 → 2 → 5 → 3 → 4 → 6 → 7 → 8, D-45; static category form uses the 13 default-category icons, D-46):
 1. Load Inter fonts; hide splash after fonts load.
 2. Extend the Phase 1 theme (`tokens.ts`, `colors.ts`, `useTheme()`; D-37): add the category colours, and add `ThemeProvider` (theme follows system for now).
 3. Build UI components: Button (all variants/states), Card, TextField, AmountInput, SegmentedControl, Chip, ProgressBar, EmptyState, ErrorBanner, Toast, Sheet, Dialog, FAB.
@@ -135,11 +135,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Testing:** Unit tests for money parsing/formatting; component tests (Button states, AmountInput behaviour, EmptyState, ProgressBar status colours); manual UI review in both themes against [UI_UX_AND_BRANDING.md](UI_UX_AND_BRANDING.md).
 
-**Acceptance criteria:**
-- [ ] All components use tokens only (no raw colours/sizes in screens).
-- [ ] All listed screens match the specification in light and dark themes on the phone.
-- [ ] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
-- [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen.
+**Acceptance criteria** (met 12 November 2026 — [test report](test-reports/phase-2.md); the second and fourth accepted with documented gaps, D-51):
+- [x] All components use tokens only (no raw colours/sizes in screens).
+- [x] All listed screens match the specification in light and dark themes on the phone.
+- [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
+- [x] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen.
 
 **Git milestone:** `feat: add design system, components and static screens` → tag `phase-2-complete`.
 

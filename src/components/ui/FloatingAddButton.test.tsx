@@ -2,27 +2,19 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import { lightColors } from '@/theme';
+import { touchEvent } from '@/test/press';
+import { lightColors, ThemeProvider } from '@/theme';
 
 import { FloatingAddButton } from './FloatingAddButton';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
-
-/** Minimal touch event for Pressable's responder handlers (what a real finger press sends). */
-function touchEvent() {
-  return {
-    persist: () => {},
-    currentTarget: { measure: () => {} },
-    nativeEvent: { touches: [], changedTouches: [], pageX: 0, pageY: 0, timestamp: Date.now() },
-  };
-}
 
 describe('FloatingAddButton', () => {
   const button = () => screen.getByRole('button', { name: 'Add transaction' });
   const background = () => StyleSheet.flatten(button().props.style).backgroundColor;
 
   it('is labelled for screen readers and meets the 48 dp touch target', async () => {
-    await render(<FloatingAddButton />);
+    await render(<FloatingAddButton />, { wrapper: ThemeProvider });
 
     const style = StyleSheet.flatten(button().props.style);
     expect(style.width).toBeGreaterThanOrEqual(48);
@@ -30,7 +22,7 @@ describe('FloatingAddButton', () => {
   });
 
   it('opens the Add Transaction modal', async () => {
-    await render(<FloatingAddButton />);
+    await render(<FloatingAddButton />, { wrapper: ThemeProvider });
 
     await fireEvent.press(button());
 
@@ -38,7 +30,7 @@ describe('FloatingAddButton', () => {
   });
 
   it('uses the pressed primary colour while pressed', async () => {
-    await render(<FloatingAddButton />);
+    await render(<FloatingAddButton />, { wrapper: ThemeProvider });
     expect(background()).toBe(lightColors.primary);
 
     await fireEvent(button(), 'responderGrant', touchEvent());

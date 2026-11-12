@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-44):
+Hard constraints (Decision Log D-01 … D-51):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -26,8 +26,13 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 
 ## 2. Current status
 
-- **Phase 1** (project setup and navigation skeleton) is implemented on branch `phase-1`
-  (PR #1, open). Placeholder screens only — no database, forms, or real data.
+- **Phase 1** (setup and navigation) is complete and merged into `main` (PR #1); all acceptance
+  criteria are met (P1-01 accepted, D-50). Tagged `phase-1-complete` on merge commit `30b1dc8`
+  (11 November 2026).
+- **Phase 2** (design system and static screens) is implemented on `phase-2/design-system`.
+  Screens show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is
+  saved. Device tests P2-01 to P2-13 passed; acceptance criteria met, two with documented gaps
+  (D-51). Awaiting review and merge of PR #2 (`docs/test-reports/phase-2.md`).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
@@ -41,6 +46,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | Language      | TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`)                     |
 | Navigation    | Expo Router 58 (file-based, typed routes, root `app/` folder — D-32)      |
 | Icons         | `@expo/vector-icons` (Ionicons only)                                      |
+| Fonts         | Inter via `@expo-google-fonts/inter` 0.4.2 (weights 400, 500, 600, 700)   |
 | Testing       | Jest 30, `jest-expo` 58, React Native Testing Library 14.1, test-renderer |
 | Lint / format | ESLint 9 (`eslint-config-expo`) + Prettier 3 (`eslint-config-prettier`)   |
 | Device        | Physical Android phone with Expo Go (no emulator)                         |
@@ -50,7 +56,6 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 
 | Phase | Planned packages                                                                                                     |
 | ----- | -------------------------------------------------------------------------------------------------------------------- |
-| 2     | `@expo-google-fonts/inter`                                                                                           |
 | 3     | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` |
 | 6     | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient`                                             |
 | 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only)                                                        |
@@ -87,22 +92,35 @@ What exists today:
 
 ```
 app/                     Expo Router routes — every file here is a screen
-  _layout.tsx            Root Stack + navigation theme; unstable_settings.anchor = '(tabs)'
+  _layout.tsx            Fonts + splash, ThemeProvider, ToastProvider, root Stack;
+                         unstable_settings.anchor = '(tabs)'
   (tabs)/                The five tabs and their _layout.tsx
   transaction/           new.tsx (modal), [id].tsx
   categories/            index.tsx, new.tsx, [id].tsx
-  about.tsx, +not-found.tsx
-src/components/ui/       AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen (+ index.ts)
-src/constants/app.ts     APP_NAME, APP_TAGLINE, APP_VERSION (from app.json via expo-constants)
-src/lib/dates.ts         Pure date helpers
-src/theme/               colors.ts, tokens.ts, useTheme.ts, navigationTheme.ts (+ index.ts)
-__tests__/               Route-level tests (navigation)
+  welcome.tsx, about.tsx, +not-found.tsx
+src/components/ui/       Design system: AppText, Button, IconButton, Icon, Card, TextField,
+                         AmountInput, SegmentedControl, Chip, StatusChip, ProgressBar,
+                         EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, Screen,
+                         FloatingAddButton (+ index.ts)
+src/components/common/   CategoryIcon, CategoryTile, CategoryRow, TransactionRow, BudgetRow,
+                         SectionHeader, StatCard, BalanceCard, SampleDataNote (+ index.ts)
+src/features/            transactions/components (TransactionForm, FilterSheet),
+                         budgets/components (BudgetSnapshotCard, SetBudgetSheet),
+                         categories/components (CategoryForm)
+src/providers/           ToastProvider (showToast via useToast())
+src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46),
+                         sampleData.ts (Phase 2 only)
+src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text)
+src/theme/               colors.ts (semantic + category), tokens.ts (spacing, radius, size,
+                         elevation, opacity, duration, typography), fonts.ts, useTheme.ts,
+                         ThemeProvider.tsx, navigationTheme.ts (+ index.ts)
+src/test/                Test helpers: AppProviders (root providers), touchEvent (pressed state)
+__tests__/               Route-level tests (navigation, screens, fonts, dark theme, icons)
 assets/images/           Icon, adaptive icon, splash, favicon
 docs/                    Planning documents and test-reports/phase-N.md
 ```
 
-Planned folders (`src/components/common/`, `src/features/`, `src/db/`, `src/validation/`,
-`src/providers/`, `src/dev/`, `src/types/`) are created **only in the phase that first needs
+Planned folders (`src/db/`, `src/validation/`, `src/dev/`, `src/types/`) are created **only in the phase that first needs
 them** — never as empty scaffolding.
 
 Import rules:
@@ -127,6 +145,15 @@ Import rules:
   values are added to `docs/UI_UX_AND_BRANDING.md` §2.1 first, then `src/theme/colors.ts`, for
   both light and dark.
 - All text goes through `AppText` (typography variant + colour token), not bare `Text`.
+- Icons go through `Icon` (decorative and hidden from TalkBack unless given a label) or
+  `IconButton` (requires a label). An element with an accessibility role (alert, progressbar,
+  header) must also be `accessible`, or TalkBack does not treat it as one item.
+- Screens contain no money arithmetic (APP_ARCHITECTURE.md §1): totals, shares and percentages
+  come from helpers (`src/constants/sampleData.ts` in Phase 2, services from Phase 3).
+- Not-yet-built actions (Save, Delete, Archive, Reset, Apply filters) show a toast naming the
+  phase that delivers them; replace the toast when the phase implements the action.
+- Font weight comes from the typography token's Inter `fontFamily` (`fontFamily` in
+  `@/theme`). Never set `fontWeight` on text: Android would synthesise bold on top of Inter.
 - **Money is integer paisa** (`amount_minor`), never floating point, formatted by the in-house
   formatter in `src/lib/money.ts` (D-27, Phase 2) — not `Intl` or `toLocaleString`.
 - Dates use the device's local calendar; weeks start on Monday (D-25); transaction dates are
@@ -204,11 +231,18 @@ Rules:
 - Every new pure function in `src/lib/` gets unit tests including documented examples and
   boundaries. Coverage threshold: `src/lib/` ≥ 95 % lines (`TESTING_STRATEGY.md` §3); services
   and repositories ≥ 85 % once they exist (add their thresholds in the phase that creates them).
-- Every new UI component gets a co-located component test of its key behaviour.
+- Every new UI component gets a co-located component test of its key behaviour, in both themes
+  where colours matter.
+- Wrap components in `AppProviders` from `@/test/providers` (safe area, theme, toasts) or just
+  `ThemeProvider`. Test the pressed state with `touchEvent()` from `@/test/press`
+  (`responderGrant` / `responderRelease`). Test empty states by mocking `@/constants/sampleData`.
+- Router tests: the native-stack header title is a prop of the header config, not text, and a
+  Modal's Android Back is its `onRequestClose` (find it through `render(...).root`).
 - New routes are added to the navigation smoke test in `__tests__/navigation.test.tsx`.
 - **RNTL v14:** `render`, `renderHook`, `fireEvent` and `act` are async — always `await` them.
   Queries return host elements only. Prefer `getByText`, `getByRole`, `getByLabelText`.
-- Mock the colour scheme with
+- Components call `useTheme()`, which requires `ThemeProvider`: render them with
+  `render(<X />, { wrapper: ThemeProvider })`. Mock the colour scheme with
   `jest.mock('react-native/Libraries/Utilities/useColorScheme', …)` to test dark mode.
 - Database code (Phase 3+) is tested against real SQLite via the `node:sqlite` test adapter, plus
   the on-device Diagnostics self-tests (`TESTING_STRATEGY.md` §4). Mocks alone are not enough.

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { iconSize, spacing, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { Button } from './Button';
 
 type EmptyStateProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -12,10 +13,12 @@ type EmptyStateProps = {
   message: string;
   /** Small secondary line, e.g. which phase delivers the feature. */
   footnote?: string;
+  /** Optional primary action, e.g. "Set overall budget" (§3.5). */
+  action?: { label: string; onPress: () => void };
 };
 
-/** Icon · title · one sentence (§3.5). */
-export function EmptyState({ icon, title, message, footnote }: EmptyStateProps) {
+/** Icon · title · one sentence · optional primary action (§3.5). */
+export function EmptyState({ icon, title, message, footnote, action }: EmptyStateProps) {
   const { colors } = useTheme();
   return (
     <View style={styles.container}>
@@ -37,6 +40,11 @@ export function EmptyState({ icon, title, message, footnote }: EmptyStateProps) 
           {footnote}
         </AppText>
       ) : null}
+      {action ? (
+        <View style={styles.action}>
+          <Button label={action.label} onPress={action.onPress} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -49,4 +57,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   centered: { textAlign: 'center' },
+  action: { marginTop: spacing.sm },
 });

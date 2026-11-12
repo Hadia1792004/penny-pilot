@@ -1,4 +1,13 @@
-import { darkColors, lightColors, type ColorName, type ColorTokens } from './colors';
+import {
+  CATEGORY_COLOR_TOKENS,
+  darkCategoryColors,
+  darkColors,
+  lightCategoryColors,
+  lightColors,
+  type CategoryColors,
+  type ColorName,
+  type ColorTokens,
+} from './colors';
 
 /**
  * Text contrast requirements from docs/UI_UX_AND_BRANDING.md §2.1 (WCAG 2.1, ≥ 4.5 : 1).
@@ -52,6 +61,18 @@ describe.each([
     expect(contrastRatio(palette[text], palette[bg])).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 
+  it('onPrimary on error (destructive button label, D-48) is at least 4.5 : 1', () => {
+    expect(contrastRatio(palette.onPrimary, palette.error)).toBeGreaterThanOrEqual(
+      MIN_TEXT_CONTRAST,
+    );
+  });
+
+  it('toast text (background on textPrimary) is at least 4.5 : 1', () => {
+    expect(contrastRatio(palette.background, palette.textPrimary)).toBeGreaterThanOrEqual(
+      MIN_TEXT_CONTRAST,
+    );
+  });
+
   it('onPrimary on primary is at least 4.5 : 1', () => {
     expect(contrastRatio(palette.onPrimary, palette.primary)).toBeGreaterThanOrEqual(
       MIN_TEXT_CONTRAST,
@@ -70,3 +91,20 @@ describe('measured ratios recorded in §2.1', () => {
     expect(contrastRatio(foreground, background)).toBeCloseTo(documented, 2);
   });
 });
+
+/** NFR-10: icons ≥ 3 : 1. Category colours are icon and tile colours, never text (D-38). */
+const MIN_ICON_CONTRAST = 3;
+
+describe.each([
+  ['light', lightColors, lightCategoryColors],
+  ['dark', darkColors, darkCategoryColors],
+] as [string, ColorTokens, CategoryColors][])(
+  '%s category colours',
+  (_name, palette, categoryColors) => {
+    it.each(CATEGORY_COLOR_TOKENS)('%s on surface is at least 3 : 1', (token) => {
+      expect(contrastRatio(categoryColors[token], palette.surface)).toBeGreaterThanOrEqual(
+        MIN_ICON_CONTRAST,
+      );
+    });
+  },
+);

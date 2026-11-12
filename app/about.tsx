@@ -43,6 +43,22 @@ export default function AboutScreen() {
         <AppText variant="title">Built with</AppText>
         <AppText color="textSecondary">React Native, Expo, TypeScript, SQLite</AppText>
       </Card>
+
+      <Card style={styles.section}>
+        <AppText variant="title">Credits</AppText>
+        {/* Placeholders until the student confirms the details (D-42). */}
+        <AppText color="textSecondary">
+          Developed by [Student Name], [Programme, University], supervised by [Supervisor Name]
+        </AppText>
+      </Card>
+
+      <Card style={styles.section}>
+        <AppText variant="title">Open-source licences</AppText>
+        <AppText color="textSecondary">
+          Hisaab is built with open-source software, including the Inter typeface (SIL Open Font
+          License 1.1) and Ionicons (MIT License).
+        </AppText>
+      </Card>
     </Screen>
   );
 }

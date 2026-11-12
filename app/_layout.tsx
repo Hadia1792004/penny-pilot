@@ -1,27 +1,69 @@
-import { Stack, ThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { ThemeProvider as NavigationThemeProvider, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
-import { toNavigationTheme, typography, useTheme } from '@/theme';
+import { ToastProvider } from '@/providers/ToastProvider';
+import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
 
 // Keeps the tabs underneath any screen opened directly (e.g. a deep link to a modal),
 // so Back always returns to the app instead of exiting.
 export const unstable_settings = { anchor: '(tabs)' };
 
-/** Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). */
+// Keep the native splash visible until the Inter fonts are ready (§5.1).
+SplashScreen.preventAutoHideAsync();
+
+/** Root layout: loads the fonts, then provides the theme and toasts to the whole app. */
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  // If the fonts fail to load, continue with the platform font rather than block the app.
+  const fontsReady = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (fontError && __DEV__) {
+      console.error('Inter fonts failed to load; using the platform font.', fontError);
+    }
+  }, [fontError]);
+
+  useEffect(() => {
+    if (fontsReady) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsReady]);
+
+  if (!fontsReady) {
+    return null;
+  }
+
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        <RootStack />
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
+
+/** Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). */
+function RootStack() {
   const theme = useTheme();
 
   return (
-    <ThemeProvider value={toNavigationTheme(theme)}>
+    <NavigationThemeProvider value={toNavigationTheme(theme)}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerTitleStyle: { fontSize: typography.title.fontSize, fontWeight: '600' },
+          headerTitleStyle: {
+            fontSize: typography.title.fontSize,
+            fontFamily: typography.title.fontFamily,
+          },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen
           name="transaction/new"
           options={{ title: 'New transaction', presentation: 'modal' }}
@@ -33,6 +75,6 @@ export default function RootLayout() {
         <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
         <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
       </Stack>
-    </ThemeProvider>
+    </NavigationThemeProvider>
   );
 }

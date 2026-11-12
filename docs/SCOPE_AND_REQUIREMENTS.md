@@ -81,7 +81,7 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-DSH-01 | Show the **available balance** (all-time income − all-time expenses). A negative balance is shown with a minus sign and the expense colour. | Must |
+| FR-DSH-01 | Show the **available balance** (all-time income − all-time expenses). A negative balance is shown with the minus sign `−` (U+2212), e.g. `−Rs 500`, in the Balance card's readable `onPrimary` text colour (D-47; the expense colour is unreadable on the card). | Must |
 | FR-DSH-02 | Show **total income** and **total expenses** for the current calendar month. | Must |
 | FR-DSH-03 | Show the **5 most recent** transactions (by date, then creation time), each tappable to edit. | Must |
 | FR-DSH-04 | Show an **overall budget snapshot** for the current month (spent, limit, progress, status) when an overall budget is set; otherwise show a prompt to set one. | Must |

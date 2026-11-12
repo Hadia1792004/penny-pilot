@@ -4,8 +4,8 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 1 — Project setup and navigation skeleton (on branch `phase-1`, pull request #1 awaiting review).**
-> The Expo app runs on an Android phone in Expo Go with five working tabs and placeholder screens. Automated checks pass and device tests P1-02 to P1-11 passed; the P1-01 device record is not yet complete (see the [Phase 1 test report](docs/test-reports/phase-1.md)). No transactions, budgets, or database yet — features below are **planned** for Version 1.
+> **Project status: Phase 2 — Design system and screens (implemented on branch `phase-2/design-system`; device tests passed; awaiting review and merge).**
+> Every screen is built and styled in light and dark themes with **hard-coded sample data** — nothing is saved yet. Automated checks and device tests P2-01 to P2-13 pass ([Phase 2 test report](docs/test-reports/phase-2.md); two acceptance criteria accepted with documented gaps, D-51). Phase 1 is complete and merged into `main` ([Phase 1 test report](docs/test-reports/phase-1.md)). The database, saving, budgets and reports logic arrive in Phases 3–7 — features below are **planned** for Version 1.
 
 ---
 
@@ -24,7 +24,7 @@ Stretch goal: CSV export. See [docs/FEATURES.md](docs/FEATURES.md) for the full 
 
 ## Technology stack
 
-Installed (Phase 1):
+Installed:
 
 | Area | Technology |
 |---|---|
@@ -32,6 +32,7 @@ Installed (Phase 1):
 | Language | TypeScript (strict) |
 | Navigation | Expo Router |
 | Icons | Ionicons (`@expo/vector-icons`) |
+| Fonts | Inter (`@expo-google-fonts/inter`) — Phase 2 |
 | Testing | Jest (jest-expo), React Native Testing Library |
 | Code quality | ESLint (Expo config), Prettier, GitHub Actions checks on pull requests |
 | Device testing | Physical Android phone with Expo Go |
@@ -40,7 +41,6 @@ Planned (installed in the phase that needs them):
 
 | Area | Technology | Phase |
 |---|---|---|
-| Fonts | Inter (`@expo-google-fonts/inter`) | 2 |
 | Database | Expo SQLite (offline, local) | 3 |
 | Forms and validation | React Hook Form + Zod | 3 |
 | Dates | date-fns | 3 |
@@ -80,14 +80,21 @@ hisaab-expense-tracker/
 │   │   ├── index.tsx           Manage Categories
 │   │   ├── new.tsx             Add Category
 │   │   └── [id].tsx            Edit Category
+│   ├── welcome.tsx             Welcome (first launch, reachable by link until Phase 3)
 │   ├── about.tsx
 │   └── +not-found.tsx
 ├── src/
-│   ├── components/ui/          AppText, Card, EmptyState, FloatingAddButton, ListRow, Screen
-│   ├── constants/app.ts        App name, tagline, version
-│   ├── lib/dates.ts            Date helpers (pure functions)
-│   └── theme/                  Colour, typography, spacing and radius tokens; useTheme()
-├── __tests__/                  App-level tests (navigation)
+│   ├── components/ui/          Design system: Button, TextField, AmountInput, SegmentedControl, Chip,
+│   │                           ProgressBar, EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, …
+│   ├── components/common/      CategoryTile, TransactionRow, BudgetRow, SectionHeader, StatCard, BalanceCard
+│   ├── features/               Screen-specific parts: transaction form and filters, budget sheet, category form
+│   ├── providers/              ToastProvider
+│   ├── constants/              App name and version, default categories, shared limits, Phase 2 sample data
+│   ├── lib/                    Pure helpers: dates, money (integer paisa parsing and formatting)
+│   ├── theme/                  Colour (incl. category), typography, spacing, size and motion tokens;
+│   │                           Inter fonts; ThemeProvider and useTheme()
+│   └── test/                   Test helpers (app providers, touch events)
+├── __tests__/                  App-level tests (navigation, screens, fonts, icons)
 ├── assets/images/              App icon, adaptive icon, splash, favicon
 ├── .github/workflows/          CI: project checks on every pull request
 ├── docs/
@@ -102,13 +109,13 @@ hisaab-expense-tracker/
 │   ├── DEVELOPMENT_PHASES.md
 │   ├── TESTING_STRATEGY.md
 │   ├── GIT_WORKFLOW.md
-│   └── test-reports/phase-1.md
+│   └── test-reports/           phase-1.md, phase-2.md
 ├── app.json · tsconfig.json · eslint.config.js · .prettierrc.json · package.json
 ├── CLAUDE.md                   Development rules for Claude Code (AI assistant)
 └── README.md
 ```
 
-Unit and component tests live next to the code they test (`*.test.ts(x)`); route-level tests live in `__tests__/` because files inside `app/` are treated as routes. Folders such as `src/db/`, `src/features/` and `src/validation/` are created in the phase that first needs them (see [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md)).
+Unit and component tests live next to the code they test (`*.test.ts(x)`); route-level tests live in `__tests__/` because files inside `app/` are treated as routes. Folders such as `src/db/` and `src/validation/` are created in the phase that first needs them (see [docs/APP_ARCHITECTURE.md](docs/APP_ARCHITECTURE.md)).
 
 ## Setup instructions
 
@@ -123,7 +130,6 @@ Prerequisites:
 ```bash
 git clone <repository-url>
 cd hisaab-expense-tracker
-git switch phase-1          # until Phase 1 is merged into main
 npm install
 npm start                   # then scan the QR code with Expo Go
 ```
@@ -151,8 +157,8 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Requirements, planning, documentation | 🟡 In review |
-| 1 | Project setup and navigation | 🟡 Implemented; automated checks and device tests P1-02–P1-11 passed; P1-01 record incomplete; PR #1 in review — [test report](docs/test-reports/phase-1.md) |
-| 2 | Design system and screens | ⚪ Not started |
+| 1 | Project setup and navigation | 🟢 Complete — merged into `main` (PR #1); all automated checks and device tests P1-01–P1-11 passed (P1-01 accepted, D-50); tagged `phase-1-complete` (`30b1dc8`) — [test report](docs/test-reports/phase-1.md) |
+| 2 | Design system and screens | 🟡 Implemented with sample data; automated checks and device tests P2-01–P2-13 pass; acceptance criteria met (two with documented gaps, D-51); awaiting review and merge of PR #2 — [test report](docs/test-reports/phase-2.md) |
 | 3 | Database and transactions | ⚪ Not started |
 | 4 | Categories and history | ⚪ Not started |
 | 5 | Budgets | ⚪ Not started |

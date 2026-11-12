@@ -13,38 +13,68 @@ type ScreenProps = {
   children: ReactNode;
   /** Rendered above the scroll view, e.g. the floating Add button. */
   overlay?: ReactNode;
+  /** Shown at the right of the title, e.g. the Transactions filter button. */
+  headerAction?: ReactNode;
+  /** Dashboard spacing: 20 dp side padding instead of 16 (§2.3). */
+  dashboard?: boolean;
+  /** Pinned below the scrolling content, e.g. a Save button that stays above the keyboard. */
+  footer?: ReactNode;
 };
 
 /**
  * Standard screen layout: themed background, safe-area top inset (when the screen draws its
  * own title) and the horizontal padding from the design spec.
  */
-export function Screen({ title, subtitle, children, overlay }: ScreenProps) {
+export function Screen({
+  title,
+  subtitle,
+  children,
+  overlay,
+  headerAction,
+  dashboard = false,
+  footer,
+}: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
+          dashboard ? styles.dashboard : null,
           title ? { paddingTop: insets.top + spacing.lg } : null,
+          footer ? styles.withFooter : null,
         ]}
       >
         {title ? (
           <View style={styles.header}>
-            <AppText variant="h1" accessibilityRole="header">
-              {title}
-            </AppText>
-            {subtitle ? (
-              <AppText variant="label" color="textSecondary">
-                {subtitle}
+            <View style={styles.titles}>
+              <AppText variant="h1" accessibilityRole="header">
+                {title}
               </AppText>
-            ) : null}
+              {subtitle ? (
+                <AppText variant="label" color="textSecondary">
+                  {subtitle}
+                </AppText>
+              ) : null}
+            </View>
+            {headerAction}
           </View>
         ) : null}
         {children}
       </ScrollView>
+      {footer ? (
+        <View
+          style={[
+            styles.footer,
+            { borderTopColor: colors.border, paddingBottom: insets.bottom + spacing.md },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
       {overlay}
     </View>
   );
@@ -60,5 +90,14 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl + spacing.xxl,
     gap: spacing.md,
   },
-  header: { gap: spacing.xxs, marginBottom: spacing.sm },
+  dashboard: { paddingHorizontal: spacing.lg + spacing.xs },
+  withFooter: { paddingBottom: spacing.lg },
+  footer: {
+    borderTopWidth: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
+  },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  titles: { flex: 1, gap: spacing.xxs },
 });

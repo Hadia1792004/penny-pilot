@@ -1,15 +1,20 @@
-import { EmptyState, Screen } from '@/components/ui';
+import { router, Stack } from 'expo-router';
+
+import { IconButton } from '@/components/ui';
+import { TransactionForm } from '@/features/transactions/components/TransactionForm';
 
 /** Add Transaction (modal) — UI_UX_AND_BRANDING.md §5.4. */
 export default function NewTransactionScreen() {
   return (
-    <Screen>
-      <EmptyState
-        icon="add-circle-outline"
-        title="Add a transaction"
-        message="Record an expense or income with its amount, category, date and note."
-        footnote="The form arrives in Phase 3. Press Back to close."
+    <>
+      <Stack.Screen
+        options={{
+          headerLeft: () => (
+            <IconButton icon="close" accessibilityLabel="Close" onPress={() => router.back()} />
+          ),
+        }}
       />
-    </Screen>
+      <TransactionForm />
+    </>
   );
 }

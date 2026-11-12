@@ -1,6 +1,6 @@
 /**
- * Semantic colour tokens for the light and dark themes.
- * Values come from docs/UI_UX_AND_BRANDING.md §2.1 — change them there first.
+ * Semantic and category colour tokens for the light and dark themes.
+ * Values come from docs/UI_UX_AND_BRANDING.md §2.1 and §3.4 — change them there first.
  */
 export type ColorTokens = {
   primary: string;
@@ -66,3 +66,69 @@ export const darkColors: ColorTokens = {
   info: '#60A5FA',
   overlay: 'rgba(0,0,0,0.6)',
 };
+
+/**
+ * Category colour token names (§3.4), in palette order. The database stores the token name, not
+ * the hex value, so a category renders correctly in both themes. Category colours are for icons,
+ * tiles and chart segments only — never text (D-38) — so they are not part of `ColorTokens`.
+ */
+export const CATEGORY_COLOR_TOKENS = [
+  'cat.orange',
+  'cat.blue',
+  'cat.pink',
+  'cat.indigo',
+  'cat.amber',
+  'cat.red',
+  'cat.purple',
+  'cat.teal',
+  'cat.green',
+  'cat.cyan',
+  'cat.lime',
+  'cat.slate',
+] as const;
+
+export type CategoryColorToken = (typeof CATEGORY_COLOR_TOKENS)[number];
+
+export type CategoryColors = Record<CategoryColorToken, string>;
+
+export const lightCategoryColors: CategoryColors = {
+  'cat.orange': '#EA580C',
+  'cat.blue': '#2563EB',
+  'cat.pink': '#DB2777',
+  'cat.indigo': '#4F46E5',
+  'cat.amber': '#D97706',
+  'cat.red': '#DC2626',
+  'cat.purple': '#9333EA',
+  'cat.teal': '#0D9488',
+  'cat.green': '#16A34A',
+  'cat.cyan': '#0891B2',
+  'cat.lime': '#65A30D',
+  'cat.slate': '#475569',
+};
+
+export const darkCategoryColors: CategoryColors = {
+  'cat.orange': '#FB923C',
+  'cat.blue': '#60A5FA',
+  'cat.pink': '#F472B6',
+  'cat.indigo': '#818CF8',
+  'cat.amber': '#FBBF24',
+  'cat.red': '#F87171',
+  'cat.purple': '#C084FC',
+  'cat.teal': '#2DD4BF',
+  'cat.green': '#4ADE80',
+  'cat.cyan': '#22D3EE',
+  'cat.lime': '#A3E635',
+  'cat.slate': '#94A3B8',
+};
+
+/** `#RRGGBB` plus an opacity (0–1) as `#RRGGBBAA`, e.g. the 15 % category tile tint (§2.5). */
+export function withOpacity(hex: string, alpha: number): string {
+  const channel = Math.round(Math.min(Math.max(alpha, 0), 1) * 255);
+  return `${hex}${channel.toString(16).padStart(2, '0').toUpperCase()}`;
+}
+
+/** Spoken and visible name of a category colour, e.g. `cat.orange` → "Orange". */
+export function categoryColorLabel(token: CategoryColorToken): string {
+  const name = token.slice('cat.'.length);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}

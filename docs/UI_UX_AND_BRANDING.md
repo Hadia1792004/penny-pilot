@@ -128,7 +128,7 @@ Text scales with the Android system font size; layouts must not clip at the larg
 | Primary | Filled `primary`, `onPrimary` text, height 48, `radius.md`, `label` 15/600 | One per screen: Save, Get Started |
 | Secondary | 1 dp `primary` border, `primary` text | Alternative actions: Cancel in forms, Clear filters |
 | Ghost | Text only, `primary` | Low-emphasis actions: "See all" |
-| Destructive | Filled `error`, white text | Delete, Reset (inside confirmation) |
+| Destructive | Filled `error`, `onPrimary` text (white in light, dark in dark theme — D-48) | Delete, Reset (inside confirmation) |
 | Icon button | 48 × 48 touch area, 24 dp icon | Header actions |
 | Floating Add (FAB) | 56 dp circle, `primary`, white "+" icon, elevation 6, 16 dp from bottom-right above the tab bar | Home and Transactions tabs |
 
@@ -146,7 +146,7 @@ States: default, pressed, disabled (40 % opacity, not focusable), loading (spinn
 ### 3.3 Cards and lists
 
 - **Card:** `surface`, 1 dp `border`, `radius.lg`, padding 16.
-- **Balance card:** `primary` background (optionally a very subtle top-to-bottom tint of `primary`, the only gradient allowed), `onPrimary` text, label "Available balance", amount in `display`.
+- **Balance card:** `primary` background (optionally a very subtle top-to-bottom tint of `primary`, the only gradient allowed), `onPrimary` text (also for a negative balance, shown as `−Rs 500` — D-47), label "Available balance", amount in `display`.
 - **Stat card:** small label + `h2` amount, coloured icon (arrow-down-circle for income, arrow-up-circle for expense).
 - **Transaction row:** category tile · category name (`body`) + note or date (`caption`) · amount right-aligned (`title`, `income` with "+" or `expense` with "−").
 - **Budget row:** category tile · name · "Rs 8,000 of Rs 10,000" · status chip · progress bar (8 dp, `radius.full`, track `surfaceAlt`, fill by status colour).
