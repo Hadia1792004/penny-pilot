@@ -1,6 +1,6 @@
 # Test Report — Phase 2
 
-Date: 11 November 2026 (A1 re-run 12 November 2026) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **in progress**) | Branch: `phase-2/design-system` (automated checks run on commit `659b200`; A1 re-run after adding the TransactionForm branch tests) | App version: 0.1.0
+Date: 11 November 2026 (A1 re-run 12 November 2026) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **P2-01 to P2-13 reported Pass**) | Branch: `phase-2/design-system` (automated checks run on commit `659b200`; A1 re-run after adding the TransactionForm branch tests) | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 (reported by the student on 11 November 2026)
 
 Scope: design system, reusable components and static screens with sample data — [DEVELOPMENT_PHASES.md — Phase 2](../DEVELOPMENT_PHASES.md#phase-2--design-system-reusable-components-main-ui-screens), task order 1 → 2 → 5 → 3 → 4 → 6 → 7 → 8 (D-45). No database, saving, validation, date picker, onboarding flag, theme selection, charts, filtering or diagnostics (Phase 3 onward).
@@ -64,9 +64,9 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 | Screens and navigation: Welcome → Home (Back does not return), Home (+ empty states), Add/Edit Transaction, Transactions (+ filter sheet, empty state), Budgets (+ sheet, empty state, over-allocation notice), Reports (+ week view, empty states), Settings, Manage Categories, Category form, About; every route renders | `__tests__/*.test.tsx` | Pass |
 | Add Transaction type switch (TC-TXN-04): the hint names the new type ("Choose an expense category"), appears only when a chosen category is cleared, and pressing the selected type changes nothing; "No active income categories" replaces an empty grid | `__tests__/transaction-form.test.tsx`, `transaction-form-empty.test.tsx` | Pass |
 
-## Manual test cases on the phone — in progress
+## Manual test cases on the phone — all reported Pass
 
-**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 to P2-07 and P2-09 to P2-12 on 12 November 2026; every other test is pending.
+**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026 and P2-02 to P2-07 and P2-09 to P2-13 on 12 November 2026; no test is pending.
 
 | ID | Test | Result |
 |---|---|---|
@@ -82,7 +82,7 @@ Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) becau
 | P2-10 | Welcome: open `exp://<PC IP>:8081/--/welcome` in Expo Go; Get Started → Home; Back on Home leaves the app | **Pass** — reported by the student on 12 November 2026. |
 | P2-11 | Toasts appear above the tab bar and floating Add button, and disappear after about 3 seconds | **Pass** — reported by the student on 12 November 2026. |
 | P2-12 | Sheets (Transactions filter, Budgets) and dialogs (Delete transaction) close with Android Back | **Pass** — reported by the student on 12 November 2026. |
-| P2-13 | App icon and splash unchanged from Phase 1 (D-41) and the splash stays until the fonts load | Pending |
+| P2-13 | App icon and splash unchanged from Phase 1 (D-41) and the splash stays until the fonts load | **Pass** — reported by the student on 12 November 2026. |
 
 Screens for P2-01/P2-02: Welcome · Home · Add Transaction · Edit Transaction (tap a row) · Transactions (+ filter sheet) · Budgets (+ Set Budget sheet) · Reports (Month and Week) · Settings · Manage Categories (+ Show archived) · Add Category · Edit Category · About.
 
@@ -110,11 +110,11 @@ Screens for P2-01/P2-02: Welcome · Home · Add Transaction · Edit Transaction 
 
 ## Conclusion
 
-Acceptance criteria met: **Partially — automated criteria met; device criteria pending.**
+Acceptance criteria met: **Partially — automated criteria met and device tests P2-01 to P2-13 reported Pass; two criteria not ticked because the device checks did not cover every screen (below).**
 
 - [x] All components use tokens only (no raw colours or sizes in screens) — every size, colour, radius, elevation, opacity and duration comes from `src/theme`; reviewed in code.
 - [ ] All listed screens match the specification in light and dark themes **on the phone** — P2-01 (light) and P2-02 (dark) reported Pass; not ticked because full screen coverage for P2-01 is not confirmed.
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack passed on Home (P2-06) and Add Transaction (P2-07). Not ticked: TalkBack has been checked on those two screens only, not every screen.
 
-Remaining before tagging `phase-2-complete`: the student's device test P2-13 (P2-01 to P2-12 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the two unticked criteria above (the student re-checks the remaining screens, or they are accepted as documented gaps), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
