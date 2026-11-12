@@ -102,10 +102,10 @@ Run from Settings → Developer → Diagnostics (development mode only). Uses a 
 | DEV-12 | Partial unique indexes reject duplicate overall/category budget months; upsert works. |
 | DEV-13 | Transaction rollback: a failing multi-step write leaves no partial changes. |
 | DEV-14 | Close and reopen the temporary file; data still present. |
-| DEV-15 | Reset procedure restores defaults, including the renamed-default edge case. |
+| DEV-15 | Reset procedure restores defaults, including the renamed-default edge case. *(Added with Reset all data in Phase 7, D-59.)* |
 | DEV-16 | Integrity and foreign-key checks pass at the end. |
 
-Results are displayed on screen and recorded (screenshot + summary) in the phase test report.
+Results are displayed on screen and recorded (screenshot + summary) in the phase test report. The same definitions (`src/dev/selfTests.ts`, `src/dev/adapterContract.ts`) also run in Jest against `node:sqlite` (`__tests__/db/selfTests.test.ts`).
 
 ## 5. Device testing workflow (Expo Go)
 

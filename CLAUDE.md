@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-58):
+Hard constraints (Decision Log D-01 … D-59):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -33,9 +33,11 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   device tests P2-01 to P2-13 passed and acceptance criteria are met, two with documented gaps
   (D-51). Tagged `phase-2-complete` on merge commit `60f6183` (12 November 2026). Screens still
   show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is saved.
-- **Phase 3** (database and transactions) is in progress on `phase-3/database-transactions`
-  (started 12 November 2026). Scope decisions: D-52 (device-test deferrals), D-53 (category
-  with budget history cannot be deleted).
+- **Phase 3** (database and transactions): tasks 1–12 implemented on `phase-3/database-transactions`
+  (12 November 2026); automated checks pass; device tests and the on-phone Diagnostics run are
+  pending (`docs/test-reports/phase-3.md`). Decisions D-52 … D-59. Transactions, Home and Welcome
+  use the real database; Transactions history, Budgets, Reports and categories screens still
+  show sample data until Phases 4–6.
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
@@ -114,14 +116,18 @@ src/features/            transactions/components (TransactionForm, FilterSheet),
 src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
                          migrations/ (001_initial.ts, index.ts), seed.ts (frozen defaults — D-56),
-                         repositories/settingsRepository.ts
-src/dev/                 adapterContract.ts (AC-01 … AC-13, run in Jest and on the phone)
+                         repositories/ (settings, category, transaction), errors.ts (user messages)
+src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-16),
+                         expoSelfTestDatabase.ts — Diagnostics, development only
 src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
-                         OnboardingProvider (useOnboarding() — D-58)
+                         OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion())
 src/features/settings/   services/settingsService.ts (onboarding flag)
-src/validation/          settings.ts (Zod schema per setting key)
+src/features/transactions/ services/transactionService.ts, hooks/ (useTransactionData — useAsyncData,
+                         useDashboard), components/TransactionForm.tsx (React Hook Form + Zod)
+src/features/categories/ categoryVisual.ts (stored icon/colour → typed UI values)
+src/validation/          settings.ts, transaction.ts (form and service schemas)
 src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46),
-                         sampleData.ts (Phase 2 only)
+                         sampleData.ts (screens not yet on the database, until Phases 4–6)
 src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text)
 src/theme/               colors.ts (semantic + category), tokens.ts (spacing, radius, size,
                          elevation, opacity, duration, typography), fonts.ts, useTheme.ts,

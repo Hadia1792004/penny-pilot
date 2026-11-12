@@ -1,9 +1,9 @@
 # Test Report — Phase 3
 
-Date: 12 November 2026 (in progress) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **not started**) | Branch: `phase-3/database-transactions` | App version: 0.1.0
+Date: 12 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **pending**) | Branch: `phase-3/database-transactions` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
-Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details), D-57 (`DatabaseProvider`), D-58 (first-launch routing).
+Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details), D-57 (`DatabaseProvider`), D-58 (first-launch routing), D-59 (tasks 6–12 details).
 
 ## Task 1 — SQLite verification
 
@@ -97,27 +97,112 @@ The error view cannot easily be forced on the phone; it is covered by the automa
 | TC-ONB-02 | Tap Get Started → Home; Back on Home leaves the app; close the app fully (swipe away) and reopen → Home opens directly, no Welcome | Pending |
 | TC-ONB-03 | After Reset all data, Welcome is still not shown | Deferred to Phase 7 (D-52) |
 
+## Tasks 6–9 — Category repository, validation, transaction repository and service, form
+
+| # | Check | Result |
+|---|---|---|
+| T6-1 | Category repository (real SQLite): typed mapping, missing id → `null`, active categories per type in display order, archived left out, an edited transaction's own archived category kept (FR-TXN-07), other type not added, empty list | **Pass** — 8 tests (`__tests__/db/categoryRepository.test.ts`) |
+| T7-1 | `src/lib/dates.ts`: local `YYYY-MM-DD` keys (1 a.m. stays on its day), real-date validation (`2026-02-30`, `2025-02-29`, `2026-13-01` rejected; `2024-02-29` accepted), `addDays` across month and year ends, month ranges, "Today" / "Yesterday" / "Tue, 3 Nov" / "3 Nov 2025" labels | **Pass** (`src/lib/dates.test.ts`; `src/lib/` 100 % lines) |
+| T7-2 | Transaction schemas: TC-VAL-01 … 15 with the §5.4 messages; the service schema rejects amount 0, a decimal, above the maximum, a future date, a date before 2000, an unknown type, a note over 200 after trimming; a blank note becomes `NULL` | **Pass** (`src/validation/transaction.test.ts`) |
+| T7-3 | Zod and SQLite agree on every boundary (amount, date, note), and migration 1 uses the shared limits (APP_ARCHITECTURE.md §6.1) | **Pass** (`__tests__/db/validationConsistency.test.ts`) |
+| T8-1 | Transaction repository (real SQLite): insert and read back, `NULL` note, update keeps `created_at`, missing id → 0 changes, delete, database rejects a type mismatch (TC-TXN-09, database layer), note bound as a parameter; recent list newest by date → creation time → id, at most 5 (TC-DSH-04); totals zero, TC-DSH-02 by hand (balance Rs 45,749.50), month boundaries, TC-VAL-16 (0.10 + 0.20 = 0.30), 50 × the maximum stays exact | **Pass** (`__tests__/db/transactionRepository.test.ts`) |
+| T8-2 | Transaction service: valid adds (TC-TXN-02, 03), invalid input rejected before writing, type mismatch rejected by the service (TC-TXN-09), missing or archived category, edits (TC-TXN-05), an archived own category stays editable (TC-TXN-06 logic), type changes, `NOT_FOUND`, delete (TC-TXN-08), dashboard figures (TC-DSH-01 … 04) on the local month | **Pass** (`__tests__/db/transactionService.test.ts`) |
+| T9-1 | Add/Edit Transaction on the real database: TC-TXN-01, 02, 03 (date picker: max today, min 1 Jan 2000; dismiss keeps the date), 04, 05, 06, 07, 08, 10, 11 (Discard changes?), field messages, the amount stops at 2 decimals, Save twice saves once, a failure keeps the entry, not-found ids, no active categories | **Pass** — 28 tests (`__tests__/transaction-form.test.tsx`, `transaction-form-empty.test.tsx`) |
+
+## Task 10 — DataVersionProvider and Home
+
+| # | Check | Result |
+|---|---|---|
+| T10-1 | Home on the real database: TC-DSH-01 (empty: Rs 0 and the tip), TC-DSH-02 (by hand), TC-DSH-03 (`−Rs 500`), TC-DSH-04 (5 newest), the date shown when there is no note, TC-DSH-06 (edit from Home; Home updates without restarting), TC-DSH-07 (floating Add), See all and the budget prompt | **Pass** (`__tests__/home.test.tsx`, `home-empty.test.tsx`) |
+| T10-2 | Reload when the app returns to the foreground (§5.1); a load failure shows placeholders (no numbers) and Try again recovers | **Pass** |
+| T10-3 | `DataVersionProvider` (bump, foreground only, listener removed), `useAsyncData` (loading, error and retry, the newer request wins, previous figures kept while reloading), `Skeleton` in both themes | **Pass** |
+
+## Task 11 — Error mapping
+
+| # | Check | Result |
+|---|---|---|
+| T11-1 | Every trigger code and `FOREIGN_KEY` map to the DATABASE_DESIGN.md §11 messages; service codes map the same way; `UNIQUE`, `CHECK`, `NOT_NULL` and `UNKNOWN` use the caller's fallback; raw SQL and library text are never returned; details are logged in development only, nothing in a release build | **Pass** — 19 tests (`src/db/errors.test.ts`) |
+| T11-2 | Form: archived category → "This category is archived. Choose another one."; damaged database → the §5.4 banner, no SQL shown; deleting a transaction that was removed meanwhile → "This transaction no longer exists." | **Pass** |
+
+## Task 12 — Diagnostics (development only)
+
+| # | Check | Result |
+|---|---|---|
+| T12-1 | Self-tests DEV-01 … DEV-16 (except DEV-15, Phase 7) and AC-01 … AC-13 against real SQLite on a temporary file: 28/28 pass | **Pass** (`__tests__/db/selfTests.test.ts`) |
+| T12-2 | The run reports failures without stopping (missing start-up PRAGMAs → DEV-03, DEV-09 and AC-12 fail with messages); the temporary database is always closed and deleted, also when it cannot be opened | **Pass** |
+| T12-3 | Diagnostics screen: "28/28 passed", SQLite and schema version shown, the temporary file deleted, only `hisaab_selftest.db` opened (the user's transaction and budgets unchanged), a failure shown with its message | **Pass** (`__tests__/diagnostics.test.tsx`) |
+| T12-4 | Settings → Developer → Diagnostics only in development; in a release build (`__DEV__` false) the row is hidden and `/diagnostics` redirects to Home | **Pass** |
+
 ## Automated checks (executed on the PC)
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 49 suites, **612 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 5; after task 4: 46 suites, 589; after task 3: 42, 570; after task 2: 39, 507; after task 1: 36, 458) |
-| A2 | Coverage | 99.19 % lines, 93 % branches overall; `src/db/` (incl. `migrations/`, `repositories/`) 100 % lines (≥ 85 % threshold); `src/providers/`, `src/features/settings/`, `src/validation/` 100 % lines; `src/lib/` 100 % lines (≥ 95 %) |
+| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 61 suites, **831 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 12; after task 5: 49 suites, 612; after task 1: 36, 458). Each commit for tasks 6–12 was also checked on its own in a clean worktree. |
+| A2 | Coverage | 98.74 % lines, 91.26 % branches overall; `src/db/` 100 % lines (≥ 85 % threshold); `src/lib/` 100 % lines (≥ 95 %); transaction services and hooks 100 % lines |
 | A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
-| A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks |
+| A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks (some runs needed a retry after network errors reaching Expo's servers: "fetch failed", "unexpected server response") |
+| A5 | `npx expo export --platform android` | **Pass** — 1,394 modules, 3.7 MB Hermes bundle |
 
 ## On-device database self-tests (Diagnostics)
 
-Not run yet — the Diagnostics screen is task 12.
+Not run on the phone yet. **To run:** Settings → Developer → Diagnostics → **Run database self-tests**; the expected summary is "28/28 passed". Record the summary, the SQLite version and a screenshot here.
+
+| ID | Test | Result |
+|---|---|---|
+| P3-02 | Diagnostics on the phone: 28/28 passed; SQLite version shown (expected 3.53.x); no "temporary self-test file could not be deleted" warning | Pending |
 
 ## Manual test cases on the phone
 
-Not started. Scope per DEVELOPMENT_PHASES.md Phase 3 and D-52: TC-ONB (except TC-ONB-03), TC-DSH (except TC-DSH-05), TC-TXN (except TC-TXN-06), TC-VAL, TC-PER (transaction parts of TC-PER-01 to 03, TC-PER-04, 05, 07).
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start with `npm start -- --clear`. Scope per DEVELOPMENT_PHASES.md Phase 3 and D-52. **No result is recorded until the student reports it.**
+
+| ID | Test (TESTING_STRATEGY.md §7) | Result |
+|---|---|---|
+| P3-01 | The app starts without the database error view | Pending |
+| TC-ONB-01 | Fresh install (Expo Go storage cleared) → Welcome | Pending |
+| TC-ONB-02 | Get Started → Home; reopen → Home directly | Pending |
+| TC-ONB-03 | After Reset all data, Welcome not shown | Deferred to Phase 7 (D-52) |
+| TC-DSH-01 | No transactions → balance Rs 0, empty state with the Other Income tip | Pending |
+| TC-DSH-02 | Income Rs 50,000 + expense Rs 1,250.50 this month + expense Rs 3,000 last month → balance Rs 45,749.50, month income Rs 50,000, month expenses Rs 1,250.50 | Pending |
+| TC-DSH-03 | Expenses exceed income by Rs 500 → "−Rs 500" on the Balance card | Pending |
+| TC-DSH-04 | 7 transactions on different dates → exactly 5 shown, newest first; a tap opens Edit | Pending |
+| TC-DSH-05 | Budget snapshot | Excluded until Phase 5 (D-52) |
+| TC-DSH-06 | Edit a transaction amount, return to Home → figures updated without restarting | Pending |
+| TC-DSH-07 | Floating Add on Home and Transactions opens Add as a modal; closing returns to the same tab | Pending |
+| TC-TXN-01 | Add opens with Expense and Today; Save without amount or category shows the messages | Pending |
+| TC-TXN-02 | Income Rs 25,000, Salary, today, note "November salary" → saved; "+Rs 25,000" on Home | Pending |
+| TC-TXN-03 | Expense Rs 450, Transportation, yesterday (date picker), no note → "Yesterday" shown | Pending |
+| TC-TXN-04 | Select Food, switch to Income → category cleared, only income categories | Pending |
+| TC-TXN-05 | Edit TC-TXN-03 to Rs 500 and 3 days ago → saved, totals updated | Pending |
+| TC-TXN-06 | Edit a transaction whose category was archived | Deferred to Phase 4 — archiving (D-52); covered by automated tests |
+| TC-TXN-07 | Delete → Cancel → still exists | Pending |
+| TC-TXN-08 | Delete → Delete → removed, totals updated | Pending |
+| TC-TXN-09 | Mismatch rejected by the service and the database | Automated only (A) — **Pass** (T8-1, T8-2) |
+| TC-TXN-10 | Valid save → toast, the modal closes | Pending |
+| TC-TXN-11 | Change the amount, press Android Back → "Discard changes?" | Pending |
+| TC-VAL-01 … 15 | Amount, category, date (the picker blocks future dates) and note rules on the form | Pending (also automated — T7-2, T9-1) |
+| TC-VAL-16 | 0.10 + 0.20 as two transactions → Rs 0.30 | Pending (also automated — T8-1) |
+| TC-PER-01 | Add 3 transactions → swipe the app away → reopen → identical (category and budget steps: Phases 4–5, D-52) | Pending |
+| TC-PER-02 | Same → Android Settings → Force stop → reopen | Pending |
+| TC-PER-03 | Same → restart the phone → reopen | Pending |
+| TC-PER-04 | Edit and delete transactions → reopen → persisted | Pending |
+| TC-PER-05 | Reload from the Expo developer menu → data present | Pending |
+| TC-PER-06 | Release APK | Deferred to Phase 9 (D-52) |
+| TC-PER-07 | Write → close the file → reopen → read (A) | Automated only — **Pass** (T3-8) |
 
 ## Defects found
 
-None so far.
+| # | Severity | Description | Status |
+|---|---|---|---|
+| 15 | Medium | Pressing Save twice in the same moment saved two transactions: the spinner disables the button only after the next render. A synchronous guard now ignores a second press. | Fixed; regression test "pressing Save twice saves only once" |
+| 16 | Medium | "Discard changes?" → Discard did not leave the screen: the unsaved-changes guard was still active when the leave action was replayed. The guard is now switched off first. | Fixed; covered by the TC-TXN-11 test |
+| — | — (adapter) | node:sqlite rows with a null prototype, and foreign keys on by default (task 2), found by the adapter contract and fixed in the test adapter | Fixed (APP_ARCHITECTURE.md §4.2) |
+
+## Known limitations (by design in Phase 3)
+
+- Transactions history, Budgets, Reports, Manage Categories and the category form still show Phase 2 sample data (Phases 4–6); tapping a sample history row shows a toast instead of opening Edit (D-59).
+- Home's budget snapshot shows the "Set a monthly budget" prompt until budgets exist (Phase 5).
+- DEV-15 (reset) arrives with Reset all data in Phase 7. `date-fns` is not installed; the week calculations arrive in Phase 6 (D-59).
 
 ## Conclusion
 
-In progress — tasks 1 to 5 of 12 complete (task 5 awaiting the student's review before commit; device checks P3-01, TC-ONB-01 and TC-ONB-02 pending).
+Implementation complete: tasks 1–12. Automated checks pass (A1–A5, T1–T12). **Not yet verified on the phone:** P3-01, P3-02 (Diagnostics) and the manual test cases above — the acceptance criteria in DEVELOPMENT_PHASES.md Phase 3 stay unticked until the student reports them. D-59 lists implementation choices awaiting the student's review.

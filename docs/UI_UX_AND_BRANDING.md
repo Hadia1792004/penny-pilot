@@ -318,7 +318,8 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
   - No category → "Choose a category."
   - Future date → "Date can't be in the future."
   - Note too long → "Note can be at most 200 characters."
-- **Errors:** Save failure → error banner "Couldn't save. Your entry is still here — try again." (input is kept).
+- **Errors:** Save failure → error banner "Couldn't save. Your entry is still here — try again." (input is kept). A known cause shows its own message instead, e.g. "This category is archived. Choose another one." (`src/db/errors.ts`).
+- **Implementation (Phase 3, D-59):** the amount field stops at two decimals while typing, so "Use at most 2 decimal places." only appears for pasted text; other amount input → "Enter a valid amount, like 1,250 or 1,250.50."; a date outside 1 Jan 2000…today → "Choose a date from 1 Jan 2000 to today.". Discard dialog: "Discard changes?" · "Your changes to this transaction will be lost." · **Keep editing** / **Discard**. Toasts: "Transaction saved", "Transaction deleted". Save shows a spinner and cannot be pressed twice.
 
 ### 5.5 Transactions (history)
 - **Purpose:** Browse, search, and filter all transactions.
@@ -375,6 +376,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Purpose:** Run database self-tests on the phone (see [TESTING_STRATEGY.md §4.4](TESTING_STRATEGY.md#44-on-device-database-self-tests-diagnostics-screen)).
 - **Components:** "Run database self-tests" button · results list (test name, ✓/✗, message) · summary (e.g. "18/18 passed") · SQLite version and schema version.
 - **Behaviour:** Uses a separate temporary database file; never touches the user's data; deletes the temporary file afterwards.
+- **Implementation (Phase 3):** `app/diagnostics.tsx`, reached from Settings → Developer (shown only when `__DEV__`); in a release build the route redirects to Home. Runs DEV-01…DEV-16 except DEV-15 (Phase 7) and the adapter contract AC-01…AC-13 on `hisaab_selftest.db` — 28 checks; each result shows ✓/✗ **and** "Passed"/"Failed: …" (status is not shown by colour alone).
 
 ---
 

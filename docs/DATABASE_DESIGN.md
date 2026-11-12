@@ -347,7 +347,7 @@ JavaScript numbers represent integers exactly only up to `Number.MAX_SAFE_INTEGE
 - Storing the **local date as text** avoids time-zone bugs (for example, a 1 a.m. expense in Pakistan appearing on the previous day if stored as UTC midnight).
 - Text dates in `YYYY-MM-DD` sort and compare correctly as strings, so range queries use `date >= :start AND date < :endExclusive`.
 - **Valid range:** `2000-01-01` to today (D-17). The database checks the format, the calendar validity (e.g. rejects `2026-02-30`) and the lower bound; the app checks "not in the future".
-- **Week:** Monday–Sunday (D-25), computed with `date-fns` (`weekStartsOn: 1`).
+- **Week:** Monday–Sunday (D-25), computed with `date-fns` (`weekStartsOn: 1`). *(Phase 3 needs no week calculation; `date-fns` is evaluated with Reports in Phase 6, D-59. Day and month helpers are in `src/lib/dates.ts`.)*
 - **Display:** "Today", "Yesterday", otherwise `Tue, 3 Nov` (current year) or `3 Nov 2025` (other years).
 - If the user changes the phone's date or time zone, existing transactions keep their stored dates.
 
@@ -552,6 +552,8 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 | `BUDGET_CATEGORY_NOT_EXPENSE` | Budget on an income category | "Budgets can only be set for expense categories." |
 | SQLite `UNIQUE` | Duplicate category name / budget month | Field-specific message |
 | SQLite `FOREIGN KEY` | Deleting a category in use (by transactions or budget history, D-53) | "This category is used by transactions or budgets — archive it instead." |
+| Service `NOT_FOUND` | Editing or deleting a transaction that no longer exists | "This transaction no longer exists." (D-59) |
+| Service `CATEGORY_NOT_FOUND` | Saving with a category that no longer exists | "This category no longer exists. Choose another one." (D-59) |
 | SQLite `CHECK` | Invalid amount, date, or text length | Field-specific message (normally caught earlier by validation) |
 
 The app maps these codes to friendly messages in one place (`src/db/errors.ts`). The validation layer should catch almost all problems first; database errors are the last line of defence.

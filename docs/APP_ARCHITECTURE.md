@@ -218,6 +218,8 @@ To keep the design simple and safe, every data screen reacts to **any** version 
 
 Covered by tests: refresh after each operation type, refresh on focus, and the foreground date-change case (using a controllable clock in tests).
 
+**Implementation (Phase 3):** `src/providers/DataVersionProvider.tsx` holds the counter and bumps it when `AppState` returns to `active`; `useTransactionActions` bumps it once after each committed create, edit or delete. Data hooks use `useAsyncData` (`src/features/transactions/hooks/useTransactionData.ts`), which keys each load by data version and local date and, for Home, keeps the previous figures while reloading. Tab screens stay mounted, so a version change reloads Home immediately when a modal closes.
+
 ## 6. Validation strategy
 
 | Layer | What it checks | Tool |
@@ -261,6 +263,8 @@ Because the same rule is enforced in more than one layer, the layers must agree.
 | Unexpected render error | Root error boundary (Expo Router's `ErrorBoundary` export) with a restart prompt |
 
 The app never shows raw SQL errors or stack traces to the user.
+
+**Implementation (Phase 3, task 11):** `src/db/errors.ts` — `userMessage(error, fallback)` maps the codes of `DbError` and of the services (which use the same names for the same causes) to the DATABASE_DESIGN.md §11 messages and otherwise returns the screen's fallback; `logError` writes the code and library detail with `console.error` in development builds only.
 
 ## 8. Theming
 

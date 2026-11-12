@@ -177,6 +177,8 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 - [ ] All TC-TXN, TC-VAL, TC-DSH (except budget snapshot), TC-ONB and TC-PER cases pass on the phone, except the cases deferred to later phases by D-52.
 - [ ] Balance and monthly totals match hand-calculated expected values.
 
+**Status (12 November 2026):** tasks 1–12 implemented on `phase-3/database-transactions`; automated checks pass; device tests and the on-phone Diagnostics run are pending ([test report](test-reports/phase-3.md)). Acceptance criteria are ticked only after the device tests.
+
 **Git milestone:** `feat: add sqlite database, migrations and transaction management` → tag `phase-3-complete`.
 
 ---
