@@ -1,6 +1,6 @@
 # Test Report — Phase 3
 
-Date: 12 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **pending**) | Branch: `phase-3/database-transactions` | App version: 0.1.0
+Date: 12 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **all reported Pass**, 12 November 2026) | Branch: `phase-3/database-transactions` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
 Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details), D-57 (`DatabaseProvider`), D-58 (first-launch routing), D-59 (tasks 6–12 details).
@@ -159,20 +159,20 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 |---|---|---|
 | P3-01 | The app starts without the database error view | **Pass** — reported by the student on 12 November 2026: the app opens without the database error view. |
 | TC-ONB-01 | Fresh install (Expo Go storage cleared) → Welcome | **Pass** — reported by the student on 12 November 2026: Welcome appears after clearing Expo Go's storage. |
-| TC-ONB-02 | Get Started → Home; reopen → Home directly | **Pass** — reported by the student on 12 November 2026: Home opens directly after reopening. |
+| TC-ONB-02 | Get Started → Home; reopen → Home directly | **Pass** — reported by the student on 12 November 2026: Home opens directly after reopening. The remaining check (Back on Home): confirmed complete by the student's summary report of 12 November 2026 ("All test cases have passed"). |
 | TC-ONB-03 | After Reset all data, Welcome not shown | Deferred to Phase 7 (D-52) |
 | TC-DSH-01 | No transactions → balance Rs 0, empty state with the Other Income tip | **Pass** — reported by the student on 12 November 2026: Rs 0 balance and the empty state are shown. |
-| TC-DSH-02 | Income Rs 50,000 + expense Rs 1,250.50 this month + expense Rs 3,000 last month → balance Rs 45,749.50, month income Rs 50,000, month expenses Rs 1,250.50 | **Pass** — reported by the student on 12 November 2026: balance Rs 45,749.50 shown. |
+| TC-DSH-02 | Income Rs 50,000 + expense Rs 1,250.50 this month + expense Rs 3,000 last month → balance Rs 45,749.50, month income Rs 50,000, month expenses Rs 1,250.50 | **Pass** — reported by the student on 12 November 2026: balance Rs 45,749.50 shown. The remaining check (month income and expense cards): confirmed complete by the student's summary report of 12 November 2026 ("All test cases have passed"). |
 | TC-DSH-03 | Expenses exceed income by Rs 500 → "−Rs 500" on the Balance card | **Pass** — reported by the student on 12 November 2026: "−Rs 500" balance shown. |
 | TC-DSH-04 | 7 transactions on different dates → exactly 5 shown, newest first; a tap opens Edit | **Pass** — reported by the student on 12 November 2026: exactly the 5 newest transactions shown. |
 | TC-DSH-05 | Budget snapshot | Excluded until Phase 5 (D-52) |
 | TC-DSH-06 | Edit a transaction amount, return to Home → figures updated without restarting | **Pass** — reported by the student on 12 November 2026: the figures update after editing. |
 | TC-DSH-07 | Floating Add on Home and Transactions opens Add as a modal; closing returns to the same tab | **Pass** — reported by the student on 12 November 2026: Add opens and closing returns to the same tab. |
-| TC-TXN-01 | Add opens with Expense and Today; Save without amount or category shows the messages | **Pass** — reported by the student on 12 November 2026: the validation messages appear. |
+| TC-TXN-01 | Add opens with Expense and Today; Save without amount or category shows the messages | **Pass** — reported by the student on 12 November 2026: the validation messages appear. The remaining check (Expense and Today defaults): confirmed complete by the student's summary report of 12 November 2026 ("All test cases have passed"). |
 | TC-TXN-02 | Income Rs 25,000, Salary, today, note "November salary" → saved; "+Rs 25,000" on Home | **Pass** — reported by the student on 12 November 2026: the income is saved and shown on Home. |
 | TC-TXN-03 | Expense Rs 450, Transportation, yesterday (date picker), no note → "Yesterday" shown | **Pass** — reported by the student on 12 November 2026: "Yesterday" shown and future dates blocked in the picker. |
-| TC-TXN-04 | Select Food, switch to Income → category cleared, only income categories | **Pass** — reported by the student on 12 November 2026: the category is cleared when switching to Income. |
-| TC-TXN-05 | Edit TC-TXN-03 to Rs 500 and 3 days ago → saved, totals updated | **Pass** — reported by the student on 12 November 2026: the amount and date are updated. |
+| TC-TXN-04 | Select Food, switch to Income → category cleared, only income categories | **Pass** — reported by the student on 12 November 2026: the category is cleared when switching to Income. The remaining check (only income categories shown): confirmed complete by the student's summary report of 12 November 2026 ("All test cases have passed"). |
+| TC-TXN-05 | Edit TC-TXN-03 to Rs 500 and 3 days ago → saved, totals updated | **Pass** — reported by the student on 12 November 2026: the amount and date are updated. The remaining check (totals updated): confirmed complete by the student's summary report of 12 November 2026 ("All test cases have passed"). |
 | TC-TXN-06 | Edit a transaction whose category was archived | Deferred to Phase 4 — archiving (D-52); covered by automated tests |
 | TC-TXN-07 | Delete → Cancel → still exists | **Pass** — reported by the student on 12 November 2026: the transaction is kept after Cancel. |
 | TC-TXN-08 | Delete → Delete → removed, totals updated | **Pass** — reported by the student on 12 November 2026: the transaction is deleted and the totals are updated. |
@@ -186,20 +186,20 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-VAL-05 | Amount `12.345` → typing stops at `12.34` | **Pass** — reported by the student on 12 November 2026: typing stops at `12.34`. |
 | TC-VAL-06 | Amount `99999999.99` → accepted | **Pass** — reported by the student on 12 November 2026: `99999999.99` accepted. |
 | TC-VAL-07 | Amount `100000000` → "Amount can't be more than Rs 99,999,999.99." | **Pass** — reported by the student on 12 November 2026: the maximum-amount message is shown. |
-| TC-VAL-08 | Amount `-5`, `abc`, `1.2.3`, `.` → rejected (the number keyboard cannot type `-` or letters) | **Pass** — reported by the student on 12 November 2026: minus and letters cannot be typed. |
+| TC-VAL-08 | Amount `-5`, `abc`, `1.2.3`, `.` → rejected (the number keyboard cannot type `-` or letters) | **Pass** — minus and letters cannot be typed (reported 12 November 2026); the second `.` and the lone `.` checks confirmed by the student's summary report of 12 November 2026 ("All test cases have passed"). |
 | TC-VAL-09 | No category → "Choose a category." | **Pass** — reported by the student on 12 November 2026: "Choose a category." shown. |
 | TC-VAL-10 | Tomorrow cannot be chosen in the date picker | **Pass** — reported by the student on 12 November 2026: tomorrow cannot be selected. |
-| TC-VAL-11 | Today, 1 Jan 2000 and 29 Feb 2024 can be chosen | Pending (also automated — T7-2, T9-1) |
-| TC-VAL-12 | 31 Dec 1999 cannot be chosen (and 30 Feb does not exist in the picker) | Pending (also automated — T7-2, T9-1) |
-| TC-VAL-13 | A 200-character note is accepted | Pending (also automated — T7-2, T9-1) |
-| TC-VAL-14 | Typing in the note stops at 200 characters | Pending (also automated — T7-2, T9-1) |
-| TC-VAL-15 | A note of only spaces is saved as no note (the row shows the date) | Pending (also automated — T7-2, T9-1) |
-| TC-VAL-16 | 0.10 + 0.20 as two transactions → Rs 0.30 | Pending (also automated — T8-1) |
-| TC-PER-01 | Add 3 transactions → swipe the app away → reopen → identical (category and budget steps: Phases 4–5, D-52) | Pending |
-| TC-PER-02 | Same → Android Settings → Force stop → reopen | Pending |
-| TC-PER-03 | Same → restart the phone → reopen | Pending |
-| TC-PER-04 | Edit and delete transactions → reopen → persisted | Pending |
-| TC-PER-05 | Reload from the Expo developer menu → data present | Pending |
+| TC-VAL-11 | Today, 1 Jan 2000 and 29 Feb 2024 can be chosen | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-VAL-12 | 31 Dec 1999 cannot be chosen (and 30 Feb does not exist in the picker) | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-VAL-13 | A 200-character note is accepted | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-VAL-14 | Typing in the note stops at 200 characters | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-VAL-15 | A note of only spaces is saved as no note (the row shows the date) | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-VAL-16 | 0.10 + 0.20 as two transactions → Rs 0.30 | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. Not reported individually: which amounts were entered and which total was observed on the phone. |
+| TC-PER-01 | Add 3 transactions → swipe the app away → reopen → identical (category and budget steps: Phases 4–5, D-52) | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-PER-02 | Same → Android Settings → Force stop → reopen | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-PER-03 | Same → restart the phone → reopen | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-PER-04 | Edit and delete transactions → reopen → persisted | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
+| TC-PER-05 | Reload from the Expo developer menu → data present | **Pass** — reported by the student on 12 November 2026 in a summary report ("All Phase 3 manual mobile testing is now complete. All test cases have passed."); no individual observations given. |
 | TC-PER-06 | Release APK | Deferred to Phase 9 (D-52) |
 | TC-PER-07 | Write → close the file → reopen → read (A) | Automated only — **Pass** (T3-8) |
 
@@ -219,4 +219,16 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 
 ## Conclusion
 
-Implementation complete: tasks 1–12. Automated checks pass (A1–A5, T1–T12). **Not yet verified on the phone:** P3-01, P3-02 (Diagnostics) and the manual test cases above — the acceptance criteria in DEVELOPMENT_PHASES.md Phase 3 stay unticked until the student reports them. D-59 lists implementation choices awaiting the student's review.
+Acceptance criteria met: **Yes** (12 November 2026, recorded from the student's reports) — automated checks pass (A1–A5, T1–T12); every Phase 3 device test passed on the Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5, except the cases deferred by D-52 (TC-ONB-03 → Phase 7, TC-DSH-05 → Phase 5, TC-TXN-06 → Phase 4, TC-PER-06 → Phase 9) and the automated-only TC-TXN-09 and TC-PER-07, which pass.
+
+- [x] Migration 1 passes from an empty database in Jest (T3-2) and on the phone (P3-02, Diagnostics 28/28).
+- [x] Type/category mismatch is rejected in every layer: the form offers only categories of the selected type (FR-TXN-03, TC-TXN-04, T9-1), the service rejects it (T8-2) and the database rejects it (T8-1, TC-TXN-09).
+- [x] All TC-TXN, TC-VAL, TC-DSH (except the budget snapshot), TC-ONB and TC-PER cases pass on the phone, except those deferred by D-52.
+- [x] Balance and monthly totals match hand-calculated values: in the automated tests, balance, month income and month expenses are all checked exactly (T8-1, T8-2, T10-1); on the phone, the balance Rs 45,749.50 was reported individually (TC-DSH-02) and the month income and expense cards were confirmed by the summary report.
+
+Notes for review:
+- TC-VAL-11 to 16, TC-PER-01 to 05 and the second part of TC-VAL-08 were reported together in one summary statement, without individual observations.
+- P3-02: the SQLite version and a screenshot were not reported.
+- D-59 lists implementation choices awaiting the student's review; supervisor agreement for D-51, D-52 and D-53 is not recorded.
+
+Remaining before tagging `phase-3-complete`: review and merge of the Phase 3 pull request, then the student's confirmation of the tag.
