@@ -163,7 +163,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-ONB-03 | After Reset all data, Welcome not shown | Deferred to Phase 7 (D-52) |
 | TC-DSH-01 | No transactions → balance Rs 0, empty state with the Other Income tip | **Pass** — reported by the student on 12 November 2026: Rs 0 balance and the empty state are shown. |
 | TC-DSH-02 | Income Rs 50,000 + expense Rs 1,250.50 this month + expense Rs 3,000 last month → balance Rs 45,749.50, month income Rs 50,000, month expenses Rs 1,250.50 | **Pass** — reported by the student on 12 November 2026: balance Rs 45,749.50 shown. |
-| TC-DSH-03 | Expenses exceed income by Rs 500 → "−Rs 500" on the Balance card | Pending |
+| TC-DSH-03 | Expenses exceed income by Rs 500 → "−Rs 500" on the Balance card | **Pass** — reported by the student on 12 November 2026: "−Rs 500" balance shown. |
 | TC-DSH-04 | 7 transactions on different dates → exactly 5 shown, newest first; a tap opens Edit | Pending |
 | TC-DSH-05 | Budget snapshot | Excluded until Phase 5 (D-52) |
 | TC-DSH-06 | Edit a transaction amount, return to Home → figures updated without restarting | Pending |
