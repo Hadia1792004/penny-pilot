@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { DatabaseProvider } from '@/providers/DatabaseProvider';
+import { OnboardingProvider, useOnboarding } from '@/providers/OnboardingProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
 
@@ -12,17 +13,22 @@ import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } fr
 // so Back always returns to the app instead of exiting.
 export const unstable_settings = { anchor: '(tabs)' };
 
-// Keep the native splash visible until the Inter fonts and the database are ready (§5.1).
+// Keep the native splash visible until the fonts, the database and the onboarding flag are
+// ready (§5.1, APP_ARCHITECTURE.md §3.1).
 SplashScreen.preventAutoHideAsync();
 
-/** Hides the splash once the database is ready or has failed (its error view replaces the app). */
 function hideSplash() {
   void SplashScreen.hideAsync();
 }
 
+/** On a database error its error view replaces the app at once; when ready, wait for onboarding. */
+function hideSplashOnDatabaseError(status: 'ready' | 'error') {
+  if (status === 'error') hideSplash();
+}
+
 /**
- * Root layout: loads the fonts, then opens the database (APP_ARCHITECTURE.md §3.1) and provides
- * the theme, database and toasts to the whole app.
+ * Root layout: loads the fonts, opens the database and reads the onboarding flag
+ * (APP_ARCHITECTURE.md §3.1), then provides the theme, database and toasts to the whole app.
  */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -41,18 +47,25 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <DatabaseProvider onSettled={hideSplash}>
-        <ToastProvider>
-          <RootStack />
-        </ToastProvider>
+      <DatabaseProvider onSettled={hideSplashOnDatabaseError}>
+        <OnboardingProvider onReady={hideSplash}>
+          <ToastProvider>
+            <RootStack />
+          </ToastProvider>
+        </OnboardingProvider>
       </DatabaseProvider>
     </ThemeProvider>
   );
 }
 
-/** Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). */
+/**
+ * Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). Until
+ * Get Started is tapped only Welcome is reachable; afterwards Welcome is not (D-58), so a link to
+ * it opens Home and Back never returns to it.
+ */
 function RootStack() {
   const theme = useTheme();
+  const { complete } = useOnboarding();
 
   return (
     <NavigationThemeProvider value={toNavigationTheme(theme)}>
@@ -67,17 +80,21 @@ function RootStack() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="transaction/new"
-          options={{ title: 'New transaction', presentation: 'modal' }}
-        />
-        <Stack.Screen name="transaction/[id]" options={{ title: 'Edit transaction' }} />
-        <Stack.Screen name="categories/index" options={{ title: 'Manage categories' }} />
-        <Stack.Screen name="categories/new" options={{ title: 'New category' }} />
-        <Stack.Screen name="categories/[id]" options={{ title: 'Edit category' }} />
-        <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
+        <Stack.Protected guard={complete} redirectTo="/welcome">
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="transaction/new"
+            options={{ title: 'New transaction', presentation: 'modal' }}
+          />
+          <Stack.Screen name="transaction/[id]" options={{ title: 'Edit transaction' }} />
+          <Stack.Screen name="categories/index" options={{ title: 'Manage categories' }} />
+          <Stack.Screen name="categories/new" options={{ title: 'New category' }} />
+          <Stack.Screen name="categories/[id]" options={{ title: 'Edit category' }} />
+          <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!complete}>
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        </Stack.Protected>
         <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
       </Stack>
     </NavigationThemeProvider>

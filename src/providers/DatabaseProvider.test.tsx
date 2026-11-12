@@ -68,6 +68,7 @@ describe('DatabaseProvider', () => {
 
     expect(await screen.findByText('13 categories')).toBeOnTheScreen();
     expect(onSettled).toHaveBeenCalledTimes(1);
+    expect(onSettled).toHaveBeenCalledWith('ready');
     expect(consoleError).not.toHaveBeenCalled();
   });
 
@@ -110,6 +111,7 @@ describe('DatabaseProvider', () => {
     expect(screen.queryByText('13 categories')).toBeNull();
     // The splash hides so the error view is visible; details go to the development log only.
     expect(onSettled).toHaveBeenCalledTimes(1);
+    expect(onSettled).toHaveBeenCalledWith('error');
     expect(consoleError).toHaveBeenCalledWith(
       'The database could not be opened.',
       expect.any(Error),

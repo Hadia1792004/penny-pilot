@@ -1,7 +1,8 @@
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { screen } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
 import { darkColors } from '@/theme';
+import { renderApp } from '@/test/renderApp';
 
 /** The whole app follows the phone's dark colour scheme (P1-09, automated part). */
 
@@ -17,7 +18,7 @@ const colorOf = (text: string) => StyleSheet.flatten(screen.getByText(text).prop
 
 describe('dark theme', () => {
   it('renders Home with the dark palette', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
     expect(colorOf('Hisaab')).toBe(darkColors.textPrimary);
     expect(colorOf('Available balance')).toBe(darkColors.onPrimary);
@@ -27,7 +28,7 @@ describe('dark theme', () => {
   });
 
   it('renders stack screens with the dark palette', async () => {
-    await renderRouter('./app', { initialUrl: '/about' });
+    await renderApp({ initialUrl: '/about' });
 
     expect(colorOf('What Hisaab does')).toBe(darkColors.textPrimary);
   });

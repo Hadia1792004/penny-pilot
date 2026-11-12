@@ -1,6 +1,7 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import type { TransactionType } from '@/lib/money';
+import { renderApp } from '@/test/renderApp';
 
 /** Add Transaction when a type has no active categories (§5.4). */
 
@@ -19,7 +20,7 @@ jest.setTimeout(30_000);
 
 describe('Add Transaction with no income categories', () => {
   it('says there are no active income categories instead of an empty grid', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    await renderApp({ initialUrl: '/transaction/new' });
     expect(screen.getByRole('button', { name: 'Food & Groceries' })).toBeOnTheScreen();
 
     await act(async () => {

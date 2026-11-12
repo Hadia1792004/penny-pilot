@@ -1,4 +1,6 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+
+import { renderApp } from '@/test/renderApp';
 
 /** Budgets with no budget set (§5.6 empty state). */
 
@@ -13,7 +15,7 @@ jest.setTimeout(30_000);
 
 describe('Budgets with no budgets', () => {
   it('explains budgets and offers "Set overall budget", which opens the sheet', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     expect(screen.getByText('No budgets yet')).toBeOnTheScreen();
     expect(

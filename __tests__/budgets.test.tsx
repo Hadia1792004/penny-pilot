@@ -1,7 +1,8 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 
 import { formatMonthYear } from '@/lib/dates';
+import { renderApp } from '@/test/renderApp';
 
 /** Budgets (UI_UX_AND_BRANDING.md §5.6) with Phase 2 sample data for the current month. */
 
@@ -26,7 +27,7 @@ afterEach(() => {
 
 describe('Budgets', () => {
   it('shows the current month; next is disabled and previous explains Phase 5', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     expect(screen.getByRole('header', { name: MONTH })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
@@ -36,7 +37,7 @@ describe('Budgets', () => {
   });
 
   it('shows the overall budget with spent, limit, remaining and status', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     expect(
       screen.getByRole('button', {
@@ -48,7 +49,7 @@ describe('Budgets', () => {
   });
 
   it('lists one category budget per status, with the status as text', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     for (const [name, label] of [
       ['Shopping budget, 4,500 rupees of 4,000 rupees, Over budget', 'Over budget'],
@@ -64,7 +65,7 @@ describe('Budgets', () => {
   });
 
   it('edits the overall budget in the sheet, with the "applies from" helper', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     await press(/^Overall budget, /);
 
@@ -85,7 +86,7 @@ describe('Budgets', () => {
   });
 
   it('edits a category budget with the category fixed, and confirms before removing', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     await press(/^Shopping budget, /);
     expect(screen.getByLabelText('Monthly limit (Rs)').props.value).toBe('4,000');
@@ -100,7 +101,7 @@ describe('Budgets', () => {
   });
 
   it('adds a category budget for an expense category that has none', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     await press('Add category budget');
 

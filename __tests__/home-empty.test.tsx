@@ -1,4 +1,6 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+
+import { renderApp } from '@/test/renderApp';
 
 /** Home empty states (§5.3, FR-DSH-06): no transactions and no overall budget. */
 
@@ -13,7 +15,7 @@ jest.setTimeout(30_000);
 
 describe('Home with no data', () => {
   it('shows Rs 0 and the first-transaction tip, without "See all"', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
     expect(screen.getByLabelText('Available balance, 0 rupees')).toBeOnTheScreen();
     expect(screen.getByText('No transactions yet')).toBeOnTheScreen();
@@ -25,7 +27,7 @@ describe('Home with no data', () => {
   });
 
   it('prompts to set a monthly budget and links to Budgets', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
     expect(screen.getByText('Set a monthly budget')).toBeOnTheScreen();
     await act(async () => {

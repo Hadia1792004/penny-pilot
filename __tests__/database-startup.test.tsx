@@ -3,6 +3,7 @@ import * as SQLite from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { DATABASE_ERROR_MESSAGE } from '@/components/common';
+import { renderApp } from '@/test/renderApp';
 
 /**
  * App start with the database (APP_ARCHITECTURE.md §3.1, UI_UX_AND_BRANDING.md §5.1): the splash
@@ -43,7 +44,7 @@ describe('app start with the database', () => {
   });
 
   it('hides the splash and opens Home once the database is ready', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp();
 
     expect(await screen.findByText('Hisaab')).toBeOnTheScreen();
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
@@ -52,7 +53,8 @@ describe('app start with the database', () => {
 
   it('replaces the app with the error view, and Try again recovers', async () => {
     openDatabase.mockRejectedValueOnce(new Error('unable to open database file'));
-    await renderRouter('./app', { initialUrl: '/' });
+    // The retry then gets an onboarded database, so Try again shows Home.
+    await renderApp();
 
     expect(await screen.findByText(DATABASE_ERROR_MESSAGE)).toBeOnTheScreen();
     expect(screen.queryByText('Hisaab')).toBeNull();

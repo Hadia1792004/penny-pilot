@@ -1,7 +1,8 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 
 import { MINUS_SIGN } from '@/lib/money';
+import { renderApp } from '@/test/renderApp';
 
 /** Home (Dashboard) with Phase 2 sample data — UI_UX_AND_BRANDING.md §5.3. */
 
@@ -18,7 +19,7 @@ afterEach(() => {
 
 describe('Home', () => {
   it('shows the balance, this month’s totals and the budget snapshot', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
     // Sample: Rs 62,000 income − Rs 11,750 expenses.
     expect(screen.getByLabelText('Available balance, 50,250 rupees')).toBeOnTheScreen();
@@ -35,7 +36,7 @@ describe('Home', () => {
   });
 
   it('lists exactly the 5 most recent transactions, newest first (FR-DSH-03)', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
     const rows = screen.getAllByRole('button', { name: /^(Income|Expense), / });
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
@@ -50,7 +51,7 @@ describe('Home', () => {
   });
 
   it('opens Edit Transaction from a row', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
     await act(async () => {
       await fireEvent.press(
@@ -61,7 +62,7 @@ describe('Home', () => {
   });
 
   it('"See all" opens Transactions and the budget snapshot opens Budgets', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
     await act(async () => {
       await fireEvent.press(screen.getByRole('button', { name: 'See all' }));

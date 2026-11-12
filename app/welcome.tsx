@@ -1,9 +1,11 @@
-import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, Icon, type IconName } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
+import { useOnboarding } from '@/providers/OnboardingProvider';
+import { useToast } from '@/providers/ToastProvider';
 import { iconSize, radius, spacing, useTheme } from '@/theme';
 
 const VALUE_POINTS: { icon: IconName; text: string }[] = [
@@ -18,12 +20,22 @@ const BAR_WIDTH = spacing.lg;
 const BAR_HEIGHTS = [spacing.xl, spacing.xxxl, spacing.xxxl + spacing.xl] as const;
 
 /**
- * Welcome (§5.2). Get Started closes Welcome and shows Home, so Back does not return here. Showing
- * it only on first launch and saving `onboarding_complete` arrive with the database in Phase 3.
+ * Welcome (§5.2), shown only until Get Started is tapped (FR-ONB-01, 02). Get Started saves
+ * `onboarding_complete`; the root stack then replaces Welcome with Home, so Back does not return
+ * here (D-58). If saving fails, a toast explains and the app still opens.
  */
 export default function WelcomeScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { finish } = useOnboarding();
+  const { showToast } = useToast();
+  const [saving, setSaving] = useState(false);
+
+  const getStarted = async () => {
+    setSaving(true);
+    const saved = await finish();
+    if (!saved) showToast("Couldn't save your progress. Welcome will show again next time.");
+  };
 
   return (
     <View
@@ -69,9 +81,7 @@ export default function WelcomeScreen() {
           ))}
         </View>
       </View>
-      {/* dismissTo returns to the Home already anchored under Welcome instead of adding a
-          second one, so Back on Home leaves the app (§4.1) rather than showing Home again. */}
-      <Button label="Get Started" onPress={() => router.dismissTo('/')} />
+      <Button label="Get Started" onPress={getStarted} loading={saving} />
     </View>
   );
 }

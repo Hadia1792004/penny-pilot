@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 
+import { renderApp } from '@/test/renderApp';
+
 /** Add and Edit Transaction (UI_UX_AND_BRANDING.md §5.4), static in Phase 2. */
 
 // Rendering the full router is slow on a cold Jest cache.
@@ -24,7 +26,7 @@ const selectedCategories = () =>
 
 describe('Add Transaction', () => {
   it('opens as Expense with today’s date and the 9 expense categories (TC-TXN-01)', async () => {
-    const result = await renderRouter('./app', { initialUrl: '/transaction/new' });
+    const result = await renderApp({ initialUrl: '/transaction/new' });
 
     expect(hasHeaderTitle(result, 'New transaction')).toBe(true);
     expect(screen.getByRole('tab', { name: 'Expense' })).toBeSelected();
@@ -37,7 +39,7 @@ describe('Add Transaction', () => {
   });
 
   it('formats the amount while typing and counts note characters', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    await renderApp({ initialUrl: '/transaction/new' });
 
     await act(async () => {
       await fireEvent.changeText(screen.getByLabelText('Amount in rupees'), '1250.5');
@@ -49,7 +51,7 @@ describe('Add Transaction', () => {
   });
 
   it('switching type clears the category and shows a hint (TC-TXN-04)', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    await renderApp({ initialUrl: '/transaction/new' });
 
     await press('Food & Groceries');
     expect(selectedCategories()).toEqual(['Food & Groceries']);
@@ -67,7 +69,7 @@ describe('Add Transaction', () => {
   });
 
   it('hints only when a category is cleared, and ignores the selected type (TC-TXN-04)', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    await renderApp({ initialUrl: '/transaction/new' });
     const pressTab = async (name: string) => {
       await act(async () => {
         await fireEvent.press(screen.getByRole('tab', { name }));
@@ -89,7 +91,7 @@ describe('Add Transaction', () => {
   });
 
   it('switching type with no category chosen shows no hint', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    await renderApp({ initialUrl: '/transaction/new' });
 
     await act(async () => {
       await fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
@@ -100,14 +102,14 @@ describe('Add Transaction', () => {
   });
 
   it('Save explains that saving arrives in Phase 3 (nothing is saved)', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    await renderApp({ initialUrl: '/transaction/new' });
 
     await press('Save');
     expect(screen.getByText('Saving arrives in Phase 3.')).toBeOnTheScreen();
   });
 
   it('Close returns to Home and Manage opens Manage Categories', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/new' });
+    await renderApp({ initialUrl: '/transaction/new' });
 
     await press('Manage');
     expect(screen).toHavePathname('/categories');
@@ -122,7 +124,7 @@ describe('Add Transaction', () => {
 
 describe('Edit Transaction', () => {
   it('is filled in from the transaction (TC-TXN-05 layout)', async () => {
-    const result = await renderRouter('./app', { initialUrl: '/transaction/1' });
+    const result = await renderApp({ initialUrl: '/transaction/1' });
 
     expect(hasHeaderTitle(result, 'Edit transaction')).toBe(true);
     expect(screen.getByLabelText('Amount in rupees').props.value).toBe('1,250');
@@ -131,7 +133,7 @@ describe('Edit Transaction', () => {
   });
 
   it('shows an income transaction as Income', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/3' });
+    await renderApp({ initialUrl: '/transaction/3' });
 
     expect(screen.getByRole('tab', { name: 'Income' })).toBeSelected();
     expect(selectedCategories()).toEqual(['Salary']);
@@ -139,7 +141,7 @@ describe('Edit Transaction', () => {
   });
 
   it('asks before deleting: Cancel keeps it, Delete explains Phase 3 (TC-TXN-07/08 layout)', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/1' });
+    await renderApp({ initialUrl: '/transaction/1' });
 
     await press('Delete transaction');
     const dialogTitle = screen.getByRole('header', { name: 'Delete this transaction?' });
@@ -156,7 +158,7 @@ describe('Edit Transaction', () => {
   });
 
   it('shows "not found" for an unknown id', async () => {
-    await renderRouter('./app', { initialUrl: '/transaction/42' });
+    await renderApp({ initialUrl: '/transaction/42' });
 
     const notFound = screen.getByText('Transaction not found');
     expect(notFound).toBeOnTheScreen();

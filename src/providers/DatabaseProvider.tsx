@@ -20,8 +20,11 @@ type DatabaseState =
 
 type DatabaseProviderProps = {
   children: ReactNode;
-  /** Called when the database is ready or has failed — the root layout hides the splash. */
-  onSettled?: () => void;
+  /**
+   * Called when the database is ready or has failed. The root layout hides the splash on
+   * `'error'`; when `'ready'`, it waits for the onboarding flag first (D-58).
+   */
+  onSettled?: (status: 'ready' | 'error') => void;
   /** Opens the connection; tests pass a fake. */
   open?: () => Promise<OpenedDatabase>;
 };
@@ -86,10 +89,10 @@ export function DatabaseProvider({
     };
   }, [attempt, open]);
 
-  const settled = state.status === 'ready' || state.status === 'error';
+  const { status } = state;
   useEffect(() => {
-    if (settled) onSettled?.();
-  }, [settled, onSettled]);
+    if (status !== 'opening') onSettled?.(status);
+  }, [status, onSettled]);
 
   const retry = useCallback(() => {
     setState({ status: 'opening', retrying: true });
