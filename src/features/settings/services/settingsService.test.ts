@@ -1,0 +1,60 @@
+import { openDatabaseAsync } from 'expo-sqlite';
+
+import type { DbClient } from '@/db/client';
+import { openExpoDb } from '@/db/expoClient';
+import { runMigrations } from '@/db/migrate';
+import { MIGRATIONS } from '@/db/migrations';
+import { getSetting, setSetting } from '@/db/repositories/settingsRepository';
+
+import { completeOnboarding, isOnboardingComplete } from './settingsService';
+
+/** Onboarding flag (FR-ONB-02, D-58) on a real migrated test database. */
+
+let db: DbClient;
+
+beforeEach(async () => {
+  db = await openExpoDb(await openDatabaseAsync('hisaab.db'));
+  await runMigrations(db, MIGRATIONS);
+});
+
+describe('settingsService — onboarding', () => {
+  it('is not complete on a fresh database', async () => {
+    await expect(isOnboardingComplete(db)).resolves.toBe(false);
+  });
+
+  it('completeOnboarding stores "1" with the given time', async () => {
+    await completeOnboarding(db, '2026-11-12T10:00:00.000Z');
+
+    await expect(isOnboardingComplete(db)).resolves.toBe(true);
+    await expect(
+      db.getFirst("SELECT value, updated_at FROM settings WHERE key = 'onboarding_complete'"),
+    ).resolves.toEqual({ value: '1', updated_at: '2026-11-12T10:00:00.000Z' });
+  });
+
+  it('defaults the time to now', async () => {
+    const before = new Date().toISOString();
+    await completeOnboarding(db);
+
+    const row = await db.getFirst<{ updated_at: string }>(
+      "SELECT updated_at FROM settings WHERE key = 'onboarding_complete'",
+    );
+    expect(row?.updated_at && row.updated_at >= before).toBe(true);
+  });
+
+  it.each(['2', 'yes', 'true', ' 1', ''])(
+    'treats the invalid stored value %p as not complete',
+    async (value) => {
+      await setSetting(db, 'onboarding_complete', value, '2026-11-12T10:00:00.000Z');
+
+      await expect(isOnboardingComplete(db)).resolves.toBe(false);
+    },
+  );
+
+  it('treats a missing row as not complete', async () => {
+    await db.run("DELETE FROM settings WHERE key = 'onboarding_complete'");
+
+    await expect(isOnboardingComplete(db)).resolves.toBe(false);
+    await completeOnboarding(db);
+    await expect(getSetting(db, 'onboarding_complete')).resolves.toBe('1');
+  });
+});
