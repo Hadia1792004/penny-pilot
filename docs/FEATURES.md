@@ -67,7 +67,7 @@ This catalogue explains every proposed feature: its purpose, complexity, depende
 - **Custom categories:** name (1–30 characters, unique per type), type (fixed after creation), icon from a curated set of 24, colour from a curated palette of 12.
 - **Archive instead of delete:** categories in use are archived, not deleted, so history and reports stay complete.
 - **Deletion rules:**
-  - Categories used by any transaction **cannot be deleted**; they can only be archived.
+  - Categories used by any transaction, or with budget history (D-53), **cannot be deleted**; they can only be archived.
   - **Unused custom categories** may be deleted.
   - **Default categories can never be deleted** (they can be archived).
 - **Dependencies:** Database (Phase 3); management UI (Phase 4).

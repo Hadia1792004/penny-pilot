@@ -174,7 +174,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 **Acceptance criteria:**
 - [ ] Migration 1 passes from an empty database, both in Jest (`node:sqlite`) and on the phone (Diagnostics).
 - [ ] Type/category mismatch is rejected by validation, service, **and** database (tests for each layer).
-- [ ] All TC-TXN, TC-VAL, TC-DSH (except budget snapshot), TC-ONB and TC-PER cases pass on the phone.
+- [ ] All TC-TXN, TC-VAL, TC-DSH (except budget snapshot), TC-ONB and TC-PER cases pass on the phone, except the cases deferred to later phases by D-52.
 - [ ] Balance and monthly totals match hand-calculated expected values.
 
 **Git milestone:** `feat: add sqlite database, migrations and transaction management` → tag `phase-3-complete`.

@@ -114,7 +114,7 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 | FR-CAT-03 | Category names are 1–30 characters after trimming and unique per type, ignoring letter case (archived categories included). | Must |
 | FR-CAT-04 | Edit a category's name, icon, and colour. The **type cannot be changed** after creation. | Must |
 | FR-CAT-05 | Archive and restore categories. Archived categories are hidden from pickers for new transactions but remain visible in history and reports. | Must |
-| FR-CAT-06 | Delete a custom category only if no transaction uses it. Default categories cannot be deleted. | Must |
+| FR-CAT-06 | Delete a custom category only if no transaction and no budget record uses it (D-53). Default categories cannot be deleted. | Must |
 | FR-CAT-07 | Archiving a category with an active budget asks for confirmation and ends that budget from the current month. | Must |
 
 ### 3.5 Transaction history (HIS)
@@ -205,7 +205,7 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 | BR-05 | Budget percentage and status are calculated with integers using the threshold formula in [DATABASE_DESIGN.md §6.4](DATABASE_DESIGN.md#64-calculations): warning when `spent ≥ floor((4 × limit + 4) / 5)`, limit reached when `spent = limit`, over budget when `spent > limit`. (Corrected by D-44; the earlier `spent × 100` against `limit × 80` form is superseded.) |
 | BR-06 | Only budgets for the current month can be changed. Changes are stored with effective month = current month. |
 | BR-07 | A category's type never changes; a transaction's type always equals its category's type. |
-| BR-08 | Categories used by a transaction cannot be deleted; default categories cannot be deleted. |
+| BR-08 | Categories used by a transaction or with budget history cannot be deleted (D-53); default categories cannot be deleted. |
 | BR-09 | Transactions cannot be dated in the future or before 1 January 2000. |
 
 ## 6. Traceability

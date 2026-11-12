@@ -128,7 +128,7 @@ Income vs. expense is stored in `type`; the amount is always positive. Calculati
 | Field | Type | Key | Required | Validation / rule | Description |
 |---|---|---|---|---|---|
 | `id` | INTEGER | PK | Yes | Auto | Identifier |
-| `category_id` | INTEGER | FK → `categories.id` (`ON DELETE CASCADE`) | No | NULL = overall budget; otherwise must be an **expense** category | Budget scope |
+| `category_id` | INTEGER | FK → `categories.id` (`ON DELETE RESTRICT`, D-53) | No | NULL = overall budget; otherwise must be an **expense** category | Budget scope |
 | `effective_month` | TEXT | Unique with `category_id` | Yes | Exactly `YYYY-MM` (4-digit year, hyphen, 2-digit month `01`–`12`) and a valid calendar month (see §4.3.1) | First month this value applies to |
 | `amount_minor` | INTEGER | — | No | NULL, or 1 to 9,999,999,999 | Monthly limit in paisa; **NULL means "budget removed from this month"** |
 | `created_at` | TEXT | — | Yes | ISO UTC | Created time |
@@ -229,25 +229,25 @@ Verified against real SQLite (9 November 2026):
 - **Category deletion:**
   - A category used by **any transaction** cannot be deleted — including custom categories with transaction history. The `ON DELETE RESTRICT` foreign key on `transactions.category_id` blocks it; the user can only archive it. *(Verified.)*
   - Default categories can never be deleted (trigger). *(Verified.)*
-  - A custom category with **no transactions** can be deleted. If it has **budget history**, the current SQL (`ON DELETE CASCADE` on `budgets.category_id`) also deletes its budget records — see §5.5. *(Verified.)*
+  - A custom category with **no transactions and no budget history** can be deleted. If it has **budget history**, deletion is blocked by `ON DELETE RESTRICT` on `budgets.category_id`; it can only be archived (§5.5, D-53). *(Phase 0 verified the earlier `ON DELETE CASCADE` behaviour; the blocking behaviour is verified by the Phase 3 migration tests.)*
 - Income categories cannot have budgets (trigger).
 - Overall spending for month *M* = all expense transactions in *M*, regardless of category budgets (FR-BUD-07).
 
-### 5.5 Pending supervisor decision — deleting a category that has budget history
+### 5.5 Decision — deleting a category that has budget history
 
-> **Status: requires supervisor approval.** The SQL in §8 is unchanged until this is decided.
+> **Status: decided — option B (D-53, 12 November 2026).** Chosen by the student; the supervisor approval this section asked for is not recorded. The SQL in §8 uses `ON DELETE RESTRICT`. The options are kept below for reference.
 
-**Situation:** a custom category has never been used by a transaction, but the user once set a budget for it. Under the current design, deleting the category also deletes its budget records.
+**Situation:** a custom category has never been used by a transaction, but the user once set a budget for it. Under the original design (option A), deleting the category also deleted its budget records.
 
-**Consequences of the current design (Option A):**
+**Consequences of option A (not chosen):**
 - Past months' Budgets views no longer show that category's budget row. (Spending for it was always Rs 0, because it had no transactions.)
 - Overall budget history, transactions, balance, and reports are **not** affected.
 - The deletion cannot be undone.
 
 | Option | Behaviour | Changes needed if chosen |
 |---|---|---|
-| **A. Delete with consequence shown** (current SQL) | Deletion allowed; the confirmation dialog must state: *"This category's budget history will also be deleted. Past months will no longer show this budget. This can't be undone."* | Dialog wording in UI_UX_AND_BRANDING.md §5.10; a test case for the cascade |
-| **B. Block deletion if budget history exists** (recommended) | Category can only be archived, exactly like a category with transactions. No history is ever deleted. | `budgets.category_id` changes from `ON DELETE CASCADE` to `ON DELETE RESTRICT`; FR-CAT-06 wording; Category form message ("Has budget history — archive it instead"); test cases |
+| **A. Delete with consequence shown** (original SQL; not chosen) | Deletion allowed; the confirmation dialog must state: *"This category's budget history will also be deleted. Past months will no longer show this budget. This can't be undone."* | Dialog wording in UI_UX_AND_BRANDING.md §5.10; a test case for the cascade |
+| **B. Block deletion if budget history exists** (recommended; **chosen, D-53**) | Category can only be archived, exactly like a category with transactions. No history is ever deleted. | `budgets.category_id` changes from `ON DELETE CASCADE` to `ON DELETE RESTRICT`; FR-CAT-06 wording; Category form message ("Has budget history — archive it instead"); test cases |
 
 **Recommendation: Option B.** It is consistent with the rule that historical records are never removed, it is simpler to explain ("used categories — by transactions or budgets — are archived, not deleted"), and the only cost is that an unused category with a budget must be archived instead of deleted. Whichever option is approved will be recorded in the Decision Log as a new decision, and the affected documents will be updated together.
 
@@ -355,7 +355,7 @@ JavaScript numbers represent integers exactly only up to `Number.MAX_SAFE_INTEGE
 
 ## 8. Schema (migration 1)
 
-The following SQL is the proposed content of migration 1. It was **executed and tested during Phase 0** against SQLite 3.53.1 (68 automated checks covering every constraint, trigger, unique index, the budget-history queries, and the reset procedure; all passed). It will be re-verified against the SQLite version bundled with `expo-sqlite` in Phase 3.
+The following SQL is the proposed content of migration 1. It was **executed and tested during Phase 0** against SQLite 3.53.1 (68 automated checks covering every constraint, trigger, unique index, the budget-history queries, and the reset procedure; all passed). It will be re-verified against the SQLite version bundled with `expo-sqlite` in Phase 3. One change was made after Phase 0 testing: `budgets.category_id` is `ON DELETE RESTRICT` instead of `ON DELETE CASCADE` (D-53).
 
 ```sql
 -- Tables ---------------------------------------------------------------
@@ -388,7 +388,7 @@ CREATE TABLE transactions (
 
 CREATE TABLE budgets (
   id               INTEGER PRIMARY KEY,
-  category_id      INTEGER REFERENCES categories (id) ON DELETE CASCADE,
+  category_id      INTEGER REFERENCES categories (id) ON DELETE RESTRICT,
   effective_month  TEXT    NOT NULL CHECK (date(effective_month || '-01') IS (effective_month || '-01')),
   amount_minor     INTEGER CHECK (amount_minor IS NULL OR amount_minor BETWEEN 1 AND 9999999999),
   created_at       TEXT    NOT NULL,
@@ -538,7 +538,7 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 | `DEFAULT_CATEGORY_NOT_DELETABLE` | Deleting a default category | "Default categories can't be deleted, but you can archive them." |
 | `BUDGET_CATEGORY_NOT_EXPENSE` | Budget on an income category | "Budgets can only be set for expense categories." |
 | SQLite `UNIQUE` | Duplicate category name / budget month | Field-specific message |
-| SQLite `FOREIGN KEY` | Deleting a category in use | "This category is used by transactions — archive it instead." |
+| SQLite `FOREIGN KEY` | Deleting a category in use (by transactions or budget history, D-53) | "This category is used by transactions or budgets — archive it instead." |
 | SQLite `CHECK` | Invalid amount, date, or text length | Field-specific message (normally caught earlier by validation) |
 
 The app maps these codes to friendly messages in one place (`src/db/errors.ts`). The validation layer should catch almost all problems first; database errors are the last line of defence.

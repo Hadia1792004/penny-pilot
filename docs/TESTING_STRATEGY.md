@@ -219,6 +219,7 @@ Requirements covered: FR-TXN-04 (amount), FR-TXN-05 (date), FR-TXN-06 (note), FR
 | TC-CAT-10 | FR-CAT-06 | Delete used custom category | Blocked; "archive it instead" message (A) |
 | TC-CAT-11 | FR-CAT-06 | Delete default category | Not offered; database rejects (A) |
 | TC-CAT-12 | FR-CAT-07 | Archive category with active budget → confirm | Category archived; budget removed from current month; past months unchanged (A) |
+| TC-CAT-13 | FR-CAT-06 | Delete an unused custom category that has budget history | Blocked; "Has budget history — archive it instead." message; database rejects (D-53) (A) |
 
 ### 7.6 History (TC-HIS)
 

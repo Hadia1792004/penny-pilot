@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-51):
+Hard constraints (Decision Log D-01 … D-53):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -33,7 +33,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   device tests P2-01 to P2-13 passed and acceptance criteria are met, two with documented gaps
   (D-51). Tagged `phase-2-complete` on merge commit `60f6183` (12 November 2026). Screens still
   show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is saved.
-- **Phase 3** (database and transactions) has not started; it needs the student's approval.
+- **Phase 3** (database and transactions) is in progress on `phase-3/database-transactions`
+  (started 12 November 2026). Scope decisions: D-52 (device-test deferrals), D-53 (category
+  with budget history cannot be deleted).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything

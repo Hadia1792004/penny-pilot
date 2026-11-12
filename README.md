@@ -4,7 +4,7 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 2 — Design system and screens is complete (merged into `main`, tagged `phase-2-complete`). Phase 3 has not started.**
+> **Project status: Phase 2 — Design system and screens is complete (merged into `main`, tagged `phase-2-complete`). Phase 3 — Database and transactions is in progress on branch `phase-3/database-transactions`.**
 > Every screen is built and styled in light and dark themes with **hard-coded sample data** — nothing is saved yet. Automated checks and device tests P2-01 to P2-13 pass ([Phase 2 test report](docs/test-reports/phase-2.md); two acceptance criteria accepted with documented gaps, D-51). Phases 1 and 2 are complete and merged into `main` ([Phase 1 test report](docs/test-reports/phase-1.md)). The database, saving, budgets and reports logic arrive in Phases 3–7 — features below are **planned** for Version 1.
 
 ---
@@ -159,7 +159,7 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | 0 | Requirements, planning, documentation | 🟡 In review |
 | 1 | Project setup and navigation | 🟢 Complete — merged into `main` (PR #1); all automated checks and device tests P1-01–P1-11 passed (P1-01 accepted, D-50); tagged `phase-1-complete` (`30b1dc8`) — [test report](docs/test-reports/phase-1.md) |
 | 2 | Design system and screens | 🟢 Complete — merged into `main` (PR #2); all automated checks and device tests P2-01–P2-13 passed; acceptance criteria met (two with documented gaps, D-51); tagged `phase-2-complete` (`60f6183`) — [test report](docs/test-reports/phase-2.md) |
-| 3 | Database and transactions | ⚪ Not started |
+| 3 | Database and transactions | 🟡 In progress |
 | 4 | Categories and history | ⚪ Not started |
 | 5 | Budgets | ⚪ Not started |
 | 6 | Reports | ⚪ Not started |
