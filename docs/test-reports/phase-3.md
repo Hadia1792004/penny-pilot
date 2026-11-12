@@ -3,7 +3,7 @@
 Date: 12 November 2026 (in progress) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **not started**) | Branch: `phase-3/database-transactions` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
-Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details).
+Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design), D-56 (migration 1 details), D-57 (`DatabaseProvider`).
 
 ## Task 1 — SQLite verification
 
@@ -54,12 +54,33 @@ The adapter contract tests (APP_ARCHITECTURE.md §4.2) come with task 2.
 
 DBT-MIG-04 (upgrade from the previous version with data) applies from migration 2 onward. The migrations run on the phone through Diagnostics DEV-02 (task 12) and on app start (task 4).
 
+## Task 4 — Database at app start
+
+| # | Check | Result |
+|---|---|---|
+| T4-1 | `DatabaseProvider` opens and migrates the database and provides one `DbClient` (13 seeded categories read through `useDb()`) | **Pass** (`src/providers/DatabaseProvider.test.tsx`) |
+| T4-2 | Nothing renders and the splash stays while the database opens; the splash hides once it is ready | **Pass** (provider test and `__tests__/database-startup.test.tsx`) |
+| T4-3 | Open failure, migration failure and a newer schema (`SchemaVersionError`) show the error view with the exact UI_UX_AND_BRANDING.md §5.1 message and only **Try again**; no Reset, no raw error text; details logged with `console.error` in development | **Pass** |
+| T4-4 | **Try again** shows a busy, disabled button, then opens the database on the next attempt; in the full app, Home appears after recovery | **Pass** |
+| T4-5 | The connection is closed after a failure, on unmount, and when opening finishes after unmount | **Pass** |
+| T4-6 | `DatabaseErrorView`: announced as one alert, one 48 dp button, light and dark theme colours | **Pass** (`DatabaseErrorView.test.tsx`) |
+| T4-7 | Jest stand-in for expo-sqlite runs the real migrations in the `app` project; each open is a fresh database | **Pass** (`__tests__/expoSqliteMock.test.ts`); all existing route tests pass on it |
+| T4-8 | Android bundle with expo-sqlite (`npx expo export --platform android`) | **Pass** — 1,261 modules, 2.7 MB |
+
+### Device check for task 4
+
+| ID | Test | Result |
+|---|---|---|
+| P3-01 | Start the app in Expo Go (after `npm start -- --clear`): the splash stays until the app is ready, then Home appears with no database error view. This is the first run of the real expo-sqlite connection and migrations on the phone. | Pending |
+
+The error view cannot easily be forced on the phone; it is covered by the automated tests above.
+
 ## Automated checks (executed on the PC)
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 42 suites, **570 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 3; after task 2: 39 suites, 507; after task 1: 36 suites, 458) |
-| A2 | Coverage | 99.08 % lines, 93.89 % branches overall; `src/db/` (incl. `migrations/`) 100 % lines (≥ 85 % threshold); `src/lib/` 100 % lines (≥ 95 %) |
+| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 46 suites, **589 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 4; after task 3: 42 suites, 570; after task 2: 39, 507; after task 1: 36, 458) |
+| A2 | Coverage | 99.13 % lines, 93.58 % branches overall; `src/db/` (incl. `migrations/`) 100 % lines (≥ 85 % threshold); `src/providers/` 100 % lines; `src/lib/` 100 % lines (≥ 95 %) |
 | A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
 | A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks |
 
@@ -77,4 +98,4 @@ None so far.
 
 ## Conclusion
 
-In progress — tasks 1 to 3 of 12 complete (task 3 awaiting the student's review before commit).
+In progress — tasks 1 to 4 of 12 complete (task 4 awaiting the student's review before commit; device check P3-01 pending).

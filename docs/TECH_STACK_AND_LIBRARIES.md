@@ -39,7 +39,7 @@
 | Splash screen | **expo-splash-screen** | Yes | Native splash configuration; hide when ready. | 1 |
 | Icons | **@expo/vector-icons** (Ionicons) | Yes | Included with Expo; consistent outline/filled icon set. | 2 |
 | Fonts | **expo-font** + **@expo-google-fonts/inter** | Yes | Loads Inter; licensed under SIL OFL. | 2 |
-| Database | **expo-sqlite** | Yes | Persistent relational database with SQL, constraints, triggers, transactions, and a React provider (`SQLiteProvider`). | 3 |
+| Database | **expo-sqlite** | Yes | Persistent relational database with SQL, constraints, triggers, transactions, and a React provider (`SQLiteProvider`; the app uses its own `DatabaseProvider` instead, D-57). | 3 |
 | Validation | **zod** (v4) | Yes (pure JS) | One schema per entity, reused by forms and the repository layer; produces TypeScript types. | 3 |
 | Forms | **react-hook-form** + **@hookform/resolvers** (v5.1+ for Zod 4) | Yes (pure JS) | Form state, errors, and submission without re-rendering every keystroke; connects to Zod via `zodResolver`. | 3 |
 | Dates | **date-fns** (v4) | Yes (pure JS) | Correct week (Monday start) and month boundaries, formatting, parsing; tree-shakeable. | 3 |

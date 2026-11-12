@@ -523,7 +523,7 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 |---|---|
 | Version tracking | `PRAGMA user_version` stores the schema version (0 = new database). |
 | Migration list | An ordered array in `src/db/migrations/index.ts` — `{ version: 1, up(tx, now) }`, `{ version: 2, … }`, numbered 1, 2, 3 … without gaps. `up` runs schema SQL with `tx.exec` and writes data with bound parameters through `tx.run`; `now` is the ISO UTC time used for timestamps (D-56). Migrations are **never edited after release**; changes are new migrations. |
-| Runner | On app start (`SQLiteProvider`'s initialisation), set PRAGMAs (`openDb`), read `user_version`, run each pending migration **inside its own transaction** and set `user_version` to that migration's version **in the same transaction** (`runMigrations` in `src/db/migrate.ts`). |
+| Runner | On app start (`DatabaseProvider`, D-57), set PRAGMAs (`openDb`), read `user_version`, run each pending migration **inside its own transaction** and set `user_version` to that migration's version **in the same transaction** (`runMigrations` in `src/db/migrate.ts`). |
 | Newer database | If `user_version` is higher than the app's latest migration (a database written by a newer app version), the runner refuses with `SchemaVersionError` and changes nothing; the app shows the database error screen (D-56). |
 | Failure | If a migration fails, its transaction rolls back, the version stays unchanged, and the app shows the database error screen (no partial schema). |
 | Empty database | First launch: `user_version = 0` → migration 1 creates the schema and seeds defaults → Welcome screen. |

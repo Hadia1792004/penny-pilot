@@ -65,6 +65,7 @@ Mocked repositories are useful for testing hooks and screens quickly, but they c
 - Each test file creates a fresh in-memory database (`:memory:`), runs all migrations, and inserts fixtures.
 - Persistence-style tests use a temporary file database: write → close → reopen → read.
 - These tests run in a Jest project with the `node` test environment, separate from the React Native component tests.
+- Component and route tests (the `app` Jest project) map `expo-sqlite` to a stand-in backed by `node:sqlite` (`__tests__/db/expoSqliteMock.ts`, D-57), so screens run the real migrations and SQL; each `openDatabaseAsync` call gets a fresh in-memory database.
 - Prerequisites are verified at the start of Phase 3 (see [TECH_STACK_AND_LIBRARIES.md §4](TECH_STACK_AND_LIBRARIES.md#4-testing-tools-in-detail)).
 - **If `node:sqlite` has compatibility problems,** the alternatives are **evaluated during Phase 3** — for example another maintained SQLite engine for the Node test adapter, or relying on the on-device self-tests for real-database coverage. The evaluation, the option chosen, and its impact on test coverage are documented and reviewed (recorded as a decision in the Decision Log) **before** Phase 3 continues. No fallback is adopted automatically or treated as final without that review. Whatever is decided, on-device `expo-sqlite` testing (§4.4) remains mandatory.
 

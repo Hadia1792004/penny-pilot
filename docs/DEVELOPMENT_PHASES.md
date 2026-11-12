@@ -153,7 +153,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 1. Verify `node:sqlite` in the Jest environment and the SQLite version bundled with `expo-sqlite` (STRICT, partial indexes, triggers).
 2. Implement `DbClient`, `ExpoDbClient`, and the test `NodeDbClient`.
 3. Implement migration runner and migration 1 (schema from DATABASE_DESIGN.md §8) with seed data.
-4. Wire `SQLiteProvider` into the root layout with the startup error view.
+4. Wire `SQLiteProvider` into the root layout with the startup error view. *(Implemented as the app's own `DatabaseProvider` instead of `SQLiteProvider`, D-57.)*
 5. Implement settings repository; Welcome screen logic (`onboarding_complete`).
 6. Implement category repository (read operations needed by the transaction form).
 7. Implement Zod schemas (transaction) and `lib/dates.ts`.

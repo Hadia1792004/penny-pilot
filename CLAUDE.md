@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-56):
+Hard constraints (Decision Log D-01 … D-57):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -95,7 +95,7 @@ What exists today:
 
 ```
 app/                     Expo Router routes — every file here is a screen
-  _layout.tsx            Fonts + splash, ThemeProvider, ToastProvider, root Stack;
+  _layout.tsx            Fonts + splash, ThemeProvider, DatabaseProvider, ToastProvider, root Stack;
                          unstable_settings.anchor = '(tabs)'
   (tabs)/                The five tabs and their _layout.tsx
   transaction/           new.tsx (modal), [id].tsx
@@ -106,7 +106,8 @@ src/components/ui/       Design system: AppText, Button, IconButton, Icon, Card,
                          EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, Screen,
                          FloatingAddButton (+ index.ts)
 src/components/common/   CategoryIcon, CategoryTile, CategoryRow, TransactionRow, BudgetRow,
-                         SectionHeader, StatCard, BalanceCard, SampleDataNote (+ index.ts)
+                         SectionHeader, StatCard, BalanceCard, SampleDataNote, DatabaseErrorView
+                         (+ index.ts)
 src/features/            transactions/components (TransactionForm, FilterSheet),
                          budgets/components (BudgetSnapshotCard, SetBudgetSheet),
                          categories/components (CategoryForm)
@@ -114,7 +115,7 @@ src/db/                  client.ts (DbClient, DbError, createDbClient, openDb �
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
                          migrations/ (001_initial.ts, index.ts), seed.ts (frozen defaults — D-56)
 src/dev/                 adapterContract.ts (AC-01 … AC-13, run in Jest and on the phone)
-src/providers/           ToastProvider (showToast via useToast())
+src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57)
 src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46),
                          sampleData.ts (Phase 2 only)
 src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text)

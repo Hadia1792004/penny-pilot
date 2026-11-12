@@ -94,7 +94,7 @@ Naming: components and screens `PascalCase.tsx`; hooks `useSomething.ts`; other 
 sequenceDiagram
     participant OS as Android
     participant Root as Root layout
-    participant DB as Database (SQLiteProvider)
+    participant DB as Database (DatabaseProvider)
     participant Nav as Router
     OS->>Root: Launch (native splash visible)
     Root->>Root: Load Inter fonts
@@ -106,6 +106,8 @@ sequenceDiagram
 ```
 
 If opening or migrating fails, the root shows a full-screen database error view with **Try again** instead of the normal navigation.
+
+**Implementation (Phase 3, D-57):** `DatabaseProvider` (inside `ThemeProvider` in `app/_layout.tsx`) opens `hisaab.db` with `openDatabaseAsync`, runs `openExpoDb` (PRAGMAs) and `runMigrations`, then renders the app. While it opens, it renders nothing, so the splash stays. On failure it closes the connection, logs the details with `console.error` in development only, and renders `DatabaseErrorView` (UI_UX_AND_BRANDING.md §5.1); **Try again** opens it again, with a spinner on the button. The root layout hides the splash when the database is ready or has failed. A database written by a newer app version (`SchemaVersionError`) shows the same view. `SQLiteProvider` is not used: it reports errors while rendering, has no retry, leaves the connection open when initialisation fails, and would expose the raw database. Reading settings and routing to Welcome follow in task 5.
 
 ### 3.2 Add a transaction
 
@@ -140,7 +142,7 @@ interface DbClient {
 ```
 
 - **One database file:** `hisaab.db`. The Diagnostics screen uses a separate `hisaab_selftest.db` that is deleted after each run.
-- **Single connection** opened by `SQLiteProvider`; repositories receive the `DbClient` (dependency injection), which is what allows the same repository code to run against `node:sqlite` in tests.
+- **Single connection** opened by `DatabaseProvider` (`src/providers/DatabaseProvider.tsx`, D-57), which gives the app only the `DbClient` (`useDb()`), never the raw expo-sqlite database; repositories receive the `DbClient` (dependency injection), which is what allows the same repository code to run against `node:sqlite` in tests.
 - **Transactions** wrap multi-step operations: reset, archive + end budget, migrations.
 - **Parameter binding only** — no user input is concatenated into SQL.
 - **Typed rows:** each repository maps `snake_case` rows to TypeScript types.
