@@ -172,7 +172,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-TXN-02 | Income Rs 25,000, Salary, today, note "November salary" → saved; "+Rs 25,000" on Home | **Pass** — reported by the student on 12 November 2026: the income is saved and shown on Home. |
 | TC-TXN-03 | Expense Rs 450, Transportation, yesterday (date picker), no note → "Yesterday" shown | **Pass** — reported by the student on 12 November 2026: "Yesterday" shown and future dates blocked in the picker. |
 | TC-TXN-04 | Select Food, switch to Income → category cleared, only income categories | **Pass** — reported by the student on 12 November 2026: the category is cleared when switching to Income. |
-| TC-TXN-05 | Edit TC-TXN-03 to Rs 500 and 3 days ago → saved, totals updated | Pending |
+| TC-TXN-05 | Edit TC-TXN-03 to Rs 500 and 3 days ago → saved, totals updated | **Pass** — reported by the student on 12 November 2026: the amount and date are updated. |
 | TC-TXN-06 | Edit a transaction whose category was archived | Deferred to Phase 4 — archiving (D-52); covered by automated tests |
 | TC-TXN-07 | Delete → Cancel → still exists | Pending |
 | TC-TXN-08 | Delete → Delete → removed, totals updated | Pending |
