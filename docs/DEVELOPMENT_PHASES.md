@@ -135,11 +135,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Testing:** Unit tests for money parsing/formatting; component tests (Button states, AmountInput behaviour, EmptyState, ProgressBar status colours); manual UI review in both themes against [UI_UX_AND_BRANDING.md](UI_UX_AND_BRANDING.md).
 
-**Acceptance criteria:**
-- [ ] All components use tokens only (no raw colours/sizes in screens).
-- [ ] All listed screens match the specification in light and dark themes on the phone.
-- [ ] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
-- [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen.
+**Acceptance criteria** (met 12 November 2026 — [test report](test-reports/phase-2.md); the second and fourth accepted with documented gaps, D-51):
+- [x] All components use tokens only (no raw colours/sizes in screens).
+- [x] All listed screens match the specification in light and dark themes on the phone.
+- [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
+- [x] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen.
 
 **Git milestone:** `feat: add design system, components and static screens` → tag `phase-2-complete`.
 

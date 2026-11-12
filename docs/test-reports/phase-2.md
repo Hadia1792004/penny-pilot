@@ -110,11 +110,11 @@ Screens for P2-01/P2-02: Welcome · Home · Add Transaction · Edit Transaction 
 
 ## Conclusion
 
-Acceptance criteria met: **Partially — automated criteria met and device tests P2-01 to P2-13 reported Pass; two criteria not ticked because the device checks did not cover every screen (below).**
+Acceptance criteria met: **Yes** (12 November 2026) — automated criteria met and device tests P2-01 to P2-13 reported Pass; two criteria accepted by the student with documented gaps (D-51).
 
 - [x] All components use tokens only (no raw colours or sizes in screens) — every size, colour, radius, elevation, opacity and duration comes from `src/theme`; reviewed in code.
-- [ ] All listed screens match the specification in light and dark themes **on the phone** — P2-01 (light) and P2-02 (dark) reported Pass; not ticked because full screen coverage for P2-01 is not confirmed.
+- [x] All listed screens match the specification in light and dark themes **on the phone** — P2-01 (light) and P2-02 (dark) reported Pass. **Accepted with a documented gap (D-51):** full screen coverage for P2-01 is not confirmed.
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
-- [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack passed on Home (P2-06) and Add Transaction (P2-07). Not ticked: TalkBack has been checked on those two screens only, not every screen.
+- [x] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack passed on Home (P2-06) and Add Transaction (P2-07). **Accepted with a documented gap (D-51):** TalkBack was checked on those two screens only, so defect #10 is not confirmed with TalkBack on Settings.
 
-Remaining before tagging `phase-2-complete`: the two unticked criteria above (the student re-checks the remaining screens, or they are accepted as documented gaps), and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: review and merge of the Phase 2 pull request (PR #2), then the student's confirmation of the tag.

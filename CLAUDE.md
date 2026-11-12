@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-50):
+Hard constraints (Decision Log D-01 … D-51):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -31,7 +31,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   (11 November 2026).
 - **Phase 2** (design system and static screens) is implemented on `phase-2/design-system`.
   Screens show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is
-  saved. Device tests are pending (`docs/test-reports/phase-2.md`).
+  saved. Device tests P2-01 to P2-13 passed; acceptance criteria met, two with documented gaps
+  (D-51). Awaiting review and merge of PR #2 (`docs/test-reports/phase-2.md`).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
