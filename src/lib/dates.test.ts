@@ -1,4 +1,14 @@
-import { formatMonthYear } from './dates';
+import {
+  addDays,
+  formatDateLabel,
+  formatMonthYear,
+  isValidDateKey,
+  monthKey,
+  monthRange,
+  parseDateKey,
+  toDateKey,
+  todayKey,
+} from './dates';
 
 describe('formatMonthYear', () => {
   it('formats a date as "Month YYYY"', () => {
@@ -8,5 +18,118 @@ describe('formatMonthYear', () => {
   it('handles the first and last months of the year', () => {
     expect(formatMonthYear(new Date(2025, 0, 1))).toBe('January 2025');
     expect(formatMonthYear(new Date(2025, 11, 31))).toBe('December 2025');
+  });
+});
+
+describe('toDateKey / todayKey', () => {
+  it('uses the local calendar date, zero-padded', () => {
+    expect(toDateKey(new Date(2026, 0, 5))).toBe('2026-01-05');
+    expect(toDateKey(new Date(2026, 10, 12, 23, 59, 59))).toBe('2026-11-12');
+  });
+
+  it('keeps a 1 a.m. local time on its own day (no UTC shift, DATABASE_DESIGN.md §7)', () => {
+    expect(todayKey(new Date(2026, 10, 12, 1, 0))).toBe('2026-11-12');
+  });
+
+  it('todayKey defaults to now', () => {
+    expect(todayKey()).toBe(toDateKey(new Date()));
+  });
+});
+
+describe('parseDateKey / isValidDateKey', () => {
+  it.each(['2000-01-01', '2024-02-29', '2026-11-12', '2026-12-31'])(
+    'accepts the real date %s',
+    (key) => {
+      expect(isValidDateKey(key)).toBe(true);
+      expect(toDateKey(parseDateKey(key) ?? new Date(0))).toBe(key);
+    },
+  );
+
+  it.each([
+    '2026-02-30',
+    '2025-02-29',
+    '2026-13-01',
+    '2026-00-10',
+    '2026-04-31',
+    '2026-1-5',
+    '26-11-12',
+    '2026/11/12',
+    ' 2026-11-12',
+    '',
+  ])('rejects %p', (key) => {
+    expect(parseDateKey(key)).toBeNull();
+    expect(isValidDateKey(key)).toBe(false);
+  });
+
+  it('returns local midnight', () => {
+    const date = parseDateKey('2026-11-12');
+    expect([date?.getHours(), date?.getMinutes()]).toEqual([0, 0]);
+  });
+});
+
+describe('addDays', () => {
+  it.each([
+    ['2026-11-12', -1, '2026-11-11'],
+    ['2026-03-01', -1, '2026-02-28'],
+    ['2024-03-01', -1, '2024-02-29'],
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2026-01-01', -1, '2025-12-31'],
+    ['2026-11-12', 0, '2026-11-12'],
+    ['2026-11-12', 30, '2026-12-12'],
+  ])('%s %p days → %s', (key, days, expected) => {
+    expect(addDays(key, days)).toBe(expected);
+  });
+
+  it('throws for an invalid date', () => {
+    expect(() => addDays('2026-02-30', 1)).toThrow(RangeError);
+  });
+});
+
+describe('monthKey / monthRange', () => {
+  it('gives the YYYY-MM month', () => {
+    expect(monthKey(new Date(2026, 0, 31))).toBe('2026-01');
+    expect(monthKey(new Date(2026, 10, 12))).toBe('2026-11');
+  });
+
+  it.each([
+    [new Date(2026, 10, 12), '2026-11-01', '2026-12-01'],
+    [new Date(2026, 11, 31), '2026-12-01', '2027-01-01'],
+    [new Date(2024, 1, 29), '2024-02-01', '2024-03-01'],
+    [new Date(2026, 0, 1), '2026-01-01', '2026-02-01'],
+  ])('the month of %p is [%s, %s)', (date, start, endExclusive) => {
+    expect(monthRange(date)).toEqual({ start, endExclusive });
+  });
+});
+
+describe('formatDateLabel (DATABASE_DESIGN.md §7)', () => {
+  const today = '2026-11-12';
+
+  it('shows Today and Yesterday, also across month and year ends', () => {
+    expect(formatDateLabel('2026-11-12', today)).toBe('Today');
+    expect(formatDateLabel('2026-11-11', today)).toBe('Yesterday');
+    expect(formatDateLabel('2026-01-01', '2026-01-02')).toBe('Yesterday');
+    expect(formatDateLabel('2025-12-31', '2026-01-01')).toBe('Yesterday');
+  });
+
+  it('shows "Tue, 3 Nov" in the current year', () => {
+    expect(formatDateLabel('2026-11-03', today)).toBe('Tue, 3 Nov');
+    expect(formatDateLabel('2026-01-01', today)).toBe('Thu, 1 Jan');
+  });
+
+  it('shows "3 Nov 2025" in another year', () => {
+    expect(formatDateLabel('2025-11-03', today)).toBe('3 Nov 2025');
+    expect(formatDateLabel('2000-01-01', today)).toBe('1 Jan 2000');
+  });
+
+  it('defaults today to the device date', () => {
+    expect(formatDateLabel(todayKey())).toBe('Today');
+  });
+
+  it('returns an invalid key unchanged instead of a wrong date', () => {
+    expect(formatDateLabel('2026-02-30', today)).toBe('2026-02-30');
+  });
+
+  it('still labels a date when "today" itself is invalid', () => {
+    expect(formatDateLabel('2026-11-03', 'not-a-date')).toBe('3 Nov 2026');
   });
 });
