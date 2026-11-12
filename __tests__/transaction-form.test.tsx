@@ -241,7 +241,7 @@ describe('Add Transaction', () => {
     await expect(rows()).resolves.toHaveLength(1);
   });
 
-  it('keeps the entry and shows the banner if saving fails (§5.4)', async () => {
+  it('keeps the entry and shows the specific message for a known cause (§11)', async () => {
     await openAdd();
     await type('Amount in rupees', '100');
     await press('Food & Groceries');
@@ -251,14 +251,32 @@ describe('Add Transaction', () => {
 
     await press('Save');
 
-    expect(await screen.findByText(SAVE_FAILED_MESSAGE)).toBeOnTheScreen();
+    expect(
+      await screen.findByText('This category is archived. Choose another one.'),
+    ).toBeOnTheScreen();
     expect(screen).toHavePathname('/transaction/new');
     expect(screen.getByLabelText('Amount in rupees').props.value).toBe('100');
     await expect(rows()).resolves.toEqual([]);
     expect(consoleError).toHaveBeenCalledWith(
       'The transaction could not be saved.',
+      { code: 'CATEGORY_ARCHIVED', detail: undefined },
       expect.objectContaining({ code: 'CATEGORY_ARCHIVED' }),
     );
+  });
+
+  it('keeps the entry and shows the §5.4 banner for an unexpected failure', async () => {
+    await openAdd();
+    await type('Amount in rupees', '100');
+    await press('Food & Groceries');
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    // A damaged database: the insert fails with a raw SQLite error.
+    await db.exec('ALTER TABLE transactions RENAME TO transactions_broken');
+
+    await press('Save');
+
+    expect(await screen.findByText(SAVE_FAILED_MESSAGE)).toBeOnTheScreen();
+    expect(screen.queryByText(/no such table|SQL/i)).toBeNull();
+    expect(screen.getByLabelText('Amount in rupees').props.value).toBe('100');
   });
 
   it('Close without changes returns to Home at once', async () => {
@@ -382,6 +400,17 @@ describe('Edit Transaction', () => {
 
     await waitFor(() => expect(screen.getByText('Transaction deleted')).toBeOnTheScreen());
     expect(screen.queryByText('Discard changes?')).toBeNull();
+  });
+
+  it('explains when the transaction was deleted elsewhere (NOT_FOUND)', async () => {
+    await openEdit({});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await db.run('DELETE FROM transactions');
+
+    await press('Delete transaction');
+    await press(/^Delete$/);
+
+    expect(await screen.findByText('This transaction no longer exists.')).toBeOnTheScreen();
   });
 
   it.each(['42', 'abc', '0', '-1'])('shows "not found" for the id %p', async (id) => {

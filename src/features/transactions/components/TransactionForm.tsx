@@ -19,6 +19,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { EARLIEST_TRANSACTION_DATE, NOTE_MAX_LENGTH } from '@/constants/limits';
+import { logError, userMessage } from '@/db/errors';
 import { formatDateLabel, parseDateKey, toDateKey, todayKey } from '@/lib/dates';
 import { formatAmountInputText, type TransactionType } from '@/lib/money';
 import { useToast } from '@/providers/ToastProvider';
@@ -40,6 +41,9 @@ const TYPE_OPTIONS = [
 
 /** Shown when a save fails (UI_UX_AND_BRANDING.md §5.4); the entered values are kept. */
 export const SAVE_FAILED_MESSAGE = "Couldn't save. Your entry is still here — try again.";
+
+/** Toast when deleting fails for an unexpected reason (D-59). */
+export const DELETE_FAILED_MESSAGE = "Couldn't delete the transaction. Try again.";
 
 /** Defaults for a new transaction: expense, today (FR-TXN-02). */
 export function newTransactionValues(today: string = todayKey()): TransactionFormValues {
@@ -96,7 +100,7 @@ export function TransactionForm({
   const categoryId = useWatch({ control, name: 'categoryId' });
   const categories = useCategoryOptions(type, keptCategoryId);
 
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -140,14 +144,15 @@ export function TransactionForm({
     savingRef.current = true;
     let saved = false;
     void handleSubmit(async (input) => {
-      setSaveFailed(false);
+      setSaveError(null);
       try {
         await onSave(input);
         saved = true;
         setDone('Transaction saved');
       } catch (error) {
-        if (__DEV__) console.error('The transaction could not be saved.', error);
-        setSaveFailed(true);
+        logError('The transaction could not be saved.', error);
+        // A known cause (e.g. the category was archived meanwhile) gets its own message (§11).
+        setSaveError(userMessage(error, SAVE_FAILED_MESSAGE));
       }
     })().finally(() => {
       // Invalid input or a failed save: allow the next press. After a save the form closes.
@@ -163,9 +168,9 @@ export function TransactionForm({
       await onDelete();
       setDone('Transaction deleted');
     } catch (error) {
-      if (__DEV__) console.error('The transaction could not be deleted.', error);
+      logError('The transaction could not be deleted.', error);
       setDeleting(false);
-      showToast("Couldn't delete the transaction. Try again.");
+      showToast(userMessage(error, DELETE_FAILED_MESSAGE));
     }
   };
 
@@ -204,7 +209,7 @@ export function TransactionForm({
       <Screen
         footer={<Button label="Save" onPress={save} loading={isSubmitting} disabled={busy} />}
       >
-        {saveFailed ? <ErrorBanner message={SAVE_FAILED_MESSAGE} /> : null}
+        {saveError ? <ErrorBanner message={saveError} /> : null}
         <SegmentedControl
           options={TYPE_OPTIONS}
           value={type}
