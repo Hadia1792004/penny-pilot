@@ -29,10 +29,11 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 - **Phase 1** (setup and navigation) is complete and merged into `main` (PR #1); all acceptance
   criteria are met (P1-01 accepted, D-50). Tagged `phase-1-complete` on merge commit `30b1dc8`
   (11 November 2026).
-- **Phase 2** (design system and static screens) is implemented on `phase-2/design-system`.
-  Screens show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is
-  saved. Device tests P2-01 to P2-13 passed; acceptance criteria met, two with documented gaps
-  (D-51). Awaiting review and merge of PR #2 (`docs/test-reports/phase-2.md`).
+- **Phase 2** (design system and static screens) is complete and merged into `main` (PR #2);
+  device tests P2-01 to P2-13 passed and acceptance criteria are met, two with documented gaps
+  (D-51). Tagged `phase-2-complete` on merge commit `60f6183` (12 November 2026). Screens still
+  show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is saved.
+- **Phase 3** (database and transactions) has not started; it needs the student's approval.
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
