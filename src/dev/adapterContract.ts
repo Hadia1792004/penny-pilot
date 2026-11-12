@@ -21,11 +21,13 @@ export class ContractFailure extends Error {
   }
 }
 
-function check(condition: boolean, message: string): void {
+/** Throws `ContractFailure` with `message` unless `condition` holds. */
+export function check(condition: boolean, message: string): void {
   if (!condition) throw new ContractFailure(message);
 }
 
-function same(actual: unknown, expected: unknown, what: string): void {
+/** Fails unless both values have the same JSON form. */
+export function same(actual: unknown, expected: unknown, what: string): void {
   const a = JSON.stringify(actual);
   const e = JSON.stringify(expected);
   check(a === e, `${what}: expected ${e}, got ${a}`);
@@ -46,7 +48,8 @@ async function rejection(promise: Promise<unknown>, what: string): Promise<unkno
   throw new ContractFailure(`${what}: expected an error, but it succeeded`);
 }
 
-async function rejectsWithCode(
+/** Fails unless `promise` rejects with a `DbError` of `code`. */
+export async function rejectsWithCode(
   promise: Promise<unknown>,
   code: DbErrorCode,
   what: string,

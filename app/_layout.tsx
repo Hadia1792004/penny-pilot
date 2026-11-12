@@ -94,6 +94,8 @@ function RootStack() {
           <Stack.Screen name="categories/new" options={{ title: 'New category' }} />
           <Stack.Screen name="categories/[id]" options={{ title: 'Edit category' }} />
           <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
+          {/* Development only: the screen itself also redirects in a release build. */}
+          <Stack.Screen name="diagnostics" options={{ title: 'Diagnostics' }} />
         </Stack.Protected>
         <Stack.Protected guard={!complete}>
           <Stack.Screen name="welcome" options={{ headerShown: false }} />
