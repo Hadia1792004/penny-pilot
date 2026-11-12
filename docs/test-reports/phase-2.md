@@ -117,4 +117,4 @@ Acceptance criteria met: **Yes** (12 November 2026) — automated criteria met a
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [x] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; largest font size passed (P2-05); TalkBack passed on Home (P2-06) and Add Transaction (P2-07). **Accepted with a documented gap (D-51):** TalkBack was checked on those two screens only, so defect #10 is not confirmed with TalkBack on Settings.
 
-Remaining before tagging `phase-2-complete`: review and merge of the Phase 2 pull request (PR #2), then the student's confirmation of the tag.
+All 13 device tests have been run and reported Pass; two acceptance criteria were accepted with documented gaps (D-51). PR #2 was merged into `main` on 12 November 2026 (merge commit `60f6183`). Tagged `phase-2-complete` on the reviewed merge commit `60f6183` on 12 November 2026, with the student's confirmation.
