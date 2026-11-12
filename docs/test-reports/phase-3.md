@@ -169,7 +169,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-DSH-06 | Edit a transaction amount, return to Home → figures updated without restarting | Pending |
 | TC-DSH-07 | Floating Add on Home and Transactions opens Add as a modal; closing returns to the same tab | Pending |
 | TC-TXN-01 | Add opens with Expense and Today; Save without amount or category shows the messages | **Pass** — reported by the student on 12 November 2026: the validation messages appear. |
-| TC-TXN-02 | Income Rs 25,000, Salary, today, note "November salary" → saved; "+Rs 25,000" on Home | Pending |
+| TC-TXN-02 | Income Rs 25,000, Salary, today, note "November salary" → saved; "+Rs 25,000" on Home | **Pass** — reported by the student on 12 November 2026: the income is saved and shown on Home. |
 | TC-TXN-03 | Expense Rs 450, Transportation, yesterday (date picker), no note → "Yesterday" shown | Pending |
 | TC-TXN-04 | Select Food, switch to Income → category cleared, only income categories | Pending |
 | TC-TXN-05 | Edit TC-TXN-03 to Rs 500 and 3 days ago → saved, totals updated | Pending |
