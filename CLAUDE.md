@@ -11,7 +11,7 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-54):
+Hard constraints (Decision Log D-01 … D-55):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
@@ -110,6 +110,9 @@ src/components/common/   CategoryIcon, CategoryTile, CategoryRow, TransactionRow
 src/features/            transactions/components (TransactionForm, FilterSheet),
                          budgets/components (BudgetSnapshotCard, SetBudgetSheet),
                          categories/components (CategoryForm)
+src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
+                         expoClient.ts (expo-sqlite driver)
+src/dev/                 adapterContract.ts (AC-01 … AC-13, run in Jest and on the phone)
 src/providers/           ToastProvider (showToast via useToast())
 src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46),
                          sampleData.ts (Phase 2 only)
@@ -119,11 +122,13 @@ src/theme/               colors.ts (semantic + category), tokens.ts (spacing, ra
                          ThemeProvider.tsx, navigationTheme.ts (+ index.ts)
 src/test/                Test helpers: AppProviders (root providers), touchEvent (pressed state)
 __tests__/               Route-level tests (navigation, screens, fonts, dark theme, icons)
+__tests__/db/            Real-SQLite tests (Jest project `db`, D-54); nodeClient.ts is the only
+                         user of node:sqlite
 assets/images/           Icon, adaptive icon, splash, favicon
 docs/                    Planning documents and test-reports/phase-N.md
 ```
 
-Planned folders (`src/db/`, `src/validation/`, `src/dev/`, `src/types/`) are created **only in the phase that first needs
+Planned folders (`src/validation/`, `src/types/`) are created **only in the phase that first needs
 them** — never as empty scaffolding.
 
 Import rules:

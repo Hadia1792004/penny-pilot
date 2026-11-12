@@ -3,7 +3,7 @@
 Date: 12 November 2026 (in progress) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **not started**) | Branch: `phase-3/database-transactions` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
-Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests).
+Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — Phase 3](../DEVELOPMENT_PHASES.md#phase-3--database-setup-and-transaction-management), tasks 1–12 in order. Decisions: D-52 (device-test deferrals), D-53 (category with budget history cannot be deleted), D-54 (Node types and Jest projects for database tests), D-55 (`DbClient` design).
 
 ## Task 1 — SQLite verification
 
@@ -20,12 +20,29 @@ Scope: database setup and transaction management — [DEVELOPMENT_PHASES.md — 
 
 The adapter contract tests (APP_ARCHITECTURE.md §4.2) come with task 2.
 
+## Task 2 — DbClient, adapters and contract
+
+| # | Check | Result |
+|---|---|---|
+| T2-1 | Adapter contract AC-01 … AC-13 against `NodeDbClient` (real SQLite, in memory), each case on a fresh database | **Pass** — 13/13 (`__tests__/db/adapterContract.test.ts`) |
+| T2-2 | All 13 cases in sequence on one shared database, as the Diagnostics screen will run them | **Pass** |
+| T2-3 | File database uses the WAL journal (AC-13 on a real file) | **Pass** — `journal_mode` = `wal` |
+| T2-4 | The contract detects broken adapters: no start-up PRAGMAs (AC-12, AC-13 fail), null-prototype rows (AC-03 fails), unchecked parameters (AC-06 fails), no transaction queue (AC-11 fails) | **Pass** — each case fails as expected |
+| T2-5 | Core unit tests (`src/db/client.test.ts`): error classification incl. expo-sqlite's Android format `Error code 19: …`, parameter checks, bigint/unsafe results, BEGIN/COMMIT/ROLLBACK, original error kept when ROLLBACK fails, finished `tx` rejected, queue continues after a failure | **Pass** |
+| T2-6 | expo-sqlite driver (`src/db/expoClient.test.ts`, fake database): parameter array copy, run result, `BEGIN IMMEDIATE` on the same connection (not `withExclusiveTransactionAsync`), start-up PRAGMAs | **Pass** — the real expo-sqlite runs the contract on the phone in task 12 |
+
+**Adapter differences found by the contract and fixed in the Node adapter** (APP_ARCHITECTURE.md §4.2):
+1. node:sqlite returns rows with a null prototype; the driver copies them to plain objects (AC-03).
+2. node:sqlite enables foreign keys by default, unlike standard SQLite and expo-sqlite; test databases are opened with them off, so the app's start-up PRAGMA is what turns them on (AC-12, AC-13).
+
+**Found while reading expo-sqlite 58.0.16:** `withExclusiveTransactionAsync` opens a second connection and issues `BEGIN` before the work runs, so foreign keys would be off inside it. Not used (D-55).
+
 ## Automated checks (executed on the PC)
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 36 suites, **458 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 1) |
-| A2 | Coverage | 98.88 % lines, 94.86 % branches overall; `src/lib/` 100 % lines (≥ 95 % threshold) |
+| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 39 suites, **507 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 2; after task 1: 36 suites, 458 passed) |
+| A2 | Coverage | 99.04 % lines, 94.02 % branches overall; `src/db/` 100 % lines (≥ 85 % threshold, added in task 2); `src/lib/` 100 % lines (≥ 95 %) |
 | A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
 | A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks |
 
@@ -43,4 +60,4 @@ None so far.
 
 ## Conclusion
 
-In progress — task 1 of 12 complete.
+In progress — tasks 1 and 2 of 12 complete.
