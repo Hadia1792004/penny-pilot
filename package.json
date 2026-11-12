@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p __tests__/db",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
@@ -26,6 +26,7 @@
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.31",
     "expo-splash-screen": "~58.0.14",
+    "expo-sqlite": "~58.0.16",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
@@ -41,6 +42,7 @@
   "devDependencies": {
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
+    "@types/node": "~24.19.2",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
@@ -52,15 +54,32 @@
     "typescript": "~6.0.3"
   },
   "jest": {
-    "preset": "jest-expo",
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "/.expo/"
+    "projects": [
+      {
+        "displayName": "app",
+        "preset": "jest-expo",
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "/.expo/",
+          "/__tests__/db/"
+        ],
+        "moduleNameMapper": {
+          "^@/assets/(.*)$": "<rootDir>/assets/$1",
+          "^@/(.*)$": "<rootDir>/src/$1"
+        }
+      },
+      {
+        "displayName": "db",
+        "preset": "jest-expo/node",
+        "testMatch": [
+          "<rootDir>/__tests__/db/**/*.test.ts"
+        ],
+        "moduleNameMapper": {
+          "^@/assets/(.*)$": "<rootDir>/assets/$1",
+          "^@/(.*)$": "<rootDir>/src/$1"
+        }
+      }
     ],
-    "moduleNameMapper": {
-      "^@/assets/(.*)$": "<rootDir>/assets/$1",
-      "^@/(.*)$": "<rootDir>/src/$1"
-    },
     "collectCoverageFrom": [
       "app/**/*.{ts,tsx}",
       "src/**/*.{ts,tsx}",
