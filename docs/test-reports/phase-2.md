@@ -1,6 +1,6 @@
 # Test Report — Phase 2
 
-Date: 11 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **pending**) | Branch: `phase-2/design-system` (automated checks run on commit `659b200`) | App version: 0.1.0
+Date: 11 November 2026 (A1 re-run 12 November 2026) | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **in progress**) | Branch: `phase-2/design-system` (automated checks run on commit `659b200`; A1 re-run after adding the TransactionForm branch tests) | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 (reported by the student on 11 November 2026)
 
 Scope: design system, reusable components and static screens with sample data — [DEVELOPMENT_PHASES.md — Phase 2](../DEVELOPMENT_PHASES.md#phase-2--design-system-reusable-components-main-ui-screens), task order 1 → 2 → 5 → 3 → 4 → 6 → 7 → 8 (D-45). No database, saving, validation, date picker, onboarding flag, theme selection, charts, filtering or diagnostics (Phase 3 onward).
@@ -18,7 +18,7 @@ Scope: design system, reusable components and static screens with sample data �
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck → lint → Prettier → `jest --coverage --ci`) | **Pass** — 34 suites, **450 passed, 0 failed, 0 skipped**; exit 0 |
+| A1 | `npm run check` (typecheck → lint → Prettier → `jest --coverage --ci`) | **Pass** — 35 suites, **453 passed, 0 failed, 0 skipped**; exit 0 (re-run 12 November 2026; first run on `659b200`: 34 suites, 450 passed) |
 | A2 | `npm run typecheck` (`tsc --noEmit`, strict) | **Pass** — 0 errors |
 | A3 | `npx expo lint --max-warnings 0` | **Pass** — 0 errors, 0 warnings |
 | A4 | `npm run format:check` | **Pass** — "All matched files use Prettier code style!" |
@@ -31,13 +31,15 @@ Scope: design system, reusable components and static screens with sample data �
 
 | Area | % Lines | % Branches |
 |---|---|---|
-| All files | 98.88 | 93.64 |
+| All files | 98.72 | 94.47 |
 | `src/lib/` (threshold ≥ 95 % lines) | **100** | 97.61 |
 | `src/theme/` | 100 | 100 |
 | `src/components/ui/` | 100 | 98.08 |
 | `src/components/common/` | 100 | 84.37 |
 | `src/constants/` | 100 | 94.44 |
 | `app/` (all routes) | 93.75 – 100 | 75 – 100 |
+
+Re-run of 12 November 2026. Overall branches rose from 93.64 % (`659b200`) because the new tests cover the TransactionForm type-switch hint and "no active categories" branches (TransactionForm 92.3 % branches). Overall lines fell from 98.88 % only because the run includes the uncommitted temporary BigInt log in `app/_layout.tsx` (P2-08), whose `catch` line is not covered; it is removed after the device tests.
 
 ### What the automated tests cover
 
@@ -59,14 +61,15 @@ Scope: design system, reusable components and static screens with sample data �
 | Accessible names: TransactionRow ("Expense, 1,250 rupees, …"), CategoryTile, CategoryRow, BudgetRow, StatCard, BalanceCard (negative "−Rs 500" in onPrimary, D-47) | `src/components/common/common.test.tsx` | Pass |
 | Sample data: valid paisa, category types, totals, sections, shares; every budget status agrees with the §6.4 formula (D-44) | `src/constants/sampleData.test.ts` | Pass |
 | Screens and navigation: Welcome → Home (Back does not return), Home (+ empty states), Add/Edit Transaction, Transactions (+ filter sheet, empty state), Budgets (+ sheet, empty state, over-allocation notice), Reports (+ week view, empty states), Settings, Manage Categories, Category form, About; every route renders | `__tests__/*.test.tsx` | Pass |
+| Add Transaction type switch (TC-TXN-04): the hint names the new type ("Choose an expense category"), appears only when a chosen category is cleared, and pressing the selected type changes nothing; "No active income categories" replaces an empty grid | `__tests__/transaction-form.test.tsx`, `transaction-form-empty.test.tsx` | Pass |
 
 ## Manual test cases on the phone — in progress
 
-**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-08 was reported on 11 November 2026; every other test is pending.
+**A device result is recorded only after the student runs the test and reports it.** Run with `npm start` and Expo Go 58.0.5 on the Galaxy A04s. P2-01 and P2-08 were reported on 11 November 2026; every other test is pending.
 
 | ID | Test | Result |
 |---|---|---|
-| P2-01 | Every screen in the **light** theme matches UI_UX_AND_BRANDING.md §5 (list below) | Pending |
+| P2-01 | Every screen in the **light** theme matches UI_UX_AND_BRANDING.md §5 (list below) | **Pass** — reported by the student on 11 November 2026. Recorded as reported; the student has not confirmed that every screen in the list below was checked. |
 | P2-02 | Every screen in the **dark** theme (phone Settings → Display → Dark mode) | Pending |
 | P2-03 | Inter renders on all text (not the phone's default font); headings are semi-bold, not faux-bold | Pending |
 | P2-04 | Tabular digits: on Transactions and Reports, amounts in a column line up digit for digit | Pending |
@@ -102,15 +105,15 @@ Screens for P2-01/P2-02: Welcome · Home · Add Transaction · Edit Transaction 
 
 ## Commits on `phase-2/design-system`
 
-`fe9be75` docs: record phase 2 scope decisions · `615575c` feat(theme): load Inter fonts and hold splash until ready · `4dca72f` docs: update README status after phase 1 merge · `4ecc9b5` feat(theme): add category colours and ThemeProvider · `e260a9d` feat(money): add amount parsing and formatting · `fc29027` feat(theme): add documented component size, elevation and motion tokens · `ee2ca75` fix(ui): make ListRow 64 dp and hide decorative icons · `8940174` feat(ui): add Button and IconButton · `4d368d6` feat(ui): add form inputs · `1823bfc` feat(ui): add ProgressBar and EmptyState action · `5a8b44e` feat(ui): add feedback components · `7e58f7c` feat(ui): add common finance components · `751e83c` feat(screens): add sample data and Welcome screen · `d5d32d0` feat(screens): build Home dashboard · `858ab98` feat(screens): build Add and Edit Transaction · `76666a2` feat(screens): build Transactions history · `5476fbd` feat(screens): build Budgets · `8fe80f3` feat(screens): build Reports · `87e33cb` feat(screens): build Settings, Manage Categories, Category form and About · `659b200` test: check every icon name in the app exists in Ionicons — plus the documentation commit that adds this report.
+`fe9be75` docs: record phase 2 scope decisions · `615575c` feat(theme): load Inter fonts and hold splash until ready · `4dca72f` docs: update README status after phase 1 merge · `4ecc9b5` feat(theme): add category colours and ThemeProvider · `e260a9d` feat(money): add amount parsing and formatting · `fc29027` feat(theme): add documented component size, elevation and motion tokens · `ee2ca75` fix(ui): make ListRow 64 dp and hide decorative icons · `8940174` feat(ui): add Button and IconButton · `4d368d6` feat(ui): add form inputs · `1823bfc` feat(ui): add ProgressBar and EmptyState action · `5a8b44e` feat(ui): add feedback components · `7e58f7c` feat(ui): add common finance components · `751e83c` feat(screens): add sample data and Welcome screen · `d5d32d0` feat(screens): build Home dashboard · `858ab98` feat(screens): build Add and Edit Transaction · `76666a2` feat(screens): build Transactions history · `5476fbd` feat(screens): build Budgets · `8fe80f3` feat(screens): build Reports · `87e33cb` feat(screens): build Settings, Manage Categories, Category form and About · `659b200` test: check every icon name in the app exists in Ionicons — plus the documentation commit that adds this report, later documentation commits recording device results, and `test(transactions): cover type-switch hint and empty category list`.
 
 ## Conclusion
 
 Acceptance criteria met: **Partially — automated criteria met; device criteria pending.**
 
 - [x] All components use tokens only (no raw colours or sizes in screens) — every size, colour, radius, elevation, opacity and duration comes from `src/theme`; reviewed in code.
-- [ ] All listed screens match the specification in light and dark themes **on the phone** — pending P2-01/P2-02.
+- [ ] All listed screens match the specification in light and dark themes **on the phone** — P2-01 (light) reported Pass; P2-02 (dark) pending.
 - [x] Money unit tests pass, including all examples in DATABASE_DESIGN.md §6.
 - [ ] Accessibility checklist (UI_UX_AND_BRANDING.md §6) reviewed for every screen **on the phone** — contrast, touch targets, labels and status text are covered by automated tests; TalkBack and largest-font checks are pending (P2-05 to P2-07).
 
-Remaining before tagging `phase-2-complete`: the student's device tests P2-01 to P2-07 and P2-09 to P2-13 (P2-08 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
+Remaining before tagging `phase-2-complete`: the student's device tests P2-02 to P2-07 and P2-09 to P2-13 (P2-01 and P2-08 passed), removing the temporary BigInt log, and review and merge of the Phase 2 pull request.
