@@ -329,6 +329,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Empty states:** No data at all → "No transactions yet" + Add button. No matches → "No transactions match your search or filters" + Clear filters button.
 - **Validation:** Custom range with start after end → "Start date must be before end date"; Apply disabled.
 - **Errors:** Load failure → error banner with Try again.
+- **Implementation (Phase 4, D-65):** "Last 3 months" is this calendar month and the two before it; a custom range includes both its start and end days. Search ignores spaces around the text and matches the note or the category name, ignoring case for A–Z; `%` and `_` are matched literally. Highest/Lowest amount puts equal amounts newest first.
 
 ### 5.6 Budgets
 - **Purpose:** Set and monitor monthly limits.

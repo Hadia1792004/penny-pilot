@@ -1,18 +1,25 @@
 import type { DbClient } from '@/db/client';
 import { getCategoryById } from '@/db/repositories/categoryRepository';
 import {
+  dailyNetTotals,
   deleteTransaction as deleteRow,
   getTransactionById,
   insertTransaction,
   listRecentTransactions,
+  searchTransactions,
+  summarizeTransactions,
   sumAllByType,
   sumByTypeInRange,
   updateTransaction as updateRow,
+  type DailyNet,
+  type SearchSummary,
   type TransactionListItem,
   type TransactionRecord,
 } from '@/db/repositories/transactionRepository';
 import { monthRange, todayKey, type DateKey } from '@/lib/dates';
 import { transactionInputSchema, type TransactionInput } from '@/validation/transaction';
+
+import { isValidCustomRange, toHistoryQuery, type HistoryFilters } from './query';
 
 /**
  * Transaction business rules (APP_ARCHITECTURE.md §3.2, FR-TXN-01–09). Every write re-validates
@@ -145,4 +152,36 @@ export function loadDashboard(db: DbClient, today: Date = new Date()): Promise<D
       recent,
     };
   });
+}
+
+/** What the Transactions screen shows for its filters (UI_UX_AND_BRANDING.md §5.5). */
+export type History = {
+  items: TransactionListItem[];
+  /** Count and totals of `items` (the summary line). */
+  summary: SearchSummary;
+  /** Net per date of `items`, newest date first (section headers, FR-HIS-01). */
+  dailyNet: DailyNet[];
+};
+
+/**
+ * Searches, filters and sorts the history (FR-HIS-01–07), read in one transaction so the list
+ * and its totals belong together. `now` decides "this month" on the local calendar. A custom
+ * range whose start is after its end is rejected (TC-HIS-07).
+ */
+export function loadHistory(
+  db: DbClient,
+  filters: HistoryFilters,
+  now: Date = new Date(),
+): Promise<History> {
+  if (typeof filters.range === 'object' && !isValidCustomRange(filters.range)) {
+    return Promise.reject(
+      new TransactionError('INVALID_INPUT', 'The custom range starts after it ends.'),
+    );
+  }
+  const query = toHistoryQuery(filters, now);
+  return db.withTransaction(async (tx) => ({
+    items: await searchTransactions(tx, query),
+    summary: await summarizeTransactions(tx, query),
+    dailyNet: await dailyNetTotals(tx, query),
+  }));
 }

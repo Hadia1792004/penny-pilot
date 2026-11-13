@@ -1,7 +1,7 @@
 import type { DateKey } from '@/lib/dates';
 import type { TransactionType } from '@/lib/money';
 
-import type { DbClient } from '../client';
+import type { DbClient, SqlValue } from '../client';
 
 /**
  * Transactions table (DATABASE_DESIGN.md §4.2) — parameterised SQL only. Business rules (the
@@ -132,12 +132,122 @@ export async function listRecentTransactions(
      ${NEWEST_FIRST} LIMIT ?`,
     [limit],
   );
-  return rows.map((row) => ({
+  return rows.map(toListItem);
+}
+
+function toListItem(row: TransactionListRow): TransactionListItem {
+  return {
     ...toRecord(row),
     categoryName: row.category_name,
     categoryIcon: row.category_icon,
     categoryColor: row.category_color,
-  }));
+  };
+}
+
+/** What to search for in the history (FR-HIS-02–06); `null` means "no condition". */
+export type TransactionSearch = {
+  search: string | null;
+  type: TransactionType | null;
+  /** Empty = every category. */
+  categoryIds: readonly number[];
+  start: DateKey | null;
+  endExclusive: DateKey | null;
+  sort: 'newest' | 'oldest' | 'highest' | 'lowest';
+};
+
+/** Fixed sort orders (never built from input); equal amounts are newest first (D-65). */
+const SORT_ORDERS: Record<TransactionSearch['sort'], string> = {
+  newest: NEWEST_FIRST,
+  oldest: 'ORDER BY t.date ASC, t.created_at ASC, t.id ASC',
+  highest: 'ORDER BY t.amount_minor DESC, t.date DESC, t.created_at DESC, t.id DESC',
+  lowest: 'ORDER BY t.amount_minor ASC, t.date DESC, t.created_at DESC, t.id DESC',
+};
+
+/** Makes `%`, `_` and `\` in typed text match literally in `LIKE … ESCAPE '\'`. */
+export function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
+/**
+ * The shared `FROM … WHERE` of the history queries. Every value is a bound parameter; only the
+ * number of `?` in `IN (…)` depends on the input. Search is case-insensitive for A–Z (`LIKE`)
+ * and matches the note or the category name, so rows without a note can still match.
+ */
+function searchFrom(search: TransactionSearch): { sql: string; params: SqlValue[] } {
+  const conditions: string[] = [];
+  const params: SqlValue[] = [];
+  if (search.search !== null) {
+    const pattern = `%${escapeLike(search.search)}%`;
+    conditions.push("(t.note LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')");
+    params.push(pattern, pattern);
+  }
+  if (search.type !== null) {
+    conditions.push('t.type = ?');
+    params.push(search.type);
+  }
+  if (search.categoryIds.length > 0) {
+    conditions.push(`t.category_id IN (${search.categoryIds.map(() => '?').join(', ')})`);
+    params.push(...search.categoryIds);
+  }
+  if (search.start !== null) {
+    conditions.push('t.date >= ?');
+    params.push(search.start);
+  }
+  if (search.endExclusive !== null) {
+    conditions.push('t.date < ?');
+    params.push(search.endExclusive);
+  }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  return {
+    sql: `FROM transactions t JOIN categories c ON c.id = t.category_id ${where}`,
+    params,
+  };
+}
+
+/** Every matching transaction with its category, in the chosen order (FR-HIS-01–07). */
+export async function searchTransactions(
+  db: DbClient,
+  search: TransactionSearch,
+): Promise<TransactionListItem[]> {
+  const from = searchFrom(search);
+  const rows = await db.getAll<TransactionListRow>(
+    `SELECT ${COLUMNS}, c.name AS category_name, c.icon AS category_icon, c.color AS category_color
+     ${from.sql} ${SORT_ORDERS[search.sort]}`,
+    from.params,
+  );
+  return rows.map(toListItem);
+}
+
+/** Count and totals of the matching transactions — the summary line of §5.5. */
+export type SearchSummary = TypeTotals & { count: number };
+
+export async function summarizeTransactions(
+  db: DbClient,
+  search: TransactionSearch,
+): Promise<SearchSummary> {
+  const from = searchFrom(search);
+  const row = await db.getFirst<TotalsRow & { count: number }>(
+    `SELECT COUNT(*) AS count,
+       COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount_minor END), 0) AS income_minor,
+       COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount_minor END), 0) AS expense_minor
+     ${from.sql}`,
+    from.params,
+  );
+  return { count: row?.count ?? 0, ...toTotals(row) };
+}
+
+/** Income minus expenses per date of the matching transactions, newest date first (FR-HIS-01). */
+export type DailyNet = { date: DateKey; netMinor: number };
+
+export async function dailyNetTotals(db: DbClient, search: TransactionSearch): Promise<DailyNet[]> {
+  const from = searchFrom(search);
+  const rows = await db.getAll<{ date: string; net_minor: number }>(
+    `SELECT t.date AS date,
+       SUM(CASE WHEN t.type = 'income' THEN t.amount_minor ELSE -t.amount_minor END) AS net_minor
+     ${from.sql} GROUP BY t.date ORDER BY t.date DESC`,
+    from.params,
+  );
+  return rows.map((row) => ({ date: row.date, netMinor: row.net_minor }));
 }
 
 const TOTALS = `SELECT
