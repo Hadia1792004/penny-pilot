@@ -33,9 +33,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   device tests P2-01 to P2-13 passed and acceptance criteria are met, two with documented gaps
   (D-51). Tagged `phase-2-complete` on merge commit `60f6183` (12 November 2026). Screens still
   show hard-coded **sample data** (`src/constants/sampleData.ts`, D-40/D-49) — nothing is saved.
-- **Phase 3** (database and transactions): tasks 1–12 implemented on `phase-3/database-transactions`
-  (12 November 2026); automated checks pass; all device tests and the on-phone Diagnostics
-  run (28/28) reported Pass; awaiting review and merge (`docs/test-reports/phase-3.md`). Decisions D-52 … D-59. Transactions, Home and Welcome
+- **Phase 3** (database and transactions) is complete and merged into `main` (PR #4); all device
+  tests and the on-phone Diagnostics run (28/28) passed and acceptance criteria are met, with
+  device cases for later features deferred (D-52). Tagged `phase-3-complete` on merge commit
+  `4fb76cb` (13 November 2026). Decisions D-52 … D-59. Transactions, Home and Welcome
   use the real database; Transactions history, Budgets, Reports and categories screens still
   show sample data until Phases 4–6.
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
