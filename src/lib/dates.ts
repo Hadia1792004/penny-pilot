@@ -108,3 +108,13 @@ export function formatDateLabel(key: DateKey, today: DateKey = todayKey()): stri
   }
   return `${dayMonth} ${date.getFullYear()}`;
 }
+
+/**
+ * A full short date, "1 Oct 2026", for custom date ranges (D-66). An invalid key is returned
+ * unchanged rather than shown as a wrong date.
+ */
+export function formatShortDate(key: DateKey): string {
+  const date = parseDateKey(key);
+  if (!date) return key;
+  return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]?.slice(0, 3)} ${date.getFullYear()}`;
+}

@@ -1,4 +1,4 @@
-import { addDays, isValidDateKey, monthRange, type DateKey } from '@/lib/dates';
+import { addDays, formatShortDate, isValidDateKey, monthRange, type DateKey } from '@/lib/dates';
 import type { TransactionType } from '@/lib/money';
 
 /**
@@ -83,4 +83,109 @@ export function toHistoryQuery(filters: HistoryFilters, now: Date): HistoryQuery
     endExclusive: dates?.endExclusive ?? null,
     sort: filters.sort,
   };
+}
+
+/** Labels of the preset ranges and the sorts, as shown in the filter sheet (§5.5). */
+export const RANGE_LABELS = {
+  thisMonth: 'This month',
+  lastMonth: 'Last month',
+  last3Months: 'Last 3 months',
+  allTime: 'All time',
+} as const;
+
+export const SORT_LABELS: Record<HistorySort, string> = {
+  newest: 'Newest',
+  oldest: 'Oldest',
+  highest: 'Highest amount',
+  lowest: 'Lowest amount',
+};
+
+/** "This month", or a custom range as "1 Oct 2026 – 31 Oct 2026" (D-66). */
+export function rangeLabel(range: HistoryRange): string {
+  if (typeof range === 'object') {
+    return `${formatShortDate(range.start)} – ${formatShortDate(range.end)}`;
+  }
+  return RANGE_LABELS[range];
+}
+
+/** A removable chip for one active filter; `without` is the filters after removing it. */
+export type FilterChip = { key: string; label: string; without: HistoryFilters };
+
+/**
+ * The active filter chips (§5.5, D-66): the type (unless All), each chosen category and the date
+ * range (unless All time). Search shows in its field and sort is not a filter, so neither is a
+ * chip. The filter badge shows how many chips there are.
+ */
+export function activeFilterChips(
+  filters: HistoryFilters,
+  categoryName: (id: number) => string | undefined,
+): FilterChip[] {
+  const chips: FilterChip[] = [];
+  if (filters.type !== 'all') {
+    chips.push({
+      key: 'type',
+      label: filters.type === 'income' ? 'Income' : 'Expense',
+      without: { ...filters, type: 'all' },
+    });
+  }
+  for (const id of filters.categoryIds) {
+    const name = categoryName(id);
+    if (name === undefined) continue;
+    chips.push({
+      key: `category-${id}`,
+      label: name,
+      without: { ...filters, categoryIds: filters.categoryIds.filter((other) => other !== id) },
+    });
+  }
+  if (filters.range !== 'allTime') {
+    chips.push({
+      key: 'range',
+      label: rangeLabel(filters.range),
+      without: { ...filters, range: 'allTime' },
+    });
+  }
+  return chips;
+}
+
+/**
+ * Keeps only the chosen categories of `type` (all of them for 'all'), so switching the type in
+ * the sheet drops categories that could no longer match (D-66).
+ */
+export function keepCategoriesOfType(
+  categoryIds: readonly number[],
+  type: HistoryFilters['type'],
+  categoryType: (id: number) => TransactionType | undefined,
+): number[] {
+  if (type === 'all') return [...categoryIds];
+  return categoryIds.filter((id) => categoryType(id) === type);
+}
+
+/** A date section of the history; `date` is `null` for the single amount-sorted list (D-66). */
+export type HistorySection<T> = { date: DateKey | null; netMinor: number | null; data: T[] };
+
+/**
+ * Groups date-sorted rows into one section per date, each with that day's net from SQL
+ * (FR-HIS-01). Sorted by amount, the rows of a day are scattered, so they form one section
+ * without a date (D-66). No money arithmetic here: the nets come from the database.
+ */
+export function groupHistory<T extends { date: DateKey }>(
+  items: readonly T[],
+  dailyNet: readonly { date: DateKey; netMinor: number }[],
+  sort: HistorySort,
+): HistorySection<T>[] {
+  if (items.length === 0) return [];
+  if (sort === 'highest' || sort === 'lowest') {
+    return [{ date: null, netMinor: null, data: [...items] }];
+  }
+  const nets = new Map(dailyNet.map((day) => [day.date, day.netMinor]));
+  const sections: HistorySection<T>[] = [];
+  for (const item of items) {
+    const last = sections.at(-1);
+    if (last && last.date === item.date) {
+      last.data.push(item);
+    } else {
+      sections.push({ date: item.date, netMinor: nets.get(item.date) ?? null, data: [item] });
+    }
+  }
+  return sections;
 }

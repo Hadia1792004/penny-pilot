@@ -1,6 +1,10 @@
 import {
+  activeFilterChips,
   DEFAULT_HISTORY_FILTERS,
+  groupHistory,
   isValidCustomRange,
+  keepCategoriesOfType,
+  rangeLabel,
   resolveDateRange,
   toHistoryQuery,
   type HistoryFilters,
@@ -113,5 +117,106 @@ describe('toHistoryQuery', () => {
 
   it('treats a search of only spaces as no search', () => {
     expect(toHistoryQuery({ ...DEFAULT_HISTORY_FILTERS, search: '   ' }, NOV_13).search).toBeNull();
+  });
+});
+
+describe('rangeLabel (D-66)', () => {
+  it('names the presets and spells out a custom range', () => {
+    expect(rangeLabel('last3Months')).toBe('Last 3 months');
+    expect(rangeLabel({ start: '2026-10-01', end: '2026-10-31' })).toBe('1 Oct 2026 – 31 Oct 2026');
+  });
+});
+
+describe('activeFilterChips (§5.5, D-66)', () => {
+  const names: Record<number, string> = { 1: 'Food & Groceries', 2: 'Transportation' };
+  const nameOf = (id: number) => names[id];
+
+  it('has no chips for the default view; search and sort are not chips', () => {
+    expect(
+      activeFilterChips({ ...DEFAULT_HISTORY_FILTERS, search: 'lunch', sort: 'highest' }, nameOf),
+    ).toEqual([]);
+  });
+
+  it('has one chip for the type, each category and the date range, in that order', () => {
+    const filters: HistoryFilters = {
+      search: '',
+      type: 'expense',
+      categoryIds: [2, 1],
+      range: 'lastMonth',
+      sort: 'newest',
+    };
+
+    expect(activeFilterChips(filters, nameOf).map((chip) => chip.label)).toEqual([
+      'Expense',
+      'Transportation',
+      'Food & Groceries',
+      'Last month',
+    ]);
+  });
+
+  it('removes exactly its own filter', () => {
+    const filters: HistoryFilters = {
+      search: 'x',
+      type: 'income',
+      categoryIds: [1, 2],
+      range: { start: '2026-10-01', end: '2026-10-31' },
+      sort: 'oldest',
+    };
+    const [type, food, transport, range] = activeFilterChips(filters, nameOf);
+
+    expect(type?.without).toEqual({ ...filters, type: 'all' });
+    expect(food?.without).toEqual({ ...filters, categoryIds: [2] });
+    expect(transport?.without).toEqual({ ...filters, categoryIds: [1] });
+    expect(range?.without).toEqual({ ...filters, range: 'allTime' });
+    expect(range?.label).toBe('1 Oct 2026 – 31 Oct 2026');
+  });
+
+  it('skips a category that no longer exists', () => {
+    expect(activeFilterChips({ ...DEFAULT_HISTORY_FILTERS, categoryIds: [99] }, nameOf)).toEqual(
+      [],
+    );
+  });
+});
+
+describe('keepCategoriesOfType (D-66)', () => {
+  const types: Record<number, 'income' | 'expense'> = { 1: 'expense', 2: 'expense', 10: 'income' };
+  const typeOf = (id: number) => types[id];
+
+  it('keeps every category for All, and only the matching type otherwise', () => {
+    expect(keepCategoriesOfType([1, 10], 'all', typeOf)).toEqual([1, 10]);
+    expect(keepCategoriesOfType([1, 10, 2], 'expense', typeOf)).toEqual([1, 2]);
+    expect(keepCategoriesOfType([1, 10], 'income', typeOf)).toEqual([10]);
+  });
+});
+
+describe('groupHistory (FR-HIS-01, D-66)', () => {
+  const row = (id: number, date: string) => ({ id, date });
+  const items = [row(1, '2026-11-12'), row(2, '2026-11-12'), row(3, '2026-11-10')];
+  const nets = [
+    { date: '2026-11-12', netMinor: -75000 },
+    { date: '2026-11-10', netMinor: 5000000 },
+  ];
+
+  it('makes one section per date with the net from SQL', () => {
+    expect(groupHistory(items, nets, 'newest')).toEqual([
+      { date: '2026-11-12', netMinor: -75000, data: [row(1, '2026-11-12'), row(2, '2026-11-12')] },
+      { date: '2026-11-10', netMinor: 5000000, data: [row(3, '2026-11-10')] },
+    ]);
+  });
+
+  it('makes one section without a date when sorted by amount', () => {
+    expect(groupHistory(items, nets, 'highest')).toEqual([
+      { date: null, netMinor: null, data: items },
+    ]);
+    expect(groupHistory(items, nets, 'lowest')).toHaveLength(1);
+  });
+
+  it('has no sections for no rows', () => {
+    expect(groupHistory([], [], 'newest')).toEqual([]);
+    expect(groupHistory([], [], 'highest')).toEqual([]);
+  });
+
+  it('leaves the net empty if SQL has none for a date', () => {
+    expect(groupHistory([row(1, '2026-11-12')], [], 'oldest')[0]?.netMinor).toBeNull();
   });
 });

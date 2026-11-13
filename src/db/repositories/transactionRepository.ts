@@ -250,6 +250,14 @@ export async function dailyNetTotals(db: DbClient, search: TransactionSearch): P
   return rows.map((row) => ({ date: row.date, netMinor: row.net_minor }));
 }
 
+/** Whether any transaction exists at all, whatever the filters (§5.5 empty states). */
+export async function hasTransactions(db: DbClient): Promise<boolean> {
+  const row = await db.getFirst<{ found: number }>(
+    'SELECT EXISTS (SELECT 1 FROM transactions) AS found',
+  );
+  return row?.found === 1;
+}
+
 const TOTALS = `SELECT
   COALESCE(SUM(CASE WHEN type = 'income' THEN amount_minor END), 0) AS income_minor,
   COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_minor END), 0) AS expense_minor

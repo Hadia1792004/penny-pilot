@@ -330,6 +330,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Validation:** Custom range with start after end → "Start date must be before end date"; Apply disabled.
 - **Errors:** Load failure → error banner with Try again.
 - **Implementation (Phase 4, D-65):** "Last 3 months" is this calendar month and the two before it; a custom range includes both its start and end days. Search ignores spaces around the text and matches the note or the category name, ignoring case for A–Z; `%` and `_` are matched literally. Highest/Lowest amount puts equal amounts newest first.
+- **Implementation (Phase 4, D-66):** sorted by amount, the list has no date sections and each row shows "date · note". Chips: type, each category, date range (not search or sort); the badge counts them; Clear all / Clear filters also clear search and sort. The sheet groups categories by type for All and marks archived ones "(archived)". No-matches sentence: "Try a different search, or clear the filters."; load error: "Couldn't load your transactions."; custom range chip: "1 Oct 2026 – 31 Oct 2026".
 
 ### 5.6 Budgets
 - **Purpose:** Set and monitor monthly limits.

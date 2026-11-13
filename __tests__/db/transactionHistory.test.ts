@@ -325,10 +325,21 @@ describe('loadHistory: summary and daily totals (§5.5, FR-HIS-01)', () => {
       NOW,
     );
 
+    // Transactions exist, so the screen shows "no matches", not "No transactions yet" (D-66).
     expect(history).toEqual({
       items: [],
       summary: { count: 0, incomeMinor: 0, expenseMinor: 0 },
       dailyNet: [],
+      anyTransactions: true,
     });
+  });
+
+  it('reports when there are no transactions at all', async () => {
+    await db.client.run('DELETE FROM transactions');
+
+    const history = await loadHistory(db.client, DEFAULT_HISTORY_FILTERS, NOW);
+
+    expect(history.anyTransactions).toBe(false);
+    expect(history.items).toEqual([]);
   });
 });

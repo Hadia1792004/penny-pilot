@@ -5,6 +5,7 @@ import {
   getCategoryById,
   getCategoryUsage as getUsage,
   insertCategory,
+  listAllCategories as listAllRows,
   listCategories as listRows,
   setCategoryArchived,
   updateCategoryDetails,
@@ -86,6 +87,11 @@ export function listCategories(
   archived: boolean,
 ): Promise<Category[]> {
   return listRows(db, type, archived);
+}
+
+/** Every category, active and archived, for the history filter (§5.5). */
+export function listAllCategories(db: DbClient): Promise<Category[]> {
+  return listAllRows(db);
 }
 
 /** One category, or `null` when no category has this id. */

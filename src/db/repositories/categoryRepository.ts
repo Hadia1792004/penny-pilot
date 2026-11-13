@@ -88,6 +88,18 @@ export async function listCategories(
   return rows.map(toCategory);
 }
 
+/**
+ * Every category, for the history filter (§5.5): expense before income, active before archived,
+ * then display order. History keeps archived categories, so they can be filtered too.
+ */
+export async function listAllCategories(db: DbClient): Promise<Category[]> {
+  const rows = await db.getAll<CategoryRow>(
+    `SELECT ${COLUMNS} FROM categories
+     ORDER BY type = 'income', is_archived, sort_order, name COLLATE NOCASE, id`,
+  );
+  return rows.map(toCategory);
+}
+
 /** The values of a new custom category, already validated by the service. */
 export type NewCategoryValues = {
   name: string;

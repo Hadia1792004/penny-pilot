@@ -4,6 +4,7 @@ import {
   dailyNetTotals,
   deleteTransaction as deleteRow,
   getTransactionById,
+  hasTransactions,
   insertTransaction,
   listRecentTransactions,
   searchTransactions,
@@ -161,6 +162,8 @@ export type History = {
   summary: SearchSummary;
   /** Net per date of `items`, newest date first (section headers, FR-HIS-01). */
   dailyNet: DailyNet[];
+  /** Whether any transaction exists, to tell "No transactions yet" from "no matches" (D-66). */
+  anyTransactions: boolean;
 };
 
 /**
@@ -183,5 +186,6 @@ export function loadHistory(
     items: await searchTransactions(tx, query),
     summary: await summarizeTransactions(tx, query),
     dailyNet: await dailyNetTotals(tx, query),
+    anyTransactions: await hasTransactions(tx),
   }));
 }

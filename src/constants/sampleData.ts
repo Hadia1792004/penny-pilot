@@ -131,10 +131,6 @@ export function sampleCategory(name: string): DefaultCategory {
   return category;
 }
 
-export function sampleTransaction(id: string): SampleTransaction | undefined {
-  return SAMPLE_TRANSACTIONS.find((transaction) => transaction.id === id);
-}
-
 export type Totals = { incomeMinor: number; expenseMinor: number; netMinor: number; count: number };
 
 /** Integer sums of the given sample transactions (DATABASE_DESIGN.md §6.4). */
@@ -151,23 +147,6 @@ export function sampleTotals(transactions: readonly SampleTransaction[]): Totals
     netMinor: incomeMinor - expenseMinor,
     count: transactions.length,
   };
-}
-
-export type SampleSection = {
-  title: string;
-  netMinor: number;
-  data: SampleTransaction[];
-};
-
-/** Transactions grouped by date label, newest first, with the daily net (§5.5). */
-export function sampleSections(transactions: readonly SampleTransaction[]): SampleSection[] {
-  const sections: SampleSection[] = [];
-  for (const transaction of transactions) {
-    const last = sections.at(-1);
-    if (last && last.title === transaction.dateLabel) last.data.push(transaction);
-    else sections.push({ title: transaction.dateLabel, netMinor: 0, data: [transaction] });
-  }
-  return sections.map((section) => ({ ...section, netMinor: sampleTotals(section.data).netMinor }));
 }
 
 export type CategoryShare = {

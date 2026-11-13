@@ -2,6 +2,7 @@ import {
   addDays,
   formatDateLabel,
   formatMonthYear,
+  formatShortDate,
   isValidDateKey,
   monthKey,
   monthRange,
@@ -131,5 +132,17 @@ describe('formatDateLabel (DATABASE_DESIGN.md §7)', () => {
 
   it('still labels a date when "today" itself is invalid', () => {
     expect(formatDateLabel('2026-11-03', 'not-a-date')).toBe('3 Nov 2026');
+  });
+});
+
+describe('formatShortDate (D-66)', () => {
+  it('shows day, short month and year', () => {
+    expect(formatShortDate('2026-10-01')).toBe('1 Oct 2026');
+    expect(formatShortDate('2024-02-29')).toBe('29 Feb 2024');
+    expect(formatShortDate('2000-01-01')).toBe('1 Jan 2000');
+  });
+
+  it('returns an invalid key unchanged', () => {
+    expect(formatShortDate('2026-02-30')).toBe('2026-02-30');
   });
 });
