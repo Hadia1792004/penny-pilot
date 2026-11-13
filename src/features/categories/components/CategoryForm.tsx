@@ -1,20 +1,27 @@
-import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CategoryIcon, SampleDataNote, SectionHeader } from '@/components/common';
+import { CategoryIcon, SectionHeader } from '@/components/common';
 import {
   AppText,
   Button,
   Card,
+  Dialog,
+  ErrorBanner,
   Icon,
   Screen,
   SegmentedControl,
   TextField,
   type IconName,
 } from '@/components/ui';
-import { CATEGORY_ICONS, categoryIconLabel, type DefaultCategory } from '@/constants/categories';
+import { CATEGORY_ICONS, categoryIconLabel } from '@/constants/categories';
 import { CATEGORY_NAME_MAX_LENGTH } from '@/constants/limits';
-import type { TransactionType } from '@/lib/money';
+import { logError, userMessage } from '@/db/errors';
+import type { Category, CategoryUsage } from '@/db/repositories/categoryRepository';
+import { SAVE_FAILED_MESSAGE } from '@/features/transactions/components/TransactionForm';
 import { useToast } from '@/providers/ToastProvider';
 import {
   CATEGORY_COLOR_TOKENS,
@@ -28,124 +35,292 @@ import {
   useTheme,
   type CategoryColorToken,
 } from '@/theme';
+import {
+  CATEGORY_MESSAGES,
+  categoryCreateSchema,
+  categoryInUseMessage,
+  duplicateCategoryMessage,
+  type CategoryCreateInput,
+} from '@/validation/category';
+
+import { toCategoryVisual } from '../categoryVisual';
+import { CategoryError } from '../services/categoryService';
 
 const TYPE_OPTIONS = [
   { value: 'expense', label: 'Expense' },
   { value: 'income', label: 'Income' },
 ] as const;
 
-const NEW_CATEGORY = {
+/** Shown when the categories cannot be read (D-64). */
+export const CATEGORIES_LOAD_FAILED_MESSAGE = "Couldn't load your categories.";
+
+/** Toast when deleting fails for an unexpected reason (D-64). */
+export const CATEGORY_DELETE_FAILED_MESSAGE = "Couldn't delete the category. Try again.";
+
+/** What the form holds; the same shape as a new category. */
+export type CategoryFormValues = {
+  name: string;
+  type: 'income' | 'expense';
+  icon: string;
+  color: string;
+};
+
+const NEW_CATEGORY: CategoryFormValues = {
   name: '',
-  type: 'expense' as TransactionType,
+  type: 'expense',
   icon: CATEGORY_ICONS[0] ?? 'ellipsis-horizontal-circle-outline',
   color: CATEGORY_COLOR_TOKENS[0],
 };
 
 type CategoryFormProps = {
-  /** The category being edited; omit for Add Category. Phase 2 can only edit defaults. */
-  category?: DefaultCategory;
+  /** The category being edited and how it is used; omit for Add Category. */
+  editing?: { category: Category; usage: CategoryUsage };
+  /** Saves the validated values; throws to show an error. */
+  onSave: (values: CategoryCreateInput) => Promise<void>;
+  onArchive?: () => Promise<void>;
+  onRestore?: () => Promise<void>;
+  onDelete?: () => Promise<void>;
 };
 
+/** Why Delete is not offered, or `null` when the category can be deleted (§5.10, D-53). */
+function deleteBlockedReason(category: Category, usage: CategoryUsage): string | null {
+  if (category.isDefault) return CATEGORY_MESSAGES.defaultNotDeletable;
+  if (usage.transactionCount > 0) return categoryInUseMessage(usage.transactionCount);
+  if (usage.hasBudgetHistory) return CATEGORY_MESSAGES.hasBudgetHistory;
+  return null;
+}
+
 /**
- * Add / Edit Category form (UI_UX_AND_BRANDING.md §5.10), static in Phase 2: name with a 0/30
- * counter, type (add mode only), icon grid (the 24 curated icons, D-60), 12 colour
- * swatches and a live preview. Saving, archiving and validation arrive in Phase 4.
+ * Add / Edit Category form (UI_UX_AND_BRANDING.md §5.10, FR-CAT-02–06): name with a 0/30
+ * counter, type (add mode only), icon grid (the 24 curated icons, D-60), 12 colour swatches and
+ * a live preview. React Hook Form with the Zod schema; Save shows a spinner and cannot be
+ * pressed twice. After Save, Archive, Restore or Delete the form shows a toast and returns to
+ * Manage Categories (D-64).
  */
-export function CategoryForm({ category }: CategoryFormProps) {
+export function CategoryForm({
+  editing,
+  onSave,
+  onArchive,
+  onRestore,
+  onDelete,
+}: CategoryFormProps) {
   const { showToast } = useToast();
-  const editing = category !== undefined;
-  const start = category ?? NEW_CATEGORY;
-  const [name, setName] = useState(start.name);
-  const [type, setType] = useState<TransactionType>(start.type);
-  const [icon, setIcon] = useState<IconName>(start.icon);
-  const [color, setColor] = useState<CategoryColorToken>(start.color);
-  const later = (message: string) => () => showToast(message);
+  const category = editing?.category;
+  const {
+    control,
+    handleSubmit,
+    setError,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<CategoryFormValues, unknown, CategoryCreateInput>({
+    defaultValues: category
+      ? { name: category.name, type: category.type, icon: category.icon, color: category.color }
+      : NEW_CATEGORY,
+    resolver: zodResolver(categoryCreateSchema),
+  });
+  const [name, type, icon, color] = useWatch({ control, name: ['name', 'type', 'icon', 'color'] });
+  const visual = toCategoryVisual({ icon, color });
+
+  const [banner, setBanner] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const busy = isSubmitting || working || done !== null;
+  // Set synchronously on the first Save press, so a second press in the same moment is ignored.
+  const savingRef = useRef(false);
+
+  useEffect(() => {
+    if (done === null) return;
+    showToast(done);
+    router.back();
+  }, [done, showToast]);
+
+  const save = () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    let saved = false;
+    void handleSubmit(async (input) => {
+      setBanner(null);
+      try {
+        await onSave(input);
+        saved = true;
+        setDone(category ? 'Category saved' : 'Category added');
+      } catch (error) {
+        const duplicate = error instanceof CategoryError ? error.details.duplicate : undefined;
+        if (duplicate) {
+          setError('name', {
+            message: duplicateCategoryMessage(duplicate.type, duplicate.name, duplicate.archived),
+          });
+          return;
+        }
+        logError('The category could not be saved.', error);
+        setBanner(
+          error instanceof CategoryError && error.code === 'CATEGORY_NOT_FOUND'
+            ? CATEGORY_MESSAGES.notFound
+            : userMessage(error, SAVE_FAILED_MESSAGE),
+        );
+      }
+    })().finally(() => {
+      // Invalid input or a failed save: allow the next press. After a save the form closes.
+      if (!saved) savingRef.current = false;
+    });
+  };
+
+  /**
+   * Archive, Restore or Delete: on success the toast `doneMessage` and close; on failure a toast
+   * with the known cause, or `failedMessage`.
+   */
+  const run = async (
+    action: (() => Promise<void>) | undefined,
+    doneMessage: string,
+    failedMessage?: string,
+  ) => {
+    if (!action || busy) return;
+    setWorking(true);
+    try {
+      await action();
+      setDone(doneMessage);
+    } catch (error) {
+      logError('The category could not be changed.', error);
+      setWorking(false);
+      if (error instanceof CategoryError && error.code === 'CATEGORY_IN_USE') {
+        showToast(categoryInUseMessage(error.details.transactionCount ?? 0));
+      } else if (error instanceof CategoryError && error.code === 'CATEGORY_NOT_FOUND') {
+        showToast(CATEGORY_MESSAGES.notFound);
+      } else {
+        showToast(userMessage(error, failedMessage));
+      }
+    }
+  };
+
+  const blocked = editing ? deleteBlockedReason(editing.category, editing.usage) : null;
 
   return (
-    <Screen
-      footer={
-        <>
-          <Button label="Save" onPress={later('Saving categories arrives in Phase 4.')} />
-          <SampleDataNote>Static form. Saving and validation arrive in Phase 4.</SampleDataNote>
-        </>
-      }
-    >
-      <TextField
-        label="Name"
-        value={name}
-        onChangeText={setName}
-        maxLength={CATEGORY_NAME_MAX_LENGTH}
-        showCounter
-        autoCapitalize="words"
-      />
-
-      <View style={styles.group}>
-        <SectionHeader title="Type" />
-        {editing ? (
-          // A category's type never changes after creation (D-18).
-          <AppText accessibilityLabel={`Type, ${type === 'income' ? 'Income' : 'Expense'}`}>
-            {type === 'income' ? 'Income' : 'Expense'}
-          </AppText>
-        ) : (
-          <SegmentedControl
-            options={TYPE_OPTIONS}
-            value={type}
-            onChange={setType}
-            accessibilityLabel="Category type"
-          />
-        )}
-      </View>
-
-      <View style={styles.group}>
-        <SectionHeader title="Icon" />
-        <View style={styles.wrap}>
-          {CATEGORY_ICONS.map((option) => (
-            <IconChoice
-              key={option}
-              icon={option}
-              selected={option === icon}
-              onPress={() => setIcon(option)}
+    <>
+      <Screen
+        footer={<Button label="Save" onPress={save} loading={isSubmitting} disabled={busy} />}
+      >
+        {banner ? <ErrorBanner message={banner} /> : null}
+        <Controller
+          control={control}
+          name="name"
+          render={({ field }) => (
+            <TextField
+              label="Name"
+              value={field.value}
+              onChangeText={field.onChange}
+              maxLength={CATEGORY_NAME_MAX_LENGTH}
+              showCounter
+              autoCapitalize="words"
+              error={errors.name?.message}
             />
-          ))}
-        </View>
-      </View>
+          )}
+        />
 
-      <View style={styles.group}>
-        <SectionHeader title="Colour" />
-        <View style={styles.wrap}>
-          {CATEGORY_COLOR_TOKENS.map((option) => (
-            <ColorSwatch
-              key={option}
-              color={option}
-              selected={option === color}
-              onPress={() => setColor(option)}
-            />
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.group}>
-        <SectionHeader title="Preview" />
-        <Card style={styles.preview}>
-          <CategoryIcon icon={icon} color={color} />
-          <AppText>{name.trim() === '' ? 'Category name' : name}</AppText>
-        </Card>
-      </View>
-
-      {editing ? (
         <View style={styles.group}>
-          <Button
-            label="Archive"
-            variant="secondary"
-            onPress={later('Archiving categories arrives in Phase 4.')}
-          />
-          {/* Every Phase 2 category is a default one, so Delete is never offered (D-20). */}
-          <AppText variant="caption" color="textSecondary">
-            Default categories can&apos;t be deleted, but you can archive them.
-          </AppText>
+          <SectionHeader title="Type" />
+          {category ? (
+            // A category's type never changes after creation (D-18, FR-CAT-04).
+            <AppText accessibilityLabel={`Type, ${type === 'income' ? 'Income' : 'Expense'}`}>
+              {type === 'income' ? 'Income' : 'Expense'}
+            </AppText>
+          ) : (
+            <SegmentedControl
+              options={TYPE_OPTIONS}
+              value={type}
+              onChange={(next) => setValue('type', next, { shouldDirty: true })}
+              accessibilityLabel="Category type"
+            />
+          )}
         </View>
-      ) : null}
-    </Screen>
+
+        <View style={styles.group}>
+          <SectionHeader title="Icon" />
+          <View style={styles.wrap}>
+            {CATEGORY_ICONS.map((option) => (
+              <IconChoice
+                key={option}
+                icon={option}
+                selected={option === icon}
+                onPress={() => setValue('icon', option, { shouldDirty: true })}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.group}>
+          <SectionHeader title="Colour" />
+          <View style={styles.wrap}>
+            {CATEGORY_COLOR_TOKENS.map((option) => (
+              <ColorSwatch
+                key={option}
+                color={option}
+                selected={option === color}
+                onPress={() => setValue('color', option, { shouldDirty: true })}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.group}>
+          <SectionHeader title="Preview" />
+          <Card style={styles.preview}>
+            <CategoryIcon icon={visual.icon} color={visual.color} />
+            <AppText>{name.trim() === '' ? 'Category name' : name}</AppText>
+          </Card>
+        </View>
+
+        {editing ? (
+          <View style={styles.group}>
+            {editing.category.isArchived ? (
+              <Button
+                label="Restore"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void run(onRestore, 'Category restored')}
+              />
+            ) : (
+              <Button
+                label="Archive"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void run(onArchive, 'Category archived')}
+              />
+            )}
+            {blocked === null ? (
+              <Button
+                label="Delete"
+                variant="destructive"
+                disabled={busy}
+                onPress={() => setConfirmingDelete(true)}
+              />
+            ) : (
+              <AppText variant="caption" color="textSecondary">
+                {blocked}
+              </AppText>
+            )}
+          </View>
+        ) : null}
+      </Screen>
+
+      <Dialog
+        visible={confirmingDelete}
+        title={`Delete '${category?.name ?? ''}'?`}
+        message="This can't be undone."
+        onDismiss={() => setConfirmingDelete(false)}
+        actions={[
+          { label: 'Cancel', onPress: () => setConfirmingDelete(false) },
+          {
+            label: 'Delete',
+            variant: 'destructive',
+            onPress: () => {
+              setConfirmingDelete(false);
+              void run(onDelete, 'Category deleted', CATEGORY_DELETE_FAILED_MESSAGE);
+            },
+          },
+        ]}
+      />
+    </>
   );
 }
 

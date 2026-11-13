@@ -73,6 +73,21 @@ export async function listCategoriesForPicker(
   return rows.map(toCategory);
 }
 
+/** The active or the archived categories of `type`, in display order (Manage Categories, §5.9). */
+export async function listCategories(
+  db: DbClient,
+  type: TransactionType,
+  archived: boolean,
+): Promise<Category[]> {
+  const rows = await db.getAll<CategoryRow>(
+    `SELECT ${COLUMNS} FROM categories
+     WHERE type = ? AND is_archived = ?
+     ORDER BY sort_order, name COLLATE NOCASE, id`,
+    [type, archived ? 1 : 0],
+  );
+  return rows.map(toCategory);
+}
+
 /** The values of a new custom category, already validated by the service. */
 export type NewCategoryValues = {
   name: string;

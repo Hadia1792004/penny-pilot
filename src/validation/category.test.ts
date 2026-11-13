@@ -42,6 +42,9 @@ describe('categoryCreateSchema', () => {
     expect(CATEGORY_MESSAGES.nameEmpty).toBe('Enter a name.');
     expect(CATEGORY_MESSAGES.nameTooLong).toBe('Name can be at most 30 characters.');
     expect(CATEGORY_MESSAGES.hasBudgetHistory).toBe('Has budget history — archive it instead.');
+    expect(CATEGORY_MESSAGES.defaultNotDeletable).toBe(
+      "Default categories can't be deleted, but you can archive them.",
+    );
   });
 
   it.each(CATEGORY_ICONS)('accepts the curated icon %s (D-60)', (icon) => {

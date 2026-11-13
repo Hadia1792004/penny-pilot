@@ -2,10 +2,22 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
-import { CategoryRow, SampleDataNote } from '@/components/common';
-import { AppText, Button, Card, Screen, SegmentedControl } from '@/components/ui';
-import { categoriesOfType } from '@/constants/categories';
-import { sampleCategoryId } from '@/constants/sampleData';
+import { CategoryRow, SectionHeader } from '@/components/common';
+import {
+  AppText,
+  Button,
+  Card,
+  ErrorBanner,
+  Screen,
+  SegmentedControl,
+  Skeleton,
+} from '@/components/ui';
+import { CATEGORIES_LOAD_FAILED_MESSAGE } from '@/features/categories/components/CategoryForm';
+import {
+  useCategoryList,
+  type CategoryListItem,
+} from '@/features/categories/hooks/useCategoryData';
+import type { Loadable } from '@/features/transactions/hooks/useTransactionData';
 import type { TransactionType } from '@/lib/money';
 import { size, spacing, useTheme } from '@/theme';
 
@@ -14,15 +26,18 @@ const TYPE_OPTIONS = [
   { value: 'income', label: 'Income' },
 ] as const;
 
+const SKELETON_ROWS = 3;
+
 /**
- * Manage Categories — UI_UX_AND_BRANDING.md §5.9. Shows the default categories; custom and
- * archived categories come from the database (Phase 3) and are managed in Phase 4.
+ * Manage Categories — UI_UX_AND_BRANDING.md §5.9, FR-CAT-02–06, on the real database: the
+ * active categories of the chosen type, and the archived ones behind "Show archived".
  */
 export default function ManageCategoriesScreen() {
   const { colors } = useTheme();
   const [type, setType] = useState<TransactionType>('expense');
   const [showArchived, setShowArchived] = useState(false);
-  const categories = categoriesOfType(type);
+  const active = useCategoryList(type, false);
+  const archived = useCategoryList(type, true);
 
   return (
     <Screen>
@@ -32,18 +47,10 @@ export default function ManageCategoriesScreen() {
         onChange={setType}
         accessibilityLabel="Category type"
       />
-      <Card>
-        {categories.map((category) => (
-          <CategoryRow
-            key={category.name}
-            name={category.name}
-            icon={category.icon}
-            color={category.color}
-            isDefault
-            onPress={() => router.push(`/categories/${sampleCategoryId(category.name)}`)}
-          />
-        ))}
-      </Card>
+      <CategoryList
+        list={active}
+        empty={`No active ${type === 'income' ? 'income' : 'expense'} categories`}
+      />
 
       <View style={styles.toggle}>
         <AppText style={styles.grow}>Show archived</AppText>
@@ -56,9 +63,10 @@ export default function ManageCategoriesScreen() {
         />
       </View>
       {showArchived ? (
-        <AppText color="textSecondary" style={styles.centered}>
-          No archived categories
-        </AppText>
+        <>
+          <SectionHeader title="Archived" />
+          <CategoryList list={archived} empty="No archived categories" />
+        </>
       ) : null}
 
       <Button
@@ -67,8 +75,44 @@ export default function ManageCategoriesScreen() {
         icon="add"
         onPress={() => router.push('/categories/new')}
       />
-      <SampleDataNote>Custom categories and archiving arrive in Phase 4.</SampleDataNote>
     </Screen>
+  );
+}
+
+/** A list of categories with its loading, error and empty states (§3: never a blank screen). */
+function CategoryList({ list, empty }: { list: Loadable<CategoryListItem[]>; empty: string }) {
+  if (list.status === 'loading') {
+    return (
+      <View accessible accessibilityLabel="Loading" style={styles.placeholders}>
+        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+          <Skeleton key={index} height={size.listRowMinHeight} />
+        ))}
+      </View>
+    );
+  }
+  if (list.status === 'error') {
+    return <ErrorBanner message={CATEGORIES_LOAD_FAILED_MESSAGE} onRetry={list.retry} />;
+  }
+  if (list.data.length === 0) {
+    return (
+      <AppText color="textSecondary" style={styles.centered}>
+        {empty}
+      </AppText>
+    );
+  }
+  return (
+    <Card>
+      {list.data.map((category) => (
+        <CategoryRow
+          key={category.id}
+          name={category.name}
+          icon={category.icon}
+          color={category.color}
+          isDefault={category.isDefault}
+          onPress={() => router.push(`/categories/${category.id}`)}
+        />
+      ))}
+    </Card>
   );
 }
 
@@ -81,4 +125,5 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   centered: { textAlign: 'center' },
+  placeholders: { gap: spacing.sm },
 });

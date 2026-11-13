@@ -5,6 +5,7 @@ import {
   getCategoryById,
   getCategoryUsage as getUsage,
   insertCategory,
+  listCategories as listRows,
   setCategoryArchived,
   updateCategoryDetails,
   type Category,
@@ -76,6 +77,20 @@ async function requireCategory(db: DbClient, id: number): Promise<Category> {
   const category = await getCategoryById(db, id);
   if (!category) throw new CategoryError('CATEGORY_NOT_FOUND', `No category ${id}.`);
   return category;
+}
+
+/** The active or archived categories of `type`, in display order (§5.9). */
+export function listCategories(
+  db: DbClient,
+  type: TransactionType,
+  archived: boolean,
+): Promise<Category[]> {
+  return listRows(db, type, archived);
+}
+
+/** One category, or `null` when no category has this id. */
+export function getCategory(db: DbClient, id: number): Promise<Category | null> {
+  return getCategoryById(db, id);
 }
 
 /** Adds a custom category (FR-CAT-02) after the existing ones and returns its id. */

@@ -4,8 +4,6 @@ import {
   SAMPLE_OVERALL_BUDGET,
   SAMPLE_TRANSACTIONS,
   sampleCategory,
-  sampleCategoryById,
-  sampleCategoryId,
   sampleCategoryShares,
   sampleIsOverAllocated,
   samplePercentUsed,
@@ -136,16 +134,5 @@ describe('sampleIsOverAllocated (D-22)', () => {
     expect(sampleIsOverAllocated(budget(2000000), [budget(1000000), budget(1000000)])).toBe(false);
     expect(sampleIsOverAllocated(null, [budget(1000000)])).toBe(false);
     expect(sampleIsOverAllocated(overallBudget(), SAMPLE_CATEGORY_BUDGETS)).toBe(false);
-  });
-});
-
-describe('sample category ids', () => {
-  it('map default categories to route ids and back', () => {
-    expect(sampleCategoryId('Food & Groceries')).toBe('1');
-    expect(sampleCategoryId('Other Income')).toBe('13');
-    expect(sampleCategoryById('10')?.name).toBe('Salary');
-    expect(sampleCategoryById('0')).toBeUndefined();
-    expect(sampleCategoryById('99')).toBeUndefined();
-    expect(sampleCategoryById('abc')).toBeUndefined();
   });
 });

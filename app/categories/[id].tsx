@@ -1,15 +1,41 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { EmptyState, Screen } from '@/components/ui';
-import { sampleCategoryById } from '@/constants/sampleData';
-import { CategoryForm } from '@/features/categories/components/CategoryForm';
+import { AppText, EmptyState, ErrorBanner, Screen } from '@/components/ui';
+import {
+  CATEGORIES_LOAD_FAILED_MESSAGE,
+  CategoryForm,
+} from '@/features/categories/components/CategoryForm';
+import { useCategory, useCategoryActions } from '@/features/categories/hooks/useCategoryData';
 
-/** Edit Category — UI_UX_AND_BRANDING.md §5.10, for the (default) sample categories. */
+/** A positive whole-number id from the route, or `null` for anything else. */
+function parseId(value: string | undefined): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/** Edit Category — UI_UX_AND_BRANDING.md §5.10, FR-CAT-04–06, on the real database. */
 export default function EditCategoryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const category = sampleCategoryById(id);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = parseId(params.id);
+  const loaded = useCategory(id);
+  const { update, archive, restore, remove } = useCategoryActions();
 
-  if (!category) {
+  if (loaded.status === 'loading') {
+    return (
+      <Screen>
+        <AppText color="textSecondary">Loading…</AppText>
+      </Screen>
+    );
+  }
+  if (loaded.status === 'error') {
+    return (
+      <Screen>
+        <ErrorBanner message={CATEGORIES_LOAD_FAILED_MESSAGE} onRetry={loaded.retry} />
+      </Screen>
+    );
+  }
+  if (!loaded.data || id === null) {
     return (
       <Screen>
         <EmptyState
@@ -20,5 +46,14 @@ export default function EditCategoryScreen() {
       </Screen>
     );
   }
-  return <CategoryForm category={category} />;
+
+  return (
+    <CategoryForm
+      editing={loaded.data}
+      onSave={({ name, icon, color }) => update(id, { name, icon, color })}
+      onArchive={() => archive(id)}
+      onRestore={() => restore(id)}
+      onDelete={() => remove(id)}
+    />
+  );
 }

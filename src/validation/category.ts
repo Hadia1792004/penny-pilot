@@ -19,6 +19,7 @@ export const CATEGORY_MESSAGES = {
   nameEmpty: 'Enter a name.',
   nameTooLong: `Name can be at most ${CATEGORY_NAME_MAX_LENGTH} characters.`,
   hasBudgetHistory: 'Has budget history — archive it instead.',
+  defaultNotDeletable: "Default categories can't be deleted, but you can archive them.",
   notFound: 'This category no longer exists.',
 } as const;
 

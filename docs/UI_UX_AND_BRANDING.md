@@ -362,6 +362,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components:** Expense | Income segmented control · list of active categories (tile, name, "Default" tag) · "Show archived" toggle revealing archived categories · "Add category" button.
 - **Interactions:** Tap → Edit Category. Long-press is not used (all actions available on the edit screen).
 - **Empty state:** Archived list empty → "No archived categories".
+- **Implementation (Phase 4, D-64):** the lists come from the database; while loading they show skeleton rows, and a failure shows "Couldn't load your categories." with **Try again**. An empty active list says "No active expense categories" (or income).
 
 ### 5.10 Add / Edit Category
 - **Components:** Name input (counter 0/30) · Type segmented control (**add mode only**; edit mode shows type as read-only text) · Icon grid (24 icons: the 13 default-category icons, then the 11 in D-60) · Colour swatches (12) · Live preview tile · **Save** · edit mode: **Archive** / **Restore**, and **Delete** (only for unused custom categories).
@@ -369,6 +370,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Dialogs:** Archive with active budget → "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · Delete → "Delete 'Gym'? This can't be undone."
 - **Rules surfaced to the user:** Default categories show "Default categories can't be deleted, but you can archive them." Used categories show "Used by 12 transactions — archive it instead." Categories with budget history show "Has budget history — archive it instead." (D-53)
 - **Implementation (Phase 4, D-63):** one transaction → "Used by 1 transaction — archive it instead."; the duplicate message names the type ("You already have an income category called 'Salary'.") or the archived form above; a category removed while its edit screen is open → "This category no longer exists.".
+- **Implementation (Phase 4, D-64):** toasts "Category added", "Category saved", "Category archived", "Category restored", "Category deleted", then the form returns to Manage Categories. A duplicate name is shown under Name; any other save failure shows the §5.4 banner "Couldn't save. Your entry is still here — try again." Delete failure → "Couldn't delete the category. Try again.". No "Discard changes?" dialog.
 
 ### 5.11 About
 - **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Developed by `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]` · Open-source licences note.
