@@ -63,6 +63,27 @@ const showArchived = async () => {
   });
 };
 
+/** Presses the confirming button of the open dialog: the last button with this name. */
+async function confirmDialog(name: string) {
+  const confirm = screen.getAllByRole('button', { name }).at(-1);
+  if (!confirm) throw new Error(`No ${name} button in the dialog`);
+  await act(async () => {
+    await fireEvent.press(confirm);
+  });
+}
+
+/** Presses Archive, checks the confirmation (D-64) and confirms it. */
+async function archiveWithConfirmation(categoryName: string) {
+  await press('Archive');
+  expect(screen.getByText(`Archive '${categoryName}'?`)).toBeOnTheScreen();
+  expect(
+    screen.getByText(
+      "It won't be offered for new transactions. Past transactions keep it, and you can restore it any time.",
+    ),
+  ).toBeOnTheScreen();
+  await confirmDialog('Archive');
+}
+
 afterEach(() => {
   jest.restoreAllMocks();
 });
@@ -291,11 +312,11 @@ describe('Edit Category', () => {
     expect(row?.icon).toBe('cart-outline');
   });
 
-  it('archives a category, which leaves the active list (TC-CAT-07)', async () => {
+  it('archives a category after confirmation; it leaves the active list (TC-CAT-07)', async () => {
     await openList();
     await openCategory('Shopping, default category');
 
-    await press('Archive');
+    await archiveWithConfirmation('Shopping');
 
     expect(await screen.findByText('Category archived')).toBeOnTheScreen();
     await waitFor(() =>
@@ -334,11 +355,7 @@ describe('Edit Category', () => {
     expect(screen.getByText("Delete 'Gym'?")).toBeOnTheScreen();
     expect(screen.getByText("This can't be undone.")).toBeOnTheScreen();
     // The dialog's Delete is the last one; the form's own Delete button is behind it.
-    const confirm = screen.getAllByRole('button', { name: 'Delete' }).at(-1);
-    if (!confirm) throw new Error('No Delete button in the dialog');
-    await act(async () => {
-      await fireEvent.press(confirm);
-    });
+    await confirmDialog('Delete');
 
     expect(await screen.findByText('Category deleted')).toBeOnTheScreen();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Gym' })).toBeNull());
@@ -359,11 +376,7 @@ describe('Edit Category', () => {
     });
 
     await press('Delete');
-    const confirm = screen.getAllByRole('button', { name: 'Delete' }).at(-1);
-    if (!confirm) throw new Error('No Delete button in the dialog');
-    await act(async () => {
-      await fireEvent.press(confirm);
-    });
+    await confirmDialog('Delete');
 
     expect(
       await screen.findByText('Used by 1 transaction — archive it instead.'),
@@ -380,10 +393,45 @@ describe('Edit Category', () => {
     await openList();
     await openCategory('Shopping, default category');
 
-    await press('Archive');
+    await archiveWithConfirmation('Shopping');
 
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeOnTheScreen();
     expect(screen.getByText('Preview')).toBeOnTheScreen();
+  });
+
+  it('Cancel in the archive confirmation keeps the category active', async () => {
+    const archive = jest.spyOn(categoryService, 'archiveCategory');
+    await openList();
+    await openCategory('Shopping, default category');
+
+    await press('Archive');
+    await press('Cancel');
+
+    expect(screen.queryByText("Archive 'Shopping'?")).toBeNull();
+    expect(screen.getByText('Preview')).toBeOnTheScreen();
+    expect(archive).not.toHaveBeenCalled();
+  });
+
+  it('Android Back closes the archive confirmation without archiving (§4.1)', async () => {
+    const archive = jest.spyOn(categoryService, 'archiveCategory');
+    await openList();
+    await openCategory('Shopping, default category');
+
+    await press('Archive');
+    // Android Back calls the open Modal's onRequestClose.
+    const dialog = screen.root
+      ?.queryAll(
+        (node) => typeof node.props.onRequestClose === 'function' && node.props.visible === true,
+      )
+      .at(-1);
+    if (!dialog) throw new Error('No open dialog');
+    await act(async () => {
+      await fireEvent(dialog, 'requestClose');
+    });
+
+    expect(screen.queryByText("Archive 'Shopping'?")).toBeNull();
+    expect(screen.getByText('Preview')).toBeOnTheScreen();
+    expect(archive).not.toHaveBeenCalled();
   });
 
   it('Cancel keeps the category', async () => {

@@ -94,8 +94,8 @@ function deleteBlockedReason(category: Category, usage: CategoryUsage): string |
  * Add / Edit Category form (UI_UX_AND_BRANDING.md §5.10, FR-CAT-02–06): name with a 0/30
  * counter, type (add mode only), icon grid (the 24 curated icons, D-60), 12 colour swatches and
  * a live preview. React Hook Form with the Zod schema; Save shows a spinner and cannot be
- * pressed twice. After Save, Archive, Restore or Delete the form shows a toast and returns to
- * Manage Categories (D-64).
+ * pressed twice. Archive and Delete ask for confirmation first (§3.5). After Save, Archive,
+ * Restore or Delete the form shows a toast and returns to Manage Categories (D-64).
  */
 export function CategoryForm({
   editing,
@@ -123,6 +123,7 @@ export function CategoryForm({
 
   const [banner, setBanner] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const busy = isSubmitting || working || done !== null;
@@ -284,7 +285,7 @@ export function CategoryForm({
                 label="Archive"
                 variant="secondary"
                 disabled={busy}
-                onPress={() => void run(onArchive, 'Category archived')}
+                onPress={() => setConfirmingArchive(true)}
               />
             )}
             {blocked === null ? (
@@ -303,6 +304,24 @@ export function CategoryForm({
         ) : null}
       </Screen>
 
+      {/* Every archive asks first (§3, D-64); the budget wording of §5.10 arrives in Phase 5 (D-61). */}
+      <Dialog
+        visible={confirmingArchive}
+        title={`Archive '${category?.name ?? ''}'?`}
+        message="It won't be offered for new transactions. Past transactions keep it, and you can restore it any time."
+        onDismiss={() => setConfirmingArchive(false)}
+        actions={[
+          { label: 'Cancel', onPress: () => setConfirmingArchive(false) },
+          {
+            label: 'Archive',
+            variant: 'primary',
+            onPress: () => {
+              setConfirmingArchive(false);
+              void run(onArchive, 'Category archived');
+            },
+          },
+        ]}
+      />
       <Dialog
         visible={confirmingDelete}
         title={`Delete '${category?.name ?? ''}'?`}
