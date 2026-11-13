@@ -87,19 +87,19 @@ Before TC-HIS-01 to 11, add a few transactions with notes "Uber to campus", "ube
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-HIS-01 | Open Transactions | Date sections ("Today", "Yesterday", …) newest first, each with its net; summary line with count and totals | Not run |
-| TC-HIS-02 | Type "uber" in search | After a short pause only the two Uber rows | Not run |
-| TC-HIS-03 | Search "Educ" | The Education transactions, also without a note | Not run |
-| TC-HIS-04 | Filter → Type Income → Apply | Only income; chip "Income"; badge "1" on the filter icon | Not run |
-| TC-HIS-05 | Filter → Food & Groceries + Transportation → Apply | Only those two categories; two chips | Not run |
-| TC-HIS-06 | Filter → Last month → Apply | Only last calendar month | Not run |
-| TC-HIS-07 | Filter → Custom → set End date before Start date | "Start date must be before end date"; Apply disabled | Not run |
-| TC-HIS-08 | Filter → Highest amount → Apply | One list, largest first, the date on each row; no date sections | Not run |
-| TC-HIS-09 | Expense + Food & Groceries + This month + search "lunch" + Oldest | Exactly the matching rows, oldest first | Not run |
-| TC-HIS-10 | With filters and a search, tap Clear all | Default view, search empty, no chips, no badge | Not run |
-| TC-HIS-11 | Search "zzz"; separately, a fresh install (Expo Go storage cleared, Get Started) → Transactions | "No transactions match your search or filters" with Clear filters; "No transactions yet" with Add transaction | Not run |
+| TC-HIS-01 | Open Transactions | Date sections ("Today", "Yesterday", …) newest first, each with its net; summary line with count and totals | **Pass** — reported by the student on 13 November 2026: date sections and nets correct. Not reported individually: the summary line. |
+| TC-HIS-02 | Type "uber" in search | After a short pause only the two Uber rows | **Pass** — reported by the student on 13 November 2026: only the two Uber rows shown. |
+| TC-HIS-03 | Search "Educ" | The Education transactions, also without a note | **Pass** — reported by the student on 13 November 2026: Education transaction shown. |
+| TC-HIS-04 | Filter → Type Income → Apply | Only income; chip "Income"; badge "1" on the filter icon | **Pass** — reported by the student on 13 November 2026: only income shown, chip and badge shown. |
+| TC-HIS-05 | Filter → Food & Groceries + Transportation → Apply | Only those two categories; two chips | **Pass** — reported by the student on 13 November 2026: only Food & Groceries and Transportation shown, badge "2". |
+| TC-HIS-06 | Filter → Last month → Apply | Only last calendar month | **Pass** — reported by the student on 13 November 2026: only last month's Education transaction shown. |
+| TC-HIS-07 | Filter → Custom → set End date before Start date | "Start date must be before end date"; Apply disabled | **Pass** — reported by the student on 13 November 2026: error shown and Apply disabled. |
+| TC-HIS-08 | Filter → Highest amount → Apply | One list, largest first, the date on each row; no date sections | **Pass** — reported by the student on 13 November 2026: one list, largest first, date on each row. |
+| TC-HIS-09 | Expense + Food & Groceries + This month + search "lunch" + Oldest | Exactly the matching rows, oldest first | **Pass** — reported by the student on 13 November 2026: exactly the two lunch rows, oldest first. |
+| TC-HIS-10 | With filters and a search, tap Clear all | Default view, search empty, no chips, no badge | **Pass** — reported by the student on 13 November 2026: default view restored, no chips or badge. Not reported individually: the empty search field. |
+| TC-HIS-11 | Search "zzz"; separately, a fresh install (Expo Go storage cleared, Get Started) → Transactions | "No transactions match your search or filters" with Clear filters; "No transactions yet" with Add transaction | **Part 1 Pass** — reported by the student on 13 November 2026: no-matches state shown, Clear filters works. Part 2 (empty database, "No transactions yet"): not run yet — scheduled last, because clearing Expo Go's storage deletes all data. |
 | TC-HIS-12 | Performance procedure P4-PERF-1 … 4 below | See P4-PERF rows | Not run |
-| — | Tap a row | Edit Transaction opens; after saving, the list shows the change | Not run |
+| — | Tap a row | Edit Transaction opens; after saving, the list shows the change | **Pass** — reported by the student on 13 November 2026: Edit Transaction opened with the correct existing details; the amount was changed from Rs 450 to Rs 475 and saved; the updated amount appeared in the history and the Today expense total increased by Rs 25. |
 
 ### Performance (TC-HIS-12, procedure from D-67)
 
@@ -115,9 +115,9 @@ Before TC-HIS-01 to 11, add a few transactions with notes "Uber to campus", "ube
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
 | TC-TXN-06 | Archive the category of an existing transaction → open that transaction from Transactions → change the amount → Save | The archived category is shown selected; save succeeds | **Pass** — reported by the student on 13 November 2026: Gym (archived) shown selected; saved as Rs 600. Run during TC-CAT-07, while Gym was archived. |
-| TC-PER-01 (category step) | Create a category and a transaction in it → swipe the app away → reopen | Category and transaction present and identical | Not run |
-| TC-PER-02 (category step) | Same → Android Settings → Force stop → reopen | Present | Not run |
-| TC-PER-03 (category step) | Same → restart the phone → reopen | Present | Not run |
+| TC-PER-01 (category step) | Create a category and a transaction in it → swipe the app away → reopen | Category and transaction present and identical | **Pass** — reported by the student on 13 November 2026: Gym and the Rs 600 transaction still there. |
+| TC-PER-02 (category step) | Same → Android Settings → Force stop → reopen | Present | **Pass** — reported by the student on 13 November 2026: Gym and the Rs 600 transaction still there. |
+| TC-PER-03 (category step) | Same → restart the phone → reopen | Present | **Pass** — reported by the student on 13 November 2026: Gym and the Rs 600 transaction still there. |
 
 The budget steps of TC-PER-01 to 03 remain in Phase 5 (D-52); TC-PER-06 (release APK) in Phase 9.
 
