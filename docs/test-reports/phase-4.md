@@ -57,7 +57,7 @@ No libraries were added in Phase 4.
 
 | ID | Test | Result |
 |---|---|---|
-| P4-01 | Diagnostics → **Run database self-tests**: 28/28 passed (unchanged from Phase 3; repeated to confirm Phase 4 did not affect the schema) | Not run |
+| P4-01 | Diagnostics → **Run database self-tests**: 28/28 passed (unchanged from Phase 3; repeated to confirm Phase 4 did not affect the schema) | **Pass** — reported by the student on 13 November 2026: 28/28 passed. |
 
 ## Manual test cases on the phone
 
@@ -67,17 +67,17 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-CAT-01 | Settings → Manage categories; switch Expense / Income | 9 expense and 4 income defaults in FEATURES.md §3 order, each with "Default" | Not run |
-| TC-CAT-02 | Add category → name "Gym", Expense, any icon and colour → Save | Toast "Category added"; Gym in the list and in Add Transaction's expense categories | Not run |
-| TC-CAT-03 | Add category → "gym" (Expense) → Save | "You already have an expense category called 'Gym'." under Name; not saved | Not run |
-| TC-CAT-04 | Add category → "Gym", **Income** → Save | Saved; appears under Income | Not run |
-| TC-CAT-05 | Add category → Save with an empty name; type 31 characters; save "  Yoga  " | "Enter a name."; typing stops at 30; saved as "Yoga" | Not run |
-| TC-CAT-06 | Open Gym | Type shown as read-only text, no Expense/Income switch | Not run |
-| TC-CAT-07 | Add an expense in Gym → open Gym → Archive → confirm | "Archive 'Gym'?" dialog; toast "Category archived"; Gym not offered in Add Transaction; the old transaction still shows "Gym" in Transactions | Not run |
-| TC-CAT-08 | Manage categories → Show archived → Gym → Restore | Toast "Category restored"; Gym offered again | Not run |
-| TC-CAT-09 | Add an unused category "Test" → open → Delete → Delete | "Delete 'Test'? This can't be undone."; toast "Category deleted"; gone from the list | Not run |
-| TC-CAT-10 | Open Gym (has a transaction) | No Delete; "Used by 1 transaction — archive it instead." | Not run |
-| TC-CAT-11 | Open a default category, e.g. Shopping | No Delete; "Default categories can't be deleted, but you can archive them." | Not run |
+| TC-CAT-01 | Settings → Manage categories; switch Expense / Income | 9 expense and 4 income defaults in FEATURES.md §3 order, each with "Default" | **Pass** — reported by the student on 13 November 2026: 9 expense and 4 income defaults shown. Not reported individually: the order and the "Default" tag. |
+| TC-CAT-02 | Add category → name "Gym", Expense, any icon and colour → Save | Toast "Category added"; Gym in the list and in Add Transaction's expense categories | **Pass** — reported by the student on 13 November 2026: Gym added and shown in the pickers. |
+| TC-CAT-03 | Add category → "gym" (Expense) → Save | "You already have an expense category called 'Gym'." under Name; not saved | **Pass** — reported by the student on 13 November 2026: duplicate message shown, not saved. |
+| TC-CAT-04 | Add category → "Gym", **Income** → Save | Saved; appears under Income | **Pass** — reported by the student on 13 November 2026: income Gym saved and shown. |
+| TC-CAT-05 | Add category → Save with an empty name; type 31 characters; save "  Yoga  " | "Enter a name."; typing stops at 30; saved as "Yoga" | **Pass** — reported by the student on 13 November 2026: empty-name message shown, typing stops at 30, saved as "Yoga". |
+| TC-CAT-06 | Open Gym | Type shown as read-only text, no Expense/Income switch | **Pass** — reported by the student on 13 November 2026: type shown as read-only text. |
+| TC-CAT-07 | Add an expense in Gym → open Gym → Archive → confirm | "Archive 'Gym'?" dialog; toast "Category archived"; Gym not offered in Add Transaction; the old transaction still shows "Gym" in Transactions | **Pass** — reported by the student on 13 November 2026: archived, hidden from the picker, the transaction still shows Gym. Not reported individually: the confirmation dialog and the toast. |
+| TC-CAT-08 | Manage categories → Show archived → Gym → Restore | Toast "Category restored"; Gym offered again | **Pass** — reported by the student on 13 November 2026: Gym restored and shown in the picker. |
+| TC-CAT-09 | Add an unused category "Test" → open → Delete → Delete | "Delete 'Test'? This can't be undone."; toast "Category deleted"; gone from the list | **Pass** — reported by the student on 13 November 2026: Test deleted after confirmation. |
+| TC-CAT-10 | Open Gym (has a transaction) | No Delete; "Used by 1 transaction — archive it instead." | **Pass** — reported by the student on 13 November 2026: no Delete, used-by message shown. |
+| TC-CAT-11 | Open a default category, e.g. Shopping | No Delete; "Default categories can't be deleted, but you can archive them." | **Pass** — reported by the student on 13 November 2026: no Delete, default message shown. |
 | TC-CAT-12 | Archive a category with an active budget | Moved to Phase 5 (D-61) | Deferred |
 | TC-CAT-13 | Budget history blocks deletion | Automated only (A) — budgets cannot be created on the phone until Phase 5 (D-61) — **Pass** (T1-4, T2-3) | Automated |
 
@@ -114,7 +114,7 @@ Before TC-HIS-01 to 11, add a few transactions with notes "Uber to campus", "ube
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-TXN-06 | Archive the category of an existing transaction → open that transaction from Transactions → change the amount → Save | The archived category is shown selected; save succeeds | Not run |
+| TC-TXN-06 | Archive the category of an existing transaction → open that transaction from Transactions → change the amount → Save | The archived category is shown selected; save succeeds | **Pass** — reported by the student on 13 November 2026: Gym (archived) shown selected; saved as Rs 600. Run during TC-CAT-07, while Gym was archived. |
 | TC-PER-01 (category step) | Create a category and a transaction in it → swipe the app away → reopen | Category and transaction present and identical | Not run |
 | TC-PER-02 (category step) | Same → Android Settings → Force stop → reopen | Present | Not run |
 | TC-PER-03 (category step) | Same → restart the phone → reopen | Present | Not run |
