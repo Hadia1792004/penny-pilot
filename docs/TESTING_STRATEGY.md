@@ -239,7 +239,7 @@ Fixture: 30 transactions across 3 months, both types, 6 categories, notes includ
 | TC-HIS-09 | FR-HIS-07 | Expense + Food + This month + search "lunch" + oldest first | Exactly the matching rows in the right order (A) |
 | TC-HIS-10 | FR-HIS-07 | Clear all | Default view restored |
 | TC-HIS-11 | FR-HIS-08 | Filters with no matches; empty database | Correct, distinct empty states |
-| TC-HIS-12 | FR-HIS-09 | 1,000 seeded transactions | Smooth scrolling; filter updates ≤ 500 ms |
+| TC-HIS-12 | FR-HIS-09 | 1,000 seeded transactions | Smooth scrolling; filter updates ≤ 500 ms *(Seeded, timed and removed from Diagnostics → Performance data; procedure and criteria P4-PERF-1…4 in D-67.)* |
 
 ### 7.7 Budgets (TC-BUD)
 

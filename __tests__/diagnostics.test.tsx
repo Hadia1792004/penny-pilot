@@ -110,6 +110,91 @@ describe('Diagnostics', () => {
     expect(screen.getByText('Failed: UNKNOWN: disk I/O error')).toBeOnTheScreen();
   });
 
+  describe('performance data (TC-HIS-12, D-67)', () => {
+    async function openWithOneOwnTransaction() {
+      await renderApp({
+        initialUrl: '/diagnostics',
+        setup: async (client) => {
+          db = client;
+          const food = await client.getFirst<{ id: number }>(
+            "SELECT id FROM categories WHERE default_key = 'food_groceries'",
+          );
+          await createTransaction(client, {
+            type: 'expense',
+            amountMinor: 45000,
+            categoryId: food?.id,
+            date: todayKey(),
+            note: 'My own lunch',
+          });
+        },
+      });
+      expect(await screen.findByText('Test transactions: 0')).toBeOnTheScreen();
+    }
+
+    const transactionCount = async () =>
+      (await db.getFirst<{ n: number }>('SELECT COUNT(*) AS n FROM transactions'))?.n;
+
+    it('seeds 1,000, refuses a second seed, times the query, then removes only them', async () => {
+      // The refused second seed is logged in development; keep the test output clean.
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      await openWithOneOwnTransaction();
+      expect(screen.getByRole('button', { name: 'Remove test transactions' })).toBeDisabled();
+
+      await press('Seed 1,000 test transactions');
+      expect(await screen.findByText('Test transactions: 1,000')).toBeOnTheScreen();
+      expect(await transactionCount()).toBe(1001);
+
+      await press('Seed 1,000 test transactions');
+      expect(await screen.findByText('Remove the test transactions first.')).toBeOnTheScreen();
+      expect(await transactionCount()).toBe(1001);
+
+      await press('Time history queries');
+      expect(
+        await screen.findByText(/^Slowest history query: \d+ ms \(18 runs\)$/),
+      ).toBeOnTheScreen();
+
+      await press('Remove test transactions');
+      expect(screen.getByText('Remove 1,000 test transactions?')).toBeOnTheScreen();
+      expect(screen.getByText('Your own transactions are not touched.')).toBeOnTheScreen();
+      const confirm = screen.getAllByRole('button', { name: 'Remove' }).at(-1);
+      if (!confirm) throw new Error('No Remove button in the dialog');
+      await act(async () => {
+        await fireEvent.press(confirm);
+      });
+
+      expect(await screen.findByText('Test transactions: 0')).toBeOnTheScreen();
+      const kept = await db.getAll<{ note: string }>('SELECT note FROM transactions');
+      expect(kept).toEqual([{ note: 'My own lunch' }]);
+    });
+
+    it('Cancel in the confirmation removes nothing', async () => {
+      await openWithOneOwnTransaction();
+      await press('Seed 1,000 test transactions');
+      await screen.findByText('Test transactions: 1,000');
+
+      await press('Remove test transactions');
+      await press('Cancel');
+
+      expect(screen.getByText('Test transactions: 1,000')).toBeOnTheScreen();
+      expect(await transactionCount()).toBe(1001);
+    });
+
+    it('explains when every category is archived', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      await renderApp({
+        initialUrl: '/diagnostics',
+        setup: async (client) => {
+          await client.run('UPDATE categories SET is_archived = 1');
+        },
+      });
+      await screen.findByText('Test transactions: 0');
+
+      await press('Seed 1,000 test transactions');
+
+      expect(await screen.findByText('No active categories to use.')).toBeOnTheScreen();
+    });
+  });
+
   it('is reachable from Settings → Developer in development', async () => {
     await renderApp({ initialUrl: '/settings' });
 

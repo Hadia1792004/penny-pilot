@@ -382,6 +382,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components:** "Run database self-tests" button · results list (test name, ✓/✗, message) · summary (e.g. "18/18 passed") · SQLite version and schema version.
 - **Behaviour:** Uses a separate temporary database file; never touches the user's data; deletes the temporary file afterwards.
 - **Implementation (Phase 3):** `app/diagnostics.tsx`, reached from Settings → Developer (shown only when `__DEV__`); in a release build the route redirects to Home. Runs DEV-01…DEV-16 except DEV-15 (Phase 7) and the adapter contract AC-01…AC-13 on `hisaab_selftest.db` — 28 checks; each result shows ✓/✗ **and** "Passed"/"Failed: …" (status is not shown by colour alone).
+- **Implementation (Phase 4, D-62, D-67):** a second section, "Performance data (TC-HIS-12)", **does change the user's data**: **Seed 1,000 test transactions** (refused while test transactions exist), **Time history queries** ("Slowest history query: 37 ms (18 runs)") and **Remove test transactions** (asks "Remove 1,000 test transactions?" · "Your own transactions are not touched."). It shows "Test transactions: N". The self-test sentence "Your data is never touched." applies to the self-test section only.
 
 ---
 
