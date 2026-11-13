@@ -137,11 +137,13 @@ The error view cannot easily be forced on the phone; it is covered by the automa
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 61 suites, **831 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 12; after task 5: 49 suites, 612; after task 1: 36, 458). Each commit for tasks 6–12 was also checked on its own in a clean worktree. |
-| A2 | Coverage | 98.74 % lines, 91.26 % branches overall; `src/db/` 100 % lines (≥ 85 % threshold); `src/lib/` 100 % lines (≥ 95 %); transaction services and hooks 100 % lines |
-| A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
-| A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks (some runs needed a retry after network errors reaching Expo's servers: "fetch failed", "unexpected server response") |
-| A5 | `npx expo export --platform android` | **Pass** — 1,394 modules, 3.7 MB Hermes bundle |
+| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 61 suites, **831 passed, 0 failed, 0 skipped**; exit 0 (12 November 2026, after task 12; after task 5: 49 suites, 612; after task 1: 36, 458). Each commit for tasks 6–12 was also checked on its own in a clean worktree. Re-run 13 November 2026 after the Expo patch update: same result. |
+| A2 | Coverage | 98.74 % lines, 91.26 % branches overall; `src/db/` 100 % lines (≥ 85 % threshold); `src/lib/` 100 % lines (≥ 95 %); transaction services and hooks 100 % lines (unchanged on 13 November 2026) |
+| A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" (12 and 13 November 2026) |
+| A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks on 13 November 2026, after the Expo patch update below (some earlier runs needed a retry after network errors reaching Expo's servers: "fetch failed", "unexpected server response") |
+| A5 | `npx expo export --platform android` | **Pass** — 1,394 modules; Hermes bundle 3.7 MB (12 November 2026), reported as 3.8 MB on 13 November 2026 after the Expo patch update |
+
+**CI on PR #4 (`9ce956f`, 13 November 2026):** `npm run check` passed (61 suites, 831 tests), but `expo-doctor` failed 19/20: `expo` 58.0.24 and `expo-sqlite` 58.0.16 were one patch behind the SDK 58 versions published on 12 November (58.0.25 and 58.0.17). Both were updated with `npx expo install`; the `"expo-sqlite"` plugin entry the command added to `app.json` was not kept (D-59). Checks A1–A5 above were re-run locally after the update. The device tests and the on-phone Diagnostics run used 58.0.24 · 58.0.16; expo-sqlite 58.0.17 changes only native code, and Expo Go runs the same JavaScript with either version, so they were not repeated (TECH_STACK_AND_LIBRARIES.md §7.3).
 
 ## On-device database self-tests (Diagnostics)
 
