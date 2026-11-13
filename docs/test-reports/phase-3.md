@@ -233,4 +233,4 @@ Notes for review:
 - P3-02: the SQLite version and a screenshot were not reported.
 - D-59 (implementation choices for tasks 6–12) was approved by the student on 13 November 2026 without changes; supervisor agreement for D-51, D-52, D-53 and D-59 is not recorded.
 
-Remaining before tagging `phase-3-complete`: review and merge of the Phase 3 pull request, then the student's confirmation of the tag.
+PR #4 was merged into `main` on 13 November 2026 (merge commit `4fb76cb`) after CI passed on `289eb1b`. The post-merge smoke test (TESTING_STRATEGY.md §8) was reported Pass by the student on 13 November 2026. Tagged `phase-3-complete` on the reviewed merge commit `4fb76cb` on 13 November 2026, with the student's confirmation.
