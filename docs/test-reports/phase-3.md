@@ -231,6 +231,6 @@ Acceptance criteria met: **Yes** (12 November 2026, recorded from the student's 
 Notes for review:
 - TC-VAL-11 to 16, TC-PER-01 to 05 and the second part of TC-VAL-08 were reported together in one summary statement, without individual observations.
 - P3-02: the SQLite version and a screenshot were not reported.
-- D-59 lists implementation choices awaiting the student's review; supervisor agreement for D-51, D-52 and D-53 is not recorded.
+- D-59 (implementation choices for tasks 6–12) was approved by the student on 13 November 2026 without changes; supervisor agreement for D-51, D-52, D-53 and D-59 is not recorded.
 
 Remaining before tagging `phase-3-complete`: review and merge of the Phase 3 pull request, then the student's confirmation of the tag.
