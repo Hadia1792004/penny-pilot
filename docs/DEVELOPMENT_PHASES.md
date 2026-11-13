@@ -203,7 +203,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Testing:** Real-SQLite tests for category rules (uniqueness, defaults not deletable, used not deletable, type immutable) and for every filter/sort combination; component tests for the filter sheet; manual TC-CAT, TC-HIS.
 
-**Acceptance criteria:**
+**Acceptance criteria** (TC-CAT-12 moved to Phase 5 by D-61):
 - [ ] All TC-CAT and TC-HIS cases pass.
 - [ ] Combined filters return exactly the expected rows in automated tests.
 - [ ] History scrolls smoothly with 1,000 transactions on the phone.

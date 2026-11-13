@@ -364,7 +364,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Empty state:** Archived list empty → "No archived categories".
 
 ### 5.10 Add / Edit Category
-- **Components:** Name input (counter 0/30) · Type segmented control (**add mode only**; edit mode shows type as read-only text) · Icon grid (24 icons) · Colour swatches (12) · Live preview tile · **Save** · edit mode: **Archive** / **Restore**, and **Delete** (only for unused custom categories).
+- **Components:** Name input (counter 0/30) · Type segmented control (**add mode only**; edit mode shows type as read-only text) · Icon grid (24 icons: the 13 default-category icons, then the 11 in D-60) · Colour swatches (12) · Live preview tile · **Save** · edit mode: **Archive** / **Restore**, and **Delete** (only for unused custom categories).
 - **Validation:** Empty → "Enter a name." · > 30 → "Name can be at most 30 characters." · Duplicate → "You already have an expense category called 'Food'." (if the duplicate is archived: "…an archived category called 'Food'. Restore it instead?").
 - **Dialogs:** Archive with active budget → "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · Delete → "Delete 'Gym'? This can't be undone."
 - **Rules surfaced to the user:** Default categories show "Default categories can't be deleted, but you can archive them." Used categories show "Used by 12 transactions — archive it instead." Categories with budget history show "Has budget history — archive it instead." (D-53)
