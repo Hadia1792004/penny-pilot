@@ -97,6 +97,9 @@
       },
       "./src/db/": {
         "lines": 85
+      },
+      "./src/features/categories/services/": {
+        "lines": 85
       }
     }
   }

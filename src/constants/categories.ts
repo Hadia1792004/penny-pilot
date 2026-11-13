@@ -34,13 +34,30 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { type: 'income', name: 'Other Income', icon: 'add-circle-outline', color: 'cat.slate' },
 ];
 
+/** The 11 icons the grid offers after the default-category icons (D-60). */
+const ADDED_CATEGORY_ICONS: readonly IconName[] = [
+  'home-outline',
+  'restaurant-outline',
+  'cart-outline',
+  'phone-portrait-outline',
+  'shirt-outline',
+  'gift-outline',
+  'heart-outline',
+  'airplane-outline',
+  'people-outline',
+  'cash-outline',
+  'trending-up-outline',
+];
+
 /**
- * Icons offered by the category form in Phase 2: only the 13 default-category icons (D-46).
- * The curated set of 24 (FEATURES.md §2.4) is finalised by the student before Phase 4.
+ * The curated set of 24 category icons (FEATURES.md §2.4, D-60): the 13 default-category icons
+ * in default order, then the 11 added ones. The form offers only these, and the category
+ * service rejects any other icon.
  */
-export const CATEGORY_ICONS: readonly IconName[] = DEFAULT_CATEGORIES.map(
-  (category) => category.icon,
-);
+export const CATEGORY_ICONS: readonly IconName[] = [
+  ...DEFAULT_CATEGORIES.map((category) => category.icon),
+  ...ADDED_CATEGORY_ICONS,
+];
 
 export function categoriesOfType(type: TransactionType): DefaultCategory[] {
   return DEFAULT_CATEGORIES.filter((category) => category.type === type);

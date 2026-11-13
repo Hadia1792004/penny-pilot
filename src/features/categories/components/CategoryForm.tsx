@@ -48,7 +48,7 @@ type CategoryFormProps = {
 
 /**
  * Add / Edit Category form (UI_UX_AND_BRANDING.md §5.10), static in Phase 2: name with a 0/30
- * counter, type (add mode only), icon grid (the 13 default-category icons, D-46), 12 colour
+ * counter, type (add mode only), icon grid (the 24 curated icons, D-60), 12 colour
  * swatches and a live preview. Saving, archiving and validation arrive in Phase 4.
  */
 export function CategoryForm({ category }: CategoryFormProps) {

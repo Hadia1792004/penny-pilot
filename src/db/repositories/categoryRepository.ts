@@ -3,8 +3,9 @@ import type { TransactionType } from '@/lib/money';
 import type { DbClient } from '../client';
 
 /**
- * Categories table (DATABASE_DESIGN.md §4.1) — the read operations the transaction form and
- * service need (Phase 3 task 6). Create, edit, archive and delete arrive in Phase 4.
+ * Categories table (DATABASE_DESIGN.md §4.1): the reads the transaction form needs (Phase 3
+ * task 6) and the writes and look-ups of the category service (Phase 4 task 1). No business
+ * rules here — the service decides; the constraints and triggers are the final safeguard.
  */
 
 export type Category = {
@@ -70,4 +71,101 @@ export async function listCategoriesForPicker(
     [type, currentId],
   );
   return rows.map(toCategory);
+}
+
+/** The values of a new custom category, already validated by the service. */
+export type NewCategoryValues = {
+  name: string;
+  type: TransactionType;
+  icon: string;
+  color: string;
+};
+
+/** What an edit may change (FR-CAT-04): never the type. */
+export type CategoryDetails = { name: string; icon: string; color: string };
+
+/**
+ * Inserts a custom category after every existing one (`sort_order` = highest + 1) and returns
+ * its id. One statement, so two inserts can never get the same position.
+ */
+export async function insertCategory(
+  db: DbClient,
+  values: NewCategoryValues,
+  now: string,
+): Promise<number> {
+  const result = await db.run(
+    `INSERT INTO categories (name, type, icon, color, sort_order, created_at, updated_at)
+     VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories), ?, ?)`,
+    [values.name, values.type, values.icon, values.color, now, now],
+  );
+  return result.lastInsertRowId;
+}
+
+/** Changes name, icon and colour; returns the number of rows changed (0 = no such id). */
+export async function updateCategoryDetails(
+  db: DbClient,
+  id: number,
+  details: CategoryDetails,
+  now: string,
+): Promise<number> {
+  const result = await db.run(
+    'UPDATE categories SET name = ?, icon = ?, color = ?, updated_at = ? WHERE id = ?',
+    [details.name, details.icon, details.color, now, id],
+  );
+  return result.changes;
+}
+
+/** Archives or restores a category; returns the number of rows changed (0 = no such id). */
+export async function setCategoryArchived(
+  db: DbClient,
+  id: number,
+  archived: boolean,
+  now: string,
+): Promise<number> {
+  const result = await db.run(
+    'UPDATE categories SET is_archived = ?, updated_at = ? WHERE id = ?',
+    [archived ? 1 : 0, now, id],
+  );
+  return result.changes;
+}
+
+/** Deletes a category; returns the number of rows deleted (0 = no such id). */
+export async function deleteCategory(db: DbClient, id: number): Promise<number> {
+  const result = await db.run('DELETE FROM categories WHERE id = ?', [id]);
+  return result.changes;
+}
+
+/**
+ * A category of `type` with the same name ignoring case (FR-CAT-03), archived ones included,
+ * other than `exceptId`. Compared with `COLLATE NOCASE`, exactly like the unique index, so the
+ * service and the database always agree on what a duplicate is.
+ */
+export async function findCategoryByName(
+  db: DbClient,
+  type: TransactionType,
+  name: string,
+  exceptId: number | null = null,
+): Promise<Category | null> {
+  const row = await db.getFirst<CategoryRow>(
+    `SELECT ${COLUMNS} FROM categories
+     WHERE type = ? AND name = ? COLLATE NOCASE AND id IS NOT ?
+     ORDER BY id LIMIT 1`,
+    [type, name, exceptId],
+  );
+  return row ? toCategory(row) : null;
+}
+
+/** How a category is used: deletion is only possible when both are zero (FR-CAT-06, D-53). */
+export type CategoryUsage = { transactionCount: number; hasBudgetHistory: boolean };
+
+export async function getCategoryUsage(db: DbClient, id: number): Promise<CategoryUsage> {
+  const row = await db.getFirst<{ transaction_count: number; has_budget_history: number }>(
+    `SELECT (SELECT COUNT(*) FROM transactions WHERE category_id = ?) AS transaction_count,
+            EXISTS (SELECT 1 FROM budgets WHERE category_id = ?) AS has_budget_history`,
+    [id, id],
+  );
+  return {
+    transactionCount: row?.transaction_count ?? 0,
+    hasBudgetHistory: row?.has_budget_history === 1,
+  };
 }

@@ -74,12 +74,12 @@ describe('Manage Categories', () => {
 });
 
 describe('Add Category', () => {
-  it('has a name with a 0/30 counter, a type control, 13 icons and 12 colours (D-46)', async () => {
+  it('has a name with a 0/30 counter, a type control, 24 icons and 12 colours (D-60)', async () => {
     await renderApp({ initialUrl: '/categories/new' });
 
     expect(screen.getByText('0/30')).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Expense' })).toBeSelected();
-    for (const icon of ['Fast food', 'Car', 'Briefcase', 'Add circle']) {
+    for (const icon of ['Fast food', 'Car', 'Briefcase', 'Add circle', 'Home', 'Trending up']) {
       expect(screen.getByRole('button', { name: icon })).toBeOnTheScreen();
     }
     for (const color of ['Orange', 'Blue', 'Lime', 'Slate']) {

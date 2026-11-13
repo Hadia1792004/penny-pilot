@@ -368,6 +368,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Validation:** Empty → "Enter a name." · > 30 → "Name can be at most 30 characters." · Duplicate → "You already have an expense category called 'Food'." (if the duplicate is archived: "…an archived category called 'Food'. Restore it instead?").
 - **Dialogs:** Archive with active budget → "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · Delete → "Delete 'Gym'? This can't be undone."
 - **Rules surfaced to the user:** Default categories show "Default categories can't be deleted, but you can archive them." Used categories show "Used by 12 transactions — archive it instead." Categories with budget history show "Has budget history — archive it instead." (D-53)
+- **Implementation (Phase 4, D-63):** one transaction → "Used by 1 transaction — archive it instead."; the duplicate message names the type ("You already have an income category called 'Salary'.") or the archived form above; a category removed while its edit screen is open → "This category no longer exists.".
 
 ### 5.11 About
 - **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Developed by `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]` · Open-source licences note.
