@@ -1,20 +1,15 @@
-import { router, Stack } from 'expo-router';
+import { useMemo } from 'react';
 
-import { IconButton } from '@/components/ui';
-import { TransactionForm } from '@/features/transactions/components/TransactionForm';
+import {
+  newTransactionValues,
+  TransactionForm,
+} from '@/features/transactions/components/TransactionForm';
+import { useTransactionActions } from '@/features/transactions/hooks/useTransactionData';
 
-/** Add Transaction (modal) — UI_UX_AND_BRANDING.md §5.4. */
+/** Add Transaction (modal) — UI_UX_AND_BRANDING.md §5.4, FR-TXN-01. */
 export default function NewTransactionScreen() {
-  return (
-    <>
-      <Stack.Screen
-        options={{
-          headerLeft: () => (
-            <IconButton icon="close" accessibilityLabel="Close" onPress={() => router.back()} />
-          ),
-        }}
-      />
-      <TransactionForm />
-    </>
-  );
+  const { create } = useTransactionActions();
+  const initial = useMemo(() => newTransactionValues(), []);
+
+  return <TransactionForm initial={initial} onSave={create} />;
 }

@@ -6,7 +6,8 @@ import { useToast } from '@/providers/ToastProvider';
 
 /**
  * Settings — UI_UX_AND_BRANDING.md §5.8. Theme selection and Reset all data arrive in Phase 7;
- * Export CSV (stretch) stays hidden until implemented, and Diagnostics arrives in Phase 3.
+ * Export CSV (stretch) stays hidden until implemented. Developer → Diagnostics shows only in
+ * development builds (§5.8, §5.12).
  */
 export default function SettingsScreen() {
   const { showToast } = useToast();
@@ -48,6 +49,21 @@ export default function SettingsScreen() {
         />
         <ListRow icon="code-outline" label="Version" value={APP_VERSION} />
       </Card>
+
+      {__DEV__ ? (
+        <>
+          <AppText variant="label" color="textSecondary">
+            Developer
+          </AppText>
+          <Card>
+            <ListRow
+              icon="pulse-outline"
+              label="Diagnostics"
+              onPress={() => router.push('/diagnostics')}
+            />
+          </Card>
+        </>
+      ) : null}
     </Screen>
   );
 }

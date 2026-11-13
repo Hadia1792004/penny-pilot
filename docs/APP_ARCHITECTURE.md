@@ -94,7 +94,7 @@ Naming: components and screens `PascalCase.tsx`; hooks `useSomething.ts`; other 
 sequenceDiagram
     participant OS as Android
     participant Root as Root layout
-    participant DB as Database (SQLiteProvider)
+    participant DB as Database (DatabaseProvider)
     participant Nav as Router
     OS->>Root: Launch (native splash visible)
     Root->>Root: Load Inter fonts
@@ -106,6 +106,8 @@ sequenceDiagram
 ```
 
 If opening or migrating fails, the root shows a full-screen database error view with **Try again** instead of the normal navigation.
+
+**Implementation (Phase 3, D-57):** `DatabaseProvider` (inside `ThemeProvider` in `app/_layout.tsx`) opens `hisaab.db` with `openDatabaseAsync`, runs `openExpoDb` (PRAGMAs) and `runMigrations`, then renders the app. While it opens, it renders nothing, so the splash stays. On failure it closes the connection, logs the details with `console.error` in development only, and renders `DatabaseErrorView` (UI_UX_AND_BRANDING.md §5.1); **Try again** opens it again, with a spinner on the button. The root layout hides the splash when the database is ready or has failed. A database written by a newer app version (`SchemaVersionError`) shows the same view. `SQLiteProvider` is not used: it reports errors while rendering, has no retry, leaves the connection open when initialisation fails, and would expose the raw database. Then `OnboardingProvider` reads `onboarding_complete` (theme follows in Phase 7) and the root stack's `Stack.Protected` guards show Welcome or the app; the splash hides only after that (D-58). A failed read shows the same error view.
 
 ### 3.2 Add a transaction
 
@@ -126,7 +128,10 @@ If opening or migrating fails, the root shows a full-screen database error view 
 ## 4. Database access design
 
 ```ts
-// Shape of the planned interface (illustrative, finalised in Phase 3)
+// Finalised in Phase 3 (D-55) — src/db/client.ts
+type SqlValue = string | number | null;
+type SqlParams = readonly SqlValue[]; // positional `?` only
+
 interface DbClient {
   run(sql: string, params?: SqlParams): Promise<{ changes: number; lastInsertRowId: number }>;
   getFirst<T>(sql: string, params?: SqlParams): Promise<T | null>;
@@ -137,7 +142,7 @@ interface DbClient {
 ```
 
 - **One database file:** `hisaab.db`. The Diagnostics screen uses a separate `hisaab_selftest.db` that is deleted after each run.
-- **Single connection** opened by `SQLiteProvider`; repositories receive the `DbClient` (dependency injection), which is what allows the same repository code to run against `node:sqlite` in tests.
+- **Single connection** opened by `DatabaseProvider` (`src/providers/DatabaseProvider.tsx`, D-57), which gives the app only the `DbClient` (`useDb()`), never the raw expo-sqlite database; repositories receive the `DbClient` (dependency injection), which is what allows the same repository code to run against `node:sqlite` in tests.
 - **Transactions** wrap multi-step operations: reset, archive + end budget, migrations.
 - **Parameter binding only** — no user input is concatenated into SQL.
 - **Typed rows:** each repository maps `snake_case` rows to TypeScript types.
@@ -150,7 +155,7 @@ A multi-step operation must either succeed completely or change nothing (NFR-05)
 2. **Services take the client as a parameter.** Service functions that write data accept a `DbClient` argument, so one service can call another inside the same transaction by passing `tx` along (e.g. *archive category* → *write budget removal marker*).
 3. **No accidental nested transactions.** Calling `withTransaction()` on a `tx` that is already inside a transaction **joins** the existing transaction: it runs `work` with the same `tx` and does not issue a second `BEGIN`. Only the outermost call commits or rolls back. Nested calls never open an independent transaction.
 4. **Errors roll back everything.** Any error thrown inside `work` — from validation, a repository, or a database constraint — rolls back the whole operation and is re-thrown to the caller, which shows the mapped error message.
-5. **No unrelated queries inside a transaction.** Screen reads are not started from inside `work`. `expo-sqlite`'s standard transaction helper is not exclusive, so queries started elsewhere while it is open could run inside it; `ExpoDbClient` therefore uses `expo-sqlite`'s **exclusive** transaction API on Android if available in the installed version, or serialises writes. The exact API is confirmed in Phase 3.
+5. **No unrelated queries inside a transaction.** Screen reads are not started from inside `work`. `expo-sqlite`'s standard transaction helper is not exclusive, so queries started elsewhere while it is open could run inside it. Its exclusive helper (`withExclusiveTransactionAsync`, expo-sqlite 58.0.16) was checked in Phase 3 and is **not used**: it opens a second connection and issues `BEGIN` before the work runs, so `PRAGMA foreign_keys` (per connection, and a no-op inside a transaction) would be off. Instead `createDbClient` (`src/db/client.ts`) **serialises all calls on the single connection** with a queue: `withTransaction` runs `BEGIN IMMEDIATE … COMMIT/ROLLBACK`, and any query started meanwhile waits until the transaction ends (D-55). Consequence: code inside `work` must use `tx` — a call on the app-wide client from inside `work` would wait for the transaction and never finish (rule 1). A `tx` used after its transaction ended is rejected.
 6. **Covered by tests:** a forced failure in the second step of a multi-step operation leaves no changes (TESTING_STRATEGY DEV-13), and a nested `withTransaction()` call is shown to reuse the outer transaction.
 
 ### 4.2 Adapter compatibility (`ExpoDbClient` and `NodeDbClient`)
@@ -159,9 +164,9 @@ Both adapters implement the **same `DbClient` interface with the same observable
 
 | Area | Required behaviour (both adapters) |
 |---|---|
-| Parameter binding | One documented parameter style is used throughout the project (positional `?` with an array, or named parameters with a fixed prefix). Each adapter converts it to its library's format if needed. Values bind as: number → INTEGER, string → TEXT, `null` → NULL. `undefined` and `boolean` are rejected (booleans are passed as 0/1). |
+| Parameter binding | One documented parameter style is used throughout the project: **positional `?` with an array** (D-55). Each adapter converts it to its library's format if needed. Values bind as: number → INTEGER, string → TEXT, `null` → NULL. `undefined`, `boolean`, `NaN` and `Infinity` are rejected with code `INVALID_PARAM` (booleans are passed as 0/1). |
 | Results | Rows are plain objects keyed by column name; SQL NULL becomes `null`; INTEGER values are returned as JavaScript `number` and checked with `Number.isSafeInteger` (no `bigint` leaks into app code). `getFirst` returns `null` when there is no row. `run` returns `changes` and `lastInsertRowId` as numbers. |
-| Errors | Library errors are converted into one app error type with a stable `code`: trigger codes (e.g. `CATEGORY_TYPE_MISMATCH`), `UNIQUE`, `FOREIGN_KEY`, `CHECK`, `NOT_NULL`, or `UNKNOWN`, plus the original message for development logs. `src/db/errors.ts` maps these codes to user messages (§7). |
+| Errors | Library errors are converted into one app error type (`DbError`) with a stable `code`: trigger codes (e.g. `CATEGORY_TYPE_MISMATCH`), `UNIQUE`, `FOREIGN_KEY`, `CHECK`, `NOT_NULL`, `INVALID_PARAM`, or `UNKNOWN`, plus the original message for development logs. Codes are read from the **message text**, because the numeric codes differ (expo-sqlite reports `Error code 19: …`, node:sqlite errcode 787). `src/db/errors.ts` maps these codes to user messages (§7). |
 | Transactions | Same semantics as §4.1: commit on success, roll back on any error, nested calls join the outer transaction. |
 | Connection setup | Both run the same start-up PRAGMAs (`foreign_keys = ON`, `journal_mode = WAL`) and the same migration runner. |
 
@@ -170,6 +175,8 @@ Both adapters implement the **same `DbClient` interface with the same observable
 - against `ExpoDbClient` on the phone through the development-only Diagnostics screen,
 
 together with the repository tests where practical. Any difference found between the two adapters is fixed in the adapter, never worked around in repositories.
+
+**Implementation (Phase 3, D-55):** one shared core, `createDbClient(driver)` in `src/db/client.ts`, implements every rule above; each library is wrapped by a thin `DbDriver` — `src/db/expoClient.ts` (expo-sqlite) and `__tests__/db/nodeClient.ts` (node:sqlite). The contract cases AC-01 … AC-13 are framework-free, in `src/dev/adapterContract.ts`, so Jest (`__tests__/db/adapterContract.test.ts`) and the Diagnostics screen run the same definitions. Differences found and fixed in the Node adapter: node:sqlite returns rows with a null prototype (copied to plain objects, AC-03), and it enables foreign keys by default (opened with them off, like standard SQLite and expo-sqlite, so the start-up PRAGMA is what turns them on — AC-12, AC-13).
 
 ## 5. State management
 
@@ -210,6 +217,8 @@ To keep the design simple and safe, every data screen reacts to **any** version 
 3. If the date has not changed, it still increments the data version once, so any screen left open for a long time reloads its data. Reloads are cheap because totals are calculated in SQL (§9).
 
 Covered by tests: refresh after each operation type, refresh on focus, and the foreground date-change case (using a controllable clock in tests).
+
+**Implementation (Phase 3):** `src/providers/DataVersionProvider.tsx` holds the counter and bumps it when `AppState` returns to `active`; `useTransactionActions` bumps it once after each committed create, edit or delete. Data hooks use `useAsyncData` (`src/features/transactions/hooks/useTransactionData.ts`), which keys each load by data version and local date and, for Home, keeps the previous figures while reloading. Tab screens stay mounted, so a version change reloads Home immediately when a modal closes.
 
 ## 6. Validation strategy
 
@@ -254,6 +263,8 @@ Because the same rule is enforced in more than one layer, the layers must agree.
 | Unexpected render error | Root error boundary (Expo Router's `ErrorBoundary` export) with a restart prompt |
 
 The app never shows raw SQL errors or stack traces to the user.
+
+**Implementation (Phase 3, task 11):** `src/db/errors.ts` — `userMessage(error, fallback)` maps the codes of `DbError` and of the services (which use the same names for the same causes) to the DATABASE_DESIGN.md §11 messages and otherwise returns the screen's fallback; `logError` writes the code and library detail with `console.error` in development builds only.
 
 ## 8. Theming
 

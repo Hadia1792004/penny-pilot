@@ -1,7 +1,8 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
 import { lightColors } from '@/theme';
+import { renderApp } from '@/test/renderApp';
 
 /**
  * Settings (§5.8), Manage Categories (§5.9), Add / Edit Category (§5.10) and About (§5.11),
@@ -19,7 +20,7 @@ const press = async (name: string | RegExp) => {
 
 describe('Settings', () => {
   it('lists Theme, Manage categories, Reset all data, About and Version', async () => {
-    await renderRouter('./app', { initialUrl: '/settings' });
+    await renderApp({ initialUrl: '/settings' });
 
     expect(screen.getByLabelText('Theme, System')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Manage categories' })).toBeOnTheScreen();
@@ -28,7 +29,7 @@ describe('Settings', () => {
   });
 
   it('shows Reset all data as destructive text and explains Phase 7', async () => {
-    await renderRouter('./app', { initialUrl: '/settings' });
+    await renderApp({ initialUrl: '/settings' });
 
     expect(StyleSheet.flatten(screen.getByText('Reset all data').props.style).color).toBe(
       lightColors.error,
@@ -40,7 +41,7 @@ describe('Settings', () => {
 
 describe('Manage Categories', () => {
   it('lists the default expense and income categories with a Default tag (TC-CAT-01 layout)', async () => {
-    await renderRouter('./app', { initialUrl: '/categories' });
+    await renderApp({ initialUrl: '/categories' });
 
     expect(screen.getAllByRole('button', { name: /, default category$/ })).toHaveLength(9);
     expect(
@@ -55,7 +56,7 @@ describe('Manage Categories', () => {
   });
 
   it('"Show archived" reveals the (empty) archived list', async () => {
-    await renderRouter('./app', { initialUrl: '/categories' });
+    await renderApp({ initialUrl: '/categories' });
 
     expect(screen.queryByText('No archived categories')).toBeNull();
     await act(async () => {
@@ -65,7 +66,7 @@ describe('Manage Categories', () => {
   });
 
   it('opens a category, and Add category opens the empty form', async () => {
-    await renderRouter('./app', { initialUrl: '/categories' });
+    await renderApp({ initialUrl: '/categories' });
 
     await press('Food & Groceries, default category');
     expect(screen).toHavePathname('/categories/1');
@@ -74,7 +75,7 @@ describe('Manage Categories', () => {
 
 describe('Add Category', () => {
   it('has a name with a 0/30 counter, a type control, 13 icons and 12 colours (D-46)', async () => {
-    await renderRouter('./app', { initialUrl: '/categories/new' });
+    await renderApp({ initialUrl: '/categories/new' });
 
     expect(screen.getByText('0/30')).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Expense' })).toBeSelected();
@@ -90,7 +91,7 @@ describe('Add Category', () => {
   });
 
   it('updates the live preview as the name, icon and colour change', async () => {
-    await renderRouter('./app', { initialUrl: '/categories/new' });
+    await renderApp({ initialUrl: '/categories/new' });
 
     expect(screen.getByText('Category name')).toBeOnTheScreen();
     await act(async () => {
@@ -108,7 +109,7 @@ describe('Add Category', () => {
   });
 
   it('Save explains that saving categories arrives in Phase 4', async () => {
-    await renderRouter('./app', { initialUrl: '/categories/new' });
+    await renderApp({ initialUrl: '/categories/new' });
 
     await press('Save');
     expect(screen.getByText('Saving categories arrives in Phase 4.')).toBeOnTheScreen();
@@ -117,7 +118,7 @@ describe('Add Category', () => {
 
 describe('Edit Category', () => {
   it('shows the type as read-only text and no Delete for a default category (TC-CAT-06/11 layout)', async () => {
-    await renderRouter('./app', { initialUrl: '/categories/10' });
+    await renderApp({ initialUrl: '/categories/10' });
 
     expect(screen.getByLabelText('Name').props.value).toBe('Salary');
     expect(screen.getByLabelText('Type, Income')).toBeOnTheScreen();
@@ -134,7 +135,7 @@ describe('Edit Category', () => {
   });
 
   it('shows "not found" for an unknown id', async () => {
-    await renderRouter('./app', { initialUrl: '/categories/99' });
+    await renderApp({ initialUrl: '/categories/99' });
 
     expect(screen.getByText('Category not found')).toBeOnTheScreen();
   });
@@ -142,7 +143,7 @@ describe('Edit Category', () => {
 
 describe('About', () => {
   it('shows the data notice, credit placeholders (D-42) and the licences note', async () => {
-    await renderRouter('./app', { initialUrl: '/about' });
+    await renderApp({ initialUrl: '/about' });
 
     expect(
       screen.getByText(

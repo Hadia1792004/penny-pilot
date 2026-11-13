@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing, useTheme } from '@/theme';
@@ -19,6 +19,10 @@ type ScreenProps = {
   dashboard?: boolean;
   /** Pinned below the scrolling content, e.g. a Save button that stays above the keyboard. */
   footer?: ReactNode;
+  /** Pull to refresh (§5.3): called when the user pulls the content down. */
+  onRefresh?: () => void;
+  /** Shows the pull-to-refresh spinner while true. */
+  refreshing?: boolean;
 };
 
 /**
@@ -33,6 +37,8 @@ export function Screen({
   headerAction,
   dashboard = false,
   footer,
+  onRefresh,
+  refreshing = false,
 }: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -41,6 +47,16 @@ export function Screen({
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.primary]}
+              progressBackgroundColor={colors.surface}
+            />
+          ) : undefined
+        }
         contentContainerStyle={[
           styles.content,
           dashboard ? styles.dashboard : null,

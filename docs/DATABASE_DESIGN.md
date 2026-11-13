@@ -128,7 +128,7 @@ Income vs. expense is stored in `type`; the amount is always positive. Calculati
 | Field | Type | Key | Required | Validation / rule | Description |
 |---|---|---|---|---|---|
 | `id` | INTEGER | PK | Yes | Auto | Identifier |
-| `category_id` | INTEGER | FK → `categories.id` (`ON DELETE CASCADE`) | No | NULL = overall budget; otherwise must be an **expense** category | Budget scope |
+| `category_id` | INTEGER | FK → `categories.id` (`ON DELETE RESTRICT`, D-53) | No | NULL = overall budget; otherwise must be an **expense** category | Budget scope |
 | `effective_month` | TEXT | Unique with `category_id` | Yes | Exactly `YYYY-MM` (4-digit year, hyphen, 2-digit month `01`–`12`) and a valid calendar month (see §4.3.1) | First month this value applies to |
 | `amount_minor` | INTEGER | — | No | NULL, or 1 to 9,999,999,999 | Monthly limit in paisa; **NULL means "budget removed from this month"** |
 | `created_at` | TEXT | — | Yes | ISO UTC | Created time |
@@ -229,25 +229,25 @@ Verified against real SQLite (9 November 2026):
 - **Category deletion:**
   - A category used by **any transaction** cannot be deleted — including custom categories with transaction history. The `ON DELETE RESTRICT` foreign key on `transactions.category_id` blocks it; the user can only archive it. *(Verified.)*
   - Default categories can never be deleted (trigger). *(Verified.)*
-  - A custom category with **no transactions** can be deleted. If it has **budget history**, the current SQL (`ON DELETE CASCADE` on `budgets.category_id`) also deletes its budget records — see §5.5. *(Verified.)*
+  - A custom category with **no transactions and no budget history** can be deleted. If it has **budget history**, deletion is blocked by `ON DELETE RESTRICT` on `budgets.category_id`; it can only be archived (§5.5, D-53). *(Phase 0 verified the earlier `ON DELETE CASCADE` behaviour; the blocking behaviour is verified by the Phase 3 migration tests.)*
 - Income categories cannot have budgets (trigger).
 - Overall spending for month *M* = all expense transactions in *M*, regardless of category budgets (FR-BUD-07).
 
-### 5.5 Pending supervisor decision — deleting a category that has budget history
+### 5.5 Decision — deleting a category that has budget history
 
-> **Status: requires supervisor approval.** The SQL in §8 is unchanged until this is decided.
+> **Status: decided — option B (D-53, 12 November 2026).** Chosen by the student; the supervisor approval this section asked for is not recorded. The SQL in §8 uses `ON DELETE RESTRICT`. The options are kept below for reference.
 
-**Situation:** a custom category has never been used by a transaction, but the user once set a budget for it. Under the current design, deleting the category also deletes its budget records.
+**Situation:** a custom category has never been used by a transaction, but the user once set a budget for it. Under the original design (option A), deleting the category also deleted its budget records.
 
-**Consequences of the current design (Option A):**
+**Consequences of option A (not chosen):**
 - Past months' Budgets views no longer show that category's budget row. (Spending for it was always Rs 0, because it had no transactions.)
 - Overall budget history, transactions, balance, and reports are **not** affected.
 - The deletion cannot be undone.
 
 | Option | Behaviour | Changes needed if chosen |
 |---|---|---|
-| **A. Delete with consequence shown** (current SQL) | Deletion allowed; the confirmation dialog must state: *"This category's budget history will also be deleted. Past months will no longer show this budget. This can't be undone."* | Dialog wording in UI_UX_AND_BRANDING.md §5.10; a test case for the cascade |
-| **B. Block deletion if budget history exists** (recommended) | Category can only be archived, exactly like a category with transactions. No history is ever deleted. | `budgets.category_id` changes from `ON DELETE CASCADE` to `ON DELETE RESTRICT`; FR-CAT-06 wording; Category form message ("Has budget history — archive it instead"); test cases |
+| **A. Delete with consequence shown** (original SQL; not chosen) | Deletion allowed; the confirmation dialog must state: *"This category's budget history will also be deleted. Past months will no longer show this budget. This can't be undone."* | Dialog wording in UI_UX_AND_BRANDING.md §5.10; a test case for the cascade |
+| **B. Block deletion if budget history exists** (recommended; **chosen, D-53**) | Category can only be archived, exactly like a category with transactions. No history is ever deleted. | `budgets.category_id` changes from `ON DELETE CASCADE` to `ON DELETE RESTRICT`; FR-CAT-06 wording; Category form message ("Has budget history — archive it instead"); test cases |
 
 **Recommendation: Option B.** It is consistent with the rule that historical records are never removed, it is simpler to explain ("used categories — by transactions or budgets — are archived, not deleted"), and the only cost is that an unused category with a budget must be archived instead of deleted. Whichever option is approved will be recorded in the Decision Log as a new decision, and the affected documents will be updated together.
 
@@ -347,7 +347,7 @@ JavaScript numbers represent integers exactly only up to `Number.MAX_SAFE_INTEGE
 - Storing the **local date as text** avoids time-zone bugs (for example, a 1 a.m. expense in Pakistan appearing on the previous day if stored as UTC midnight).
 - Text dates in `YYYY-MM-DD` sort and compare correctly as strings, so range queries use `date >= :start AND date < :endExclusive`.
 - **Valid range:** `2000-01-01` to today (D-17). The database checks the format, the calendar validity (e.g. rejects `2026-02-30`) and the lower bound; the app checks "not in the future".
-- **Week:** Monday–Sunday (D-25), computed with `date-fns` (`weekStartsOn: 1`).
+- **Week:** Monday–Sunday (D-25), computed with `date-fns` (`weekStartsOn: 1`). *(Phase 3 needs no week calculation; `date-fns` is evaluated with Reports in Phase 6, D-59. Day and month helpers are in `src/lib/dates.ts`.)*
 - **Display:** "Today", "Yesterday", otherwise `Tue, 3 Nov` (current year) or `3 Nov 2025` (other years).
 - If the user changes the phone's date or time zone, existing transactions keep their stored dates.
 
@@ -355,7 +355,7 @@ JavaScript numbers represent integers exactly only up to `Number.MAX_SAFE_INTEGE
 
 ## 8. Schema (migration 1)
 
-The following SQL is the proposed content of migration 1. It was **executed and tested during Phase 0** against SQLite 3.53.1 (68 automated checks covering every constraint, trigger, unique index, the budget-history queries, and the reset procedure; all passed). It will be re-verified against the SQLite version bundled with `expo-sqlite` in Phase 3.
+The following SQL is the proposed content of migration 1. It was **executed and tested during Phase 0** against SQLite 3.53.1 (68 automated checks covering every constraint, trigger, unique index, the budget-history queries, and the reset procedure; all passed). It will be re-verified against the SQLite version bundled with `expo-sqlite` in Phase 3. One change was made after Phase 0 testing: `budgets.category_id` is `ON DELETE RESTRICT` instead of `ON DELETE CASCADE` (D-53).
 
 ```sql
 -- Tables ---------------------------------------------------------------
@@ -388,7 +388,7 @@ CREATE TABLE transactions (
 
 CREATE TABLE budgets (
   id               INTEGER PRIMARY KEY,
-  category_id      INTEGER REFERENCES categories (id) ON DELETE CASCADE,
+  category_id      INTEGER REFERENCES categories (id) ON DELETE RESTRICT,
   effective_month  TEXT    NOT NULL CHECK (date(effective_month || '-01') IS (effective_month || '-01')),
   amount_minor     INTEGER CHECK (amount_minor IS NULL OR amount_minor BETWEEN 1 AND 9999999999),
   created_at       TEXT    NOT NULL,
@@ -460,7 +460,19 @@ WHEN NEW.category_id IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'BUDGET_CATEGORY_NOT_EXPENSE'); END;
 ```
 
-**Seed data (same migration, same transaction):** the 13 default categories from [FEATURES.md §3](FEATURES.md#3-default-categories) with `is_default = 1` and a `default_key`, plus settings `theme = system` and `onboarding_complete = 0`.
+**Seed data (same migration, same transaction):** the 13 default categories from [FEATURES.md §3](FEATURES.md#3-default-categories) with `is_default = 1` and a `default_key`, plus settings `theme = system` and `onboarding_complete = 0`. The seed is frozen in `src/db/seed.ts` (D-56); a test keeps it equal to the UI's `DEFAULT_CATEGORIES`. `created_at` and `updated_at` are the migration time.
+
+| `sort_order` | `default_key` | Name | `sort_order` | `default_key` | Name |
+|---|---|---|---|---|---|
+| 1 | `food_groceries` | Food & Groceries | 8 | `personal_care` | Personal Care |
+| 2 | `transportation` | Transportation | 9 | `other_expense` | Other Expense |
+| 3 | `shopping` | Shopping | 10 | `salary` | Salary |
+| 4 | `education` | Education | 11 | `freelancing` | Freelancing |
+| 5 | `bills_utilities` | Bills & Utilities | 12 | `allowance` | Allowance |
+| 6 | `healthcare` | Healthcare | 13 | `other_income` | Other Income |
+| 7 | `entertainment` | Entertainment | | | |
+
+The `default_key` values are permanent once data exists: reset (§8.2) finds each default by its key.
 
 ### 8.1 Key queries (verified in Phase 0)
 
@@ -510,8 +522,9 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 | Topic | Design |
 |---|---|
 | Version tracking | `PRAGMA user_version` stores the schema version (0 = new database). |
-| Migration list | An ordered array in `src/db/migrations/` — `{ version: 1, up: '<SQL>' }`, `{ version: 2, … }`. Migrations are **never edited after release**; changes are new migrations. |
-| Runner | On app start (`SQLiteProvider`'s initialisation), set PRAGMAs, read `user_version`, run each pending migration **inside its own transaction**, then set `user_version` to that migration's version. |
+| Migration list | An ordered array in `src/db/migrations/index.ts` — `{ version: 1, up(tx, now) }`, `{ version: 2, … }`, numbered 1, 2, 3 … without gaps. `up` runs schema SQL with `tx.exec` and writes data with bound parameters through `tx.run`; `now` is the ISO UTC time used for timestamps (D-56). Migrations are **never edited after release**; changes are new migrations. |
+| Runner | On app start (`DatabaseProvider`, D-57), set PRAGMAs (`openDb`), read `user_version`, run each pending migration **inside its own transaction** and set `user_version` to that migration's version **in the same transaction** (`runMigrations` in `src/db/migrate.ts`). |
+| Newer database | If `user_version` is higher than the app's latest migration (a database written by a newer app version), the runner refuses with `SchemaVersionError` and changes nothing; the app shows the database error screen (D-56). |
 | Failure | If a migration fails, its transaction rolls back, the version stays unchanged, and the app shows the database error screen (no partial schema). |
 | Empty database | First launch: `user_version = 0` → migration 1 creates the schema and seeds defaults → Welcome screen. |
 | Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)). |
@@ -538,7 +551,9 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 | `DEFAULT_CATEGORY_NOT_DELETABLE` | Deleting a default category | "Default categories can't be deleted, but you can archive them." |
 | `BUDGET_CATEGORY_NOT_EXPENSE` | Budget on an income category | "Budgets can only be set for expense categories." |
 | SQLite `UNIQUE` | Duplicate category name / budget month | Field-specific message |
-| SQLite `FOREIGN KEY` | Deleting a category in use | "This category is used by transactions — archive it instead." |
+| SQLite `FOREIGN KEY` | Deleting a category in use (by transactions or budget history, D-53) | "This category is used by transactions or budgets — archive it instead." |
+| Service `NOT_FOUND` | Editing or deleting a transaction that no longer exists | "This transaction no longer exists." (D-59) |
+| Service `CATEGORY_NOT_FOUND` | Saving with a category that no longer exists | "This category no longer exists. Choose another one." (D-59) |
 | SQLite `CHECK` | Invalid amount, date, or text length | Field-specific message (normally caught earlier by validation) |
 
 The app maps these codes to friendly messages in one place (`src/db/errors.ts`). The validation layer should catch almost all problems first; database errors are the last line of defence.

@@ -1,6 +1,7 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import { MINUS_SIGN } from '@/lib/money';
+import { renderApp } from '@/test/renderApp';
 
 /** Transaction history (UI_UX_AND_BRANDING.md §5.5) with Phase 2 sample data. */
 
@@ -15,7 +16,7 @@ const press = async (name: string | RegExp) => {
 
 describe('Transactions', () => {
   it('groups transactions by date with the daily net, newest first (TC-HIS-01 layout)', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+    await renderApp({ initialUrl: '/transactions' });
 
     // The screen title, then one header per day with its daily net.
     const headers = screen.getAllByRole('header');
@@ -34,7 +35,7 @@ describe('Transactions', () => {
   });
 
   it('shows the summary line and a search field', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+    await renderApp({ initialUrl: '/transactions' });
 
     expect(
       screen.getByText('8 transactions · Income Rs 62,000 · Expenses Rs 11,750'),
@@ -48,15 +49,18 @@ describe('Transactions', () => {
     ).toBeOnTheScreen();
   });
 
-  it('opens Edit Transaction from a row', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+  it('sample rows explain that opening them arrives in Phase 4 (D-59)', async () => {
+    await renderApp({ initialUrl: '/transactions' });
 
     await press('Expense, 850 rupees, Healthcare, Pharmacy');
-    expect(screen).toHavePathname('/transaction/8');
+    expect(screen).toHavePathname('/transactions');
+    expect(
+      screen.getByText('Opening transactions from the history arrives in Phase 4.'),
+    ).toBeOnTheScreen();
   });
 
   it('opens the filter and sort sheet with its four groups', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+    await renderApp({ initialUrl: '/transactions' });
 
     await press('Filter and sort');
 
@@ -71,7 +75,7 @@ describe('Transactions', () => {
   });
 
   it('selects several categories, and Reset restores the default view', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+    await renderApp({ initialUrl: '/transactions' });
     await press('Filter and sort');
 
     await press('Food & Groceries');
@@ -95,7 +99,7 @@ describe('Transactions', () => {
   });
 
   it('Custom date range explains that start and end dates arrive in Phase 4', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+    await renderApp({ initialUrl: '/transactions' });
     await press('Filter and sort');
 
     await press('Custom');
@@ -103,7 +107,7 @@ describe('Transactions', () => {
   });
 
   it('Apply closes the sheet and explains that filtering arrives in Phase 4', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+    await renderApp({ initialUrl: '/transactions' });
     await press('Filter and sort');
 
     await press('Apply');

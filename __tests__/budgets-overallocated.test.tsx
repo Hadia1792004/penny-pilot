@@ -1,4 +1,6 @@
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { screen } from 'expo-router/testing-library';
+
+import { renderApp } from '@/test/renderApp';
 
 /** Category budgets above the overall budget show a notice but are allowed (D-22, TC-BUD-11). */
 
@@ -20,7 +22,7 @@ jest.setTimeout(30_000);
 
 describe('Budgets over-allocation notice', () => {
   it('appears when category budgets exceed the overall budget', async () => {
-    await renderRouter('./app', { initialUrl: '/budgets' });
+    await renderApp({ initialUrl: '/budgets' });
 
     expect(
       screen.getByText('Your category budgets add up to more than your overall budget.'),

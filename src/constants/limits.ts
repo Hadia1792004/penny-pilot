@@ -11,3 +11,6 @@ export const NOTE_MAX_LENGTH = 200;
 
 /** Longest category name (FR-CAT-03, DATABASE_DESIGN.md §4.1). */
 export const CATEGORY_NAME_MAX_LENGTH = 30;
+
+/** Earliest transaction date (D-17, DATABASE_DESIGN.md §7); the latest is the device's today. */
+export const EARLIEST_TRANSACTION_DATE = '2000-01-01';

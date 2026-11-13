@@ -1,21 +1,17 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 
-/** Home empty states (§5.3, FR-DSH-06): no transactions and no overall budget. */
+import { renderApp } from '@/test/renderApp';
 
-jest.mock('@/constants/sampleData', () => ({
-  ...jest.requireActual('@/constants/sampleData'),
-  SAMPLE_TRANSACTIONS: [],
-  SAMPLE_OVERALL_BUDGET: null,
-}));
+/** Home with no transactions (UI_UX_AND_BRANDING.md §5.3, TC-DSH-01, FR-DSH-06). */
 
 // Rendering the full router is slow on a cold Jest cache.
 jest.setTimeout(30_000);
 
-describe('Home with no data', () => {
-  it('shows Rs 0 and the first-transaction tip, without "See all"', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+describe('Home with no transactions', () => {
+  it('shows Rs 0 and the first-transaction tip, without "See all" (TC-DSH-01)', async () => {
+    await renderApp({ initialUrl: '/' });
 
-    expect(screen.getByLabelText('Available balance, 0 rupees')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Available balance, 0 rupees')).toBeOnTheScreen();
     expect(screen.getByText('No transactions yet')).toBeOnTheScreen();
     expect(screen.getByText('Tap + to add your first income or expense.')).toBeOnTheScreen();
     expect(
@@ -25,12 +21,23 @@ describe('Home with no data', () => {
   });
 
   it('prompts to set a monthly budget and links to Budgets', async () => {
-    await renderRouter('./app', { initialUrl: '/' });
+    await renderApp({ initialUrl: '/' });
 
-    expect(screen.getByText('Set a monthly budget')).toBeOnTheScreen();
+    expect(await screen.findByText('Set a monthly budget')).toBeOnTheScreen();
     await act(async () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Go to Budgets' }));
     });
     expect(screen).toHavePathname('/budgets');
+  });
+
+  it('the floating Add button opens Add Transaction as a modal (TC-DSH-07)', async () => {
+    await renderApp({ initialUrl: '/' });
+    await screen.findByText('No transactions yet');
+
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Add transaction' }));
+    });
+
+    await waitFor(() => expect(screen).toHavePathname('/transaction/new'));
   });
 });

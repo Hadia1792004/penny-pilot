@@ -1,0 +1,138 @@
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+import * as SQLite from 'expo-sqlite';
+
+import type { DbClient } from '@/db/client';
+import { SELF_TEST_DATABASE_NAME } from '@/dev/expoSelfTestDatabase';
+import { createTransaction } from '@/features/transactions/services/transactionService';
+import { todayKey } from '@/lib/dates';
+import { renderApp } from '@/test/renderApp';
+
+/**
+ * Diagnostics (development only) — UI_UX_AND_BRANDING.md §5.12, TESTING_STRATEGY.md §4.4. The
+ * self-tests run on the Jest stand-in for expo-sqlite, on a separate temporary file.
+ */
+
+// Rendering the full router and running every self-test takes a while.
+jest.setTimeout(60_000);
+
+let db: DbClient;
+
+const press = async (name: string | RegExp) => {
+  await act(async () => {
+    await fireEvent.press(screen.getByRole('button', { name }));
+  });
+};
+
+const globals = globalThis as { __DEV__?: boolean };
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('Diagnostics', () => {
+  it('runs every self-test on a temporary database and shows the results', async () => {
+    const deleteDatabase = jest.spyOn(SQLite, 'deleteDatabaseAsync');
+    await renderApp({
+      initialUrl: '/diagnostics',
+      setup: async (client) => {
+        db = client;
+      },
+    });
+    expect(await screen.findByText('Schema version: 1')).toBeOnTheScreen();
+
+    await press('Run database self-tests');
+
+    expect(await screen.findByText('28/28 passed')).toBeOnTheScreen();
+    expect(screen.getByText(/^SQLite version: 3\.\d+\.\d+$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^DEV-01 .*, passed$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^AC-13 .*, passed$/)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Failed/)).toBeNull();
+    expect(
+      screen.getByText('DEV-15 (reset) arrives with Reset all data in Phase 7.'),
+    ).toBeOnTheScreen();
+    // The temporary file is removed afterwards (and before, in case one was left over).
+    expect(deleteDatabase).toHaveBeenLastCalledWith(SELF_TEST_DATABASE_NAME);
+    expect(screen.queryByText('The temporary self-test file could not be deleted.')).toBeNull();
+  });
+
+  it("never touches the user's data", async () => {
+    const opened: string[] = [];
+    const open = SQLite.openDatabaseAsync;
+    await renderApp({
+      initialUrl: '/diagnostics',
+      setup: async (client) => {
+        db = client;
+        await createTransaction(client, {
+          type: 'expense',
+          amountMinor: 125000,
+          categoryId: 1,
+          date: todayKey(),
+          note: 'Real data',
+        });
+      },
+    });
+    jest.spyOn(SQLite, 'openDatabaseAsync').mockImplementation((name) => {
+      opened.push(name);
+      return open(name);
+    });
+    await screen.findByText('Schema version: 1');
+
+    await press('Run database self-tests');
+    await screen.findByText('28/28 passed');
+
+    expect(new Set(opened)).toEqual(new Set([SELF_TEST_DATABASE_NAME]));
+    await expect(db.getAll('SELECT note FROM transactions')).resolves.toEqual([
+      { note: 'Real data' },
+    ]);
+    await expect(db.getFirst('SELECT COUNT(*) AS n FROM budgets')).resolves.toEqual({ n: 0 });
+  });
+
+  it('shows a failed test with its message instead of hiding it', async () => {
+    const open = SQLite.openDatabaseAsync;
+    await renderApp({ initialUrl: '/diagnostics' });
+    await screen.findByText('Schema version: 1');
+    // A broken self-test database: every query after opening fails.
+    type Database = Awaited<ReturnType<typeof SQLite.openDatabaseAsync>>;
+    jest.spyOn(SQLite, 'openDatabaseAsync').mockImplementation(async (name) => {
+      const real = await open(name);
+      return {
+        runAsync: (source: string, params: SQLite.SQLiteBindParams) =>
+          real.runAsync(source, params),
+        getAllAsync: () => Promise.reject(new Error('disk I/O error')),
+        execAsync: (source: string) => real.execAsync(source),
+        closeAsync: () => real.closeAsync(),
+      } as unknown as Database;
+    });
+
+    await press('Run database self-tests');
+
+    expect(await screen.findByText(/^0\/1 passed$/)).toBeOnTheScreen();
+    expect(screen.getByText('Failed: UNKNOWN: disk I/O error')).toBeOnTheScreen();
+  });
+
+  it('is reachable from Settings → Developer in development', async () => {
+    await renderApp({ initialUrl: '/settings' });
+
+    expect(screen.getByText('Developer')).toBeOnTheScreen();
+    await press('Diagnostics');
+
+    expect(screen).toHavePathname('/diagnostics');
+  });
+
+  it('is hidden in Settings and redirects to Home in a release build', async () => {
+    const previous = globals.__DEV__;
+    globals.__DEV__ = false;
+    try {
+      await renderApp({ initialUrl: '/settings' });
+      expect(screen.queryByText('Developer')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Diagnostics' })).toBeNull();
+
+      await renderApp({ initialUrl: '/diagnostics' });
+      expect(await screen.findByLabelText(/^Available balance/)).toBeOnTheScreen();
+      expect(screen).toHavePathname('/');
+      expect(screen.queryByRole('button', { name: 'Run database self-tests' })).toBeNull();
+    } finally {
+      globals.__DEV__ = previous;
+    }
+  });
+});

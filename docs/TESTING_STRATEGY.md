@@ -65,6 +65,7 @@ Mocked repositories are useful for testing hooks and screens quickly, but they c
 - Each test file creates a fresh in-memory database (`:memory:`), runs all migrations, and inserts fixtures.
 - Persistence-style tests use a temporary file database: write → close → reopen → read.
 - These tests run in a Jest project with the `node` test environment, separate from the React Native component tests.
+- Component and route tests (the `app` Jest project) map `expo-sqlite` to a stand-in backed by `node:sqlite` (`__tests__/db/expoSqliteMock.ts`, D-57), so screens run the real migrations and SQL; each `openDatabaseAsync` call gets a fresh in-memory database. Route tests render the app with `renderApp()` (`src/test/renderApp.ts`), which opens a database where Get Started was already tapped; `renderApp({ onboarded: false })` starts like a fresh install (D-58).
 - Prerequisites are verified at the start of Phase 3 (see [TECH_STACK_AND_LIBRARIES.md §4](TECH_STACK_AND_LIBRARIES.md#4-testing-tools-in-detail)).
 - **If `node:sqlite` has compatibility problems,** the alternatives are **evaluated during Phase 3** — for example another maintained SQLite engine for the Node test adapter, or relying on the on-device self-tests for real-database coverage. The evaluation, the option chosen, and its impact on test coverage are documented and reviewed (recorded as a decision in the Decision Log) **before** Phase 3 continues. No fallback is adopted automatically or treated as final without that review. Whatever is decided, on-device `expo-sqlite` testing (§4.4) remains mandatory.
 
@@ -101,10 +102,10 @@ Run from Settings → Developer → Diagnostics (development mode only). Uses a 
 | DEV-12 | Partial unique indexes reject duplicate overall/category budget months; upsert works. |
 | DEV-13 | Transaction rollback: a failing multi-step write leaves no partial changes. |
 | DEV-14 | Close and reopen the temporary file; data still present. |
-| DEV-15 | Reset procedure restores defaults, including the renamed-default edge case. |
+| DEV-15 | Reset procedure restores defaults, including the renamed-default edge case. *(Added with Reset all data in Phase 7, D-59.)* |
 | DEV-16 | Integrity and foreign-key checks pass at the end. |
 
-Results are displayed on screen and recorded (screenshot + summary) in the phase test report.
+Results are displayed on screen and recorded (screenshot + summary) in the phase test report. The same definitions (`src/dev/selfTests.ts`, `src/dev/adapterContract.ts`) also run in Jest against `node:sqlite` (`__tests__/db/selfTests.test.ts`).
 
 ## 5. Device testing workflow (Expo Go)
 
@@ -219,6 +220,7 @@ Requirements covered: FR-TXN-04 (amount), FR-TXN-05 (date), FR-TXN-06 (note), FR
 | TC-CAT-10 | FR-CAT-06 | Delete used custom category | Blocked; "archive it instead" message (A) |
 | TC-CAT-11 | FR-CAT-06 | Delete default category | Not offered; database rejects (A) |
 | TC-CAT-12 | FR-CAT-07 | Archive category with active budget → confirm | Category archived; budget removed from current month; past months unchanged (A) |
+| TC-CAT-13 | FR-CAT-06 | Delete an unused custom category that has budget history | Blocked; "Has budget history — archive it instead." message; database rejects (D-53) (A) |
 
 ### 7.6 History (TC-HIS)
 

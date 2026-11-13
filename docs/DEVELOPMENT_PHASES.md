@@ -153,7 +153,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 1. Verify `node:sqlite` in the Jest environment and the SQLite version bundled with `expo-sqlite` (STRICT, partial indexes, triggers).
 2. Implement `DbClient`, `ExpoDbClient`, and the test `NodeDbClient`.
 3. Implement migration runner and migration 1 (schema from DATABASE_DESIGN.md §8) with seed data.
-4. Wire `SQLiteProvider` into the root layout with the startup error view.
+4. Wire `SQLiteProvider` into the root layout with the startup error view. *(Implemented as the app's own `DatabaseProvider` instead of `SQLiteProvider`, D-57.)*
 5. Implement settings repository; Welcome screen logic (`onboarding_complete`).
 6. Implement category repository (read operations needed by the transaction form).
 7. Implement Zod schemas (transaction) and `lib/dates.ts`.
@@ -171,11 +171,13 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 
 **Testing:** Real-SQLite tests for migrations, constraints, triggers, transaction repository; service unit tests; form component tests; Diagnostics self-tests on the phone; manual TC-TXN, TC-VAL, TC-DSH, TC-ONB, TC-PER.
 
-**Acceptance criteria:**
-- [ ] Migration 1 passes from an empty database, both in Jest (`node:sqlite`) and on the phone (Diagnostics).
-- [ ] Type/category mismatch is rejected by validation, service, **and** database (tests for each layer).
-- [ ] All TC-TXN, TC-VAL, TC-DSH (except budget snapshot), TC-ONB and TC-PER cases pass on the phone.
-- [ ] Balance and monthly totals match hand-calculated expected values.
+**Acceptance criteria** (met 12 November 2026 — [test report](test-reports/phase-3.md); device cases deferred by D-52):
+- [x] Migration 1 passes from an empty database, both in Jest (`node:sqlite`) and on the phone (Diagnostics).
+- [x] Type/category mismatch is rejected by validation, service, **and** database (tests for each layer).
+- [x] All TC-TXN, TC-VAL, TC-DSH (except budget snapshot), TC-ONB and TC-PER cases pass on the phone, except the cases deferred to later phases by D-52.
+- [x] Balance and monthly totals match hand-calculated expected values.
+
+**Status (12 November 2026):** tasks 1–12 implemented on `phase-3/database-transactions`; automated checks pass; all Phase 3 device tests and the on-phone Diagnostics run (28/28) reported Pass by the student ([test report](test-reports/phase-3.md)). Awaiting review and merge of the Phase 3 pull request.
 
 **Git milestone:** `feat: add sqlite database, migrations and transaction management` → tag `phase-3-complete`.
 

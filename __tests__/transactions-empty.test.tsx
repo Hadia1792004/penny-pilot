@@ -1,4 +1,6 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+
+import { renderApp } from '@/test/renderApp';
 
 /** Transactions with no data at all (§5.5 empty state, TC-HIS-11). */
 
@@ -12,7 +14,7 @@ jest.setTimeout(30_000);
 
 describe('Transactions with no data', () => {
   it('shows "No transactions yet" with an Add button instead of search and lists', async () => {
-    await renderRouter('./app', { initialUrl: '/transactions' });
+    await renderApp({ initialUrl: '/transactions' });
 
     expect(screen.getByText('No transactions yet')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Search transactions')).toBeNull();

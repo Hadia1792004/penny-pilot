@@ -1,4 +1,6 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+
+import { renderApp } from '@/test/renderApp';
 
 /** Reports empty states (§5.7, TC-REP-06): a period with no data, and income without expenses. */
 
@@ -22,14 +24,14 @@ jest.setTimeout(30_000);
 
 describe('Reports empty states', () => {
   it('says "No expenses in this period" when there is only income', async () => {
-    await renderRouter('./app', { initialUrl: '/reports' });
+    await renderApp({ initialUrl: '/reports' });
 
     expect(screen.getByLabelText('Income, 12,000 rupees')).toBeOnTheScreen();
     expect(screen.getByText('No expenses in this period')).toBeOnTheScreen();
   });
 
   it('says "No transactions in this period" for an empty period', async () => {
-    await renderRouter('./app', { initialUrl: '/reports' });
+    await renderApp({ initialUrl: '/reports' });
 
     await act(async () => {
       await fireEvent.press(screen.getByRole('tab', { name: 'Week' }));

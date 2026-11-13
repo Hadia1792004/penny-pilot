@@ -287,7 +287,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components:** Illustration area (simple geometric shapes in brand colours), app name (`h1`), tagline, three value points with icons — "Track every rupee in seconds", "Stay within your monthly budget", "Private — your data stays on this phone", primary **Get Started** button.
 - **Layout:** Vertically centred content; button pinned to the bottom with 24 dp margin.
 - **Interactions:** Get Started → saves onboarding flag → replaces Welcome with Home (Back does not return to Welcome).
-- **Empty/Errors:** If saving the flag fails, show a toast and still continue to Home (it will appear again next launch).
+- **Empty/Errors:** If saving the flag fails, show a toast and still continue to Home (it will appear again next launch). Toast text: "Couldn't save your progress. Welcome will show again next time." (D-58)
 
 ### 5.3 Home (Dashboard)
 - **Purpose:** Current financial position at a glance.
@@ -318,7 +318,8 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
   - No category → "Choose a category."
   - Future date → "Date can't be in the future."
   - Note too long → "Note can be at most 200 characters."
-- **Errors:** Save failure → error banner "Couldn't save. Your entry is still here — try again." (input is kept).
+- **Errors:** Save failure → error banner "Couldn't save. Your entry is still here — try again." (input is kept). A known cause shows its own message instead, e.g. "This category is archived. Choose another one." (`src/db/errors.ts`).
+- **Implementation (Phase 3, D-59):** the amount field stops at two decimals while typing, so "Use at most 2 decimal places." only appears for pasted text; other amount input → "Enter a valid amount, like 1,250 or 1,250.50."; a date outside 1 Jan 2000…today → "Choose a date from 1 Jan 2000 to today.". Discard dialog: "Discard changes?" · "Your changes to this transaction will be lost." · **Keep editing** / **Discard**. Toasts: "Transaction saved", "Transaction deleted". Save shows a spinner and cannot be pressed twice.
 
 ### 5.5 Transactions (history)
 - **Purpose:** Browse, search, and filter all transactions.
@@ -366,7 +367,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components:** Name input (counter 0/30) · Type segmented control (**add mode only**; edit mode shows type as read-only text) · Icon grid (24 icons) · Colour swatches (12) · Live preview tile · **Save** · edit mode: **Archive** / **Restore**, and **Delete** (only for unused custom categories).
 - **Validation:** Empty → "Enter a name." · > 30 → "Name can be at most 30 characters." · Duplicate → "You already have an expense category called 'Food'." (if the duplicate is archived: "…an archived category called 'Food'. Restore it instead?").
 - **Dialogs:** Archive with active budget → "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · Delete → "Delete 'Gym'? This can't be undone."
-- **Rules surfaced to the user:** Default categories show "Default categories can't be deleted, but you can archive them." Used categories show "Used by 12 transactions — archive it instead."
+- **Rules surfaced to the user:** Default categories show "Default categories can't be deleted, but you can archive them." Used categories show "Used by 12 transactions — archive it instead." Categories with budget history show "Has budget history — archive it instead." (D-53)
 
 ### 5.11 About
 - **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Developed by `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]` · Open-source licences note.
@@ -375,6 +376,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Purpose:** Run database self-tests on the phone (see [TESTING_STRATEGY.md §4.4](TESTING_STRATEGY.md#44-on-device-database-self-tests-diagnostics-screen)).
 - **Components:** "Run database self-tests" button · results list (test name, ✓/✗, message) · summary (e.g. "18/18 passed") · SQLite version and schema version.
 - **Behaviour:** Uses a separate temporary database file; never touches the user's data; deletes the temporary file afterwards.
+- **Implementation (Phase 3):** `app/diagnostics.tsx`, reached from Settings → Developer (shown only when `__DEV__`); in a release build the route redirects to Home. Runs DEV-01…DEV-16 except DEV-15 (Phase 7) and the adapter contract AC-01…AC-13 on `hisaab_selftest.db` — 28 checks; each result shows ✓/✗ **and** "Passed"/"Failed: …" (status is not shown by colour alone).
 
 ---
 

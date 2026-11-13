@@ -1,6 +1,7 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import { formatMonthYear } from '@/lib/dates';
+import { renderApp } from '@/test/renderApp';
 
 /** Reports (UI_UX_AND_BRANDING.md §5.7) with Phase 2 sample data and chart placeholders. */
 
@@ -22,7 +23,7 @@ const rankedRows = () =>
 
 describe('Reports', () => {
   it('opens on the current month with income, expenses and net', async () => {
-    await renderRouter('./app', { initialUrl: '/reports' });
+    await renderApp({ initialUrl: '/reports' });
 
     expect(screen.getByRole('tab', { name: 'Month' })).toBeSelected();
     expect(screen.getByRole('header', { name: MONTH })).toBeOnTheScreen();
@@ -33,7 +34,7 @@ describe('Reports', () => {
   });
 
   it('gives each chart placeholder a text summary for TalkBack (TC-REP-09)', async () => {
-    await renderRouter('./app', { initialUrl: '/reports' });
+    await renderApp({ initialUrl: '/reports' });
 
     expect(
       screen.getByLabelText(
@@ -46,7 +47,7 @@ describe('Reports', () => {
   });
 
   it('ranks expense categories with amounts and shares (TC-REP-05 layout)', async () => {
-    await renderRouter('./app', { initialUrl: '/reports' });
+    await renderApp({ initialUrl: '/reports' });
 
     expect(rankedRows()).toEqual([
       'Shopping, 4,500 rupees, 38.3 percent of expenses',
@@ -59,7 +60,7 @@ describe('Reports', () => {
   });
 
   it('Week shows the Monday–Sunday week (TC-REP-01) with its own totals', async () => {
-    await renderRouter('./app', { initialUrl: '/reports' });
+    await renderApp({ initialUrl: '/reports' });
 
     await act(async () => {
       await fireEvent.press(screen.getByRole('tab', { name: 'Week' }));
@@ -74,7 +75,7 @@ describe('Reports', () => {
   });
 
   it('cannot move past the current period; earlier periods explain Phase 6 (TC-REP-07)', async () => {
-    await renderRouter('./app', { initialUrl: '/reports' });
+    await renderApp({ initialUrl: '/reports' });
 
     expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
     await press('Previous month');
