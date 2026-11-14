@@ -5,9 +5,10 @@ import {
   NOTE_MAX_LENGTH,
 } from '@/constants/limits';
 import { SCHEMA_V1_SQL } from '@/db/migrations/001_initial';
+import { categoryCreateSchema } from '@/validation/category';
 import { transactionInputSchema } from '@/validation/transaction';
 
-import { categoryId, insertTransaction, openMigratedDb } from './fixtures';
+import { addCustomCategory, categoryId, insertTransaction, openMigratedDb } from './fixtures';
 import type { NodeDb } from './nodeClient';
 
 /**
@@ -90,6 +91,44 @@ describe('Zod and SQLite agree', () => {
       transactionInputSchema().parse({ type: 'expense', categoryId: food, ...base, note: ' Lunch' })
         .note,
     ).toBe('Lunch');
+  });
+});
+
+describe('Zod and SQLite agree on category names', () => {
+  /** The name as the schema would store it (trimmed) is what reaches the database. */
+  function schemaName(name: string): string | null {
+    const result = categoryCreateSchema.safeParse({
+      name,
+      type: 'expense',
+      icon: 'home-outline',
+      color: 'cat.teal',
+    });
+    return result.success ? result.data.name : null;
+  }
+
+  async function databaseAcceptsName(name: string): Promise<boolean> {
+    try {
+      await addCustomCategory(db.client, name);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  it.each([
+    'x'.repeat(CATEGORY_NAME_MAX_LENGTH),
+    'x'.repeat(CATEGORY_NAME_MAX_LENGTH + 1),
+    'Gym',
+    'Café & Chai',
+  ])('on the stored name %p', async (name) => {
+    expect(await databaseAcceptsName(name)).toBe(schemaName(name) !== null);
+  });
+
+  it('the database rejects the raw forms the schema cleans up (empty, untrimmed)', async () => {
+    expect(await databaseAcceptsName('')).toBe(false);
+    expect(await databaseAcceptsName(' Gym')).toBe(false);
+    expect(schemaName(' Gym ')).toBe('Gym');
+    expect(schemaName('   ')).toBeNull();
   });
 });
 

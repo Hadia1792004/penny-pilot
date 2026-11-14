@@ -37,8 +37,8 @@ describe('DEFAULT_CATEGORIES (FEATURES.md §3)', () => {
   });
 });
 
-describe('category icons (D-46)', () => {
-  it('are exactly the 13 documented default-category icons', () => {
+describe('category icons (D-60)', () => {
+  it('are the 13 default-category icons in default order, then the 11 added ones', () => {
     expect(CATEGORY_ICONS).toEqual([
       'fast-food-outline',
       'car-outline',
@@ -53,7 +53,25 @@ describe('category icons (D-46)', () => {
       'laptop-outline',
       'wallet-outline',
       'add-circle-outline',
+      'home-outline',
+      'restaurant-outline',
+      'cart-outline',
+      'phone-portrait-outline',
+      'shirt-outline',
+      'gift-outline',
+      'heart-outline',
+      'airplane-outline',
+      'people-outline',
+      'cash-outline',
+      'trending-up-outline',
     ]);
+  });
+
+  it('has 24 different icons, starting with every default-category icon', () => {
+    expect(new Set(CATEGORY_ICONS).size).toBe(24);
+    expect(CATEGORY_ICONS.slice(0, DEFAULT_CATEGORIES.length)).toEqual(
+      DEFAULT_CATEGORIES.map((category) => category.icon),
+    );
   });
 
   // FEATURES.md §3: "Icon names are checked against the installed @expo/vector-icons version."

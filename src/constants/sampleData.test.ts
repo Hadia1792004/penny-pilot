@@ -4,15 +4,11 @@ import {
   SAMPLE_OVERALL_BUDGET,
   SAMPLE_TRANSACTIONS,
   sampleCategory,
-  sampleCategoryById,
-  sampleCategoryId,
   sampleCategoryShares,
   sampleIsOverAllocated,
   samplePercentUsed,
   sampleRemaining,
-  sampleSections,
   sampleTotals,
-  sampleTransaction,
   type SampleBudget,
 } from './sampleData';
 
@@ -35,11 +31,9 @@ describe('sample transactions', () => {
     }
   });
 
-  it('have unique ids that can be looked up', () => {
+  it('have unique ids', () => {
     const ids = SAMPLE_TRANSACTIONS.map((transaction) => transaction.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(sampleTransaction('3')?.categoryName).toBe('Salary');
-    expect(sampleTransaction('missing')).toBeUndefined();
   });
 
   it('total Rs 62,000 income and Rs 11,750 expenses', () => {
@@ -49,21 +43,6 @@ describe('sample transactions', () => {
       netMinor: 5025000,
       count: 8,
     });
-  });
-
-  it('group by date with the daily net, newest first', () => {
-    expect(
-      sampleSections(SAMPLE_TRANSACTIONS).map(({ title, netMinor, data }) => [
-        title,
-        netMinor,
-        data.length,
-      ]),
-    ).toEqual([
-      ['Today', -170000, 2],
-      ['Yesterday', 4680000, 2],
-      ['Mon, 9 Nov', -600000, 2],
-      ['Sun, 8 Nov', 1115000, 2],
-    ]);
   });
 
   it('rank expense categories with one-decimal shares (§6.4)', () => {
@@ -136,16 +115,5 @@ describe('sampleIsOverAllocated (D-22)', () => {
     expect(sampleIsOverAllocated(budget(2000000), [budget(1000000), budget(1000000)])).toBe(false);
     expect(sampleIsOverAllocated(null, [budget(1000000)])).toBe(false);
     expect(sampleIsOverAllocated(overallBudget(), SAMPLE_CATEGORY_BUDGETS)).toBe(false);
-  });
-});
-
-describe('sample category ids', () => {
-  it('map default categories to route ids and back', () => {
-    expect(sampleCategoryId('Food & Groceries')).toBe('1');
-    expect(sampleCategoryId('Other Income')).toBe('13');
-    expect(sampleCategoryById('10')?.name).toBe('Salary');
-    expect(sampleCategoryById('0')).toBeUndefined();
-    expect(sampleCategoryById('99')).toBeUndefined();
-    expect(sampleCategoryById('abc')).toBeUndefined();
   });
 });

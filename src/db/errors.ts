@@ -15,7 +15,9 @@ export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
  * (`NOT_FOUND`, `CATEGORY_NOT_FOUND`, and the same category codes found before writing) come from
  * the feature services, which use the same names so both layers give the same message.
  * `UNIQUE`, `CHECK`, `NOT_NULL`, `INVALID_PARAM`, `INVALID_INPUT` and `UNKNOWN` have no general
- * message: forms show field messages first, so these use the fallback.
+ * message: forms show field messages first, so these use the fallback. The category form words
+ * `DUPLICATE_CATEGORY_NAME` and `CATEGORY_IN_USE` from the error's details
+ * (`src/validation/category.ts`), because their messages name the category or a count.
  */
 export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CATEGORY_TYPE_MISMATCH: "This category doesn't match the transaction type.",
@@ -26,6 +28,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   FOREIGN_KEY: 'This category is used by transactions or budgets — archive it instead.',
   CATEGORY_NOT_FOUND: 'This category no longer exists. Choose another one.',
   NOT_FOUND: 'This transaction no longer exists.',
+  CATEGORY_HAS_BUDGET_HISTORY: 'Has budget history — archive it instead.',
 };
 
 /** The stable code of a database or service error, or `null` for anything else. */

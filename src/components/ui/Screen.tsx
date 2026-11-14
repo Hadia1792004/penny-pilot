@@ -23,6 +23,11 @@ type ScreenProps = {
   onRefresh?: () => void;
   /** Shows the pull-to-refresh spinner while true. */
   refreshing?: boolean;
+  /**
+   * `false`: the content is not wrapped in a scroll view and fills the screen, so a long list
+   * can scroll and virtualise itself (APP_ARCHITECTURE.md §9, Transactions). Default `true`.
+   */
+  scrollable?: boolean;
 };
 
 /**
@@ -39,48 +44,60 @@ export function Screen({
   footer,
   onRefresh,
   refreshing = false,
+  scrollable = true,
 }: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
+  const contentStyle = [
+    styles.content,
+    dashboard ? styles.dashboard : null,
+    title ? { paddingTop: insets.top + spacing.lg } : null,
+    footer ? styles.withFooter : null,
+  ];
+  const header = title ? (
+    <View style={styles.header}>
+      <View style={styles.titles}>
+        <AppText variant="h1" accessibilityRole="header">
+          {title}
+        </AppText>
+        {subtitle ? (
+          <AppText variant="label" color="textSecondary">
+            {subtitle}
+          </AppText>
+        ) : null}
+      </View>
+      {headerAction}
+    </View>
+  ) : null;
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          onRefresh ? (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[colors.primary]}
-              progressBackgroundColor={colors.surface}
-            />
-          ) : undefined
-        }
-        contentContainerStyle={[
-          styles.content,
-          dashboard ? styles.dashboard : null,
-          title ? { paddingTop: insets.top + spacing.lg } : null,
-          footer ? styles.withFooter : null,
-        ]}
-      >
-        {title ? (
-          <View style={styles.header}>
-            <View style={styles.titles}>
-              <AppText variant="h1" accessibilityRole="header">
-                {title}
-              </AppText>
-              {subtitle ? (
-                <AppText variant="label" color="textSecondary">
-                  {subtitle}
-                </AppText>
-              ) : null}
-            </View>
-            {headerAction}
-          </View>
-        ) : null}
-        {children}
-      </ScrollView>
+      {scrollable ? (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[colors.primary]}
+                progressBackgroundColor={colors.surface}
+              />
+            ) : undefined
+          }
+          contentContainerStyle={contentStyle}
+        >
+          {header}
+          {children}
+        </ScrollView>
+      ) : (
+        // The list inside leaves its own room for the floating Add button.
+        <View style={[contentStyle, styles.fixed]}>
+          {header}
+          {children}
+        </View>
+      )}
       {footer ? (
         <View
           style={[
@@ -106,6 +123,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl + spacing.xxl,
     gap: spacing.md,
   },
+  fixed: { flex: 1, paddingBottom: 0 },
   dashboard: { paddingHorizontal: spacing.lg + spacing.xs },
   withFooter: { paddingBottom: spacing.lg },
   footer: {

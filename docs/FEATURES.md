@@ -64,7 +64,7 @@ This catalogue explains every proposed feature: its purpose, complexity, depende
 ### 2.4 Categories
 - **Purpose:** Make spending patterns meaningful.
 - **Defaults:** seeded on first launch (see §3).
-- **Custom categories:** name (1–30 characters, unique per type), type (fixed after creation), icon from a curated set of 24, colour from a curated palette of 12.
+- **Custom categories:** name (1–30 characters, unique per type), type (fixed after creation), icon from a curated set of 24 (listed in D-60), colour from a curated palette of 12.
 - **Archive instead of delete:** categories in use are archived, not deleted, so history and reports stay complete.
 - **Deletion rules:**
   - Categories used by any transaction, or with budget history (D-53), **cannot be deleted**; they can only be archived.

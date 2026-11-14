@@ -160,7 +160,7 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | 1 | Project setup and navigation | 🟢 Complete — merged into `main` (PR #1); all automated checks and device tests P1-01–P1-11 passed (P1-01 accepted, D-50); tagged `phase-1-complete` (`30b1dc8`) — [test report](docs/test-reports/phase-1.md) |
 | 2 | Design system and screens | 🟢 Complete — merged into `main` (PR #2); all automated checks and device tests P2-01–P2-13 passed; acceptance criteria met (two with documented gaps, D-51); tagged `phase-2-complete` (`60f6183`) — [test report](docs/test-reports/phase-2.md) |
 | 3 | Database and transactions | 🟢 Complete — merged into `main` (PR #4); all automated checks, device tests and the on-phone Diagnostics (28/28) passed; acceptance criteria met (device cases for later features deferred, D-52); tagged `phase-3-complete` (`4fb76cb`) — [test report](docs/test-reports/phase-3.md) |
-| 4 | Categories and history | ⚪ Not started |
+| 4 | Categories and history | 🟡 Acceptance criteria met — all automated checks, device tests and the on-phone Diagnostics (28/28) passed (TC-CAT-12 moved to Phase 5, D-61); on branch `phase-4/categories-history`, pull request not yet opened — [test report](docs/test-reports/phase-4.md) |
 | 5 | Budgets | ⚪ Not started |
 | 6 | Reports | ⚪ Not started |
 | 7 | Settings and themes | ⚪ Not started |

@@ -1,3 +1,5 @@
+import { CATEGORY_MESSAGES } from '@/validation/category';
+
 import { classifyDbError, DbError, TRIGGER_ERROR_CODES } from './client';
 import { ERROR_MESSAGES, errorCode, GENERIC_ERROR_MESSAGE, logError, userMessage } from './errors';
 import { SchemaVersionError } from './migrate';
@@ -39,6 +41,18 @@ describe('userMessage', () => {
     expect(userMessage(new ServiceError('CATEGORY_NOT_FOUND'))).toBe(
       'This category no longer exists. Choose another one.',
     );
+  });
+
+  it('maps the category service codes that have a fixed §5.10 message', () => {
+    expect(userMessage(new ServiceError('CATEGORY_HAS_BUDGET_HISTORY'))).toBe(
+      CATEGORY_MESSAGES.hasBudgetHistory,
+    );
+    expect(userMessage(new ServiceError('DEFAULT_CATEGORY_NOT_DELETABLE'))).toBe(
+      "Default categories can't be deleted, but you can archive them.",
+    );
+    // Worded by the form from the error's details, so they use the fallback here.
+    expect(userMessage(new ServiceError('DUPLICATE_CATEGORY_NAME'), 'x')).toBe('x');
+    expect(userMessage(new ServiceError('CATEGORY_IN_USE'), 'x')).toBe('x');
   });
 
   it.each(['UNIQUE', 'CHECK', 'NOT_NULL', 'INVALID_PARAM', 'UNKNOWN'] as const)(

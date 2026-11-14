@@ -130,3 +130,44 @@ describe('IconButton', () => {
     expect(styleOf('Delete').opacity).toBe(opacity.disabled);
   });
 });
+
+describe('IconButton badge (§5.5, D-66)', () => {
+  it.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ] as const)(
+    'shows the count on primary in the %s theme and adds it to the label',
+    async (scheme, colors) => {
+      jest.mocked(useColorScheme).mockReturnValue(scheme);
+      await render(
+        <IconButton
+          icon="options-outline"
+          accessibilityLabel="Filter and sort"
+          badge={2}
+          onPress={jest.fn()}
+        />,
+        { wrapper: ThemeProvider },
+      );
+
+      expect(button('Filter and sort, 2 active')).toBeOnTheScreen();
+      const count = screen.getByText('2');
+      expect(labelColor('2')).toBe(colors.onPrimary);
+      expect(StyleSheet.flatten(count.parent?.props.style).backgroundColor).toBe(colors.primary);
+    },
+  );
+
+  it('shows no badge and a plain label for 0', async () => {
+    jest.mocked(useColorScheme).mockReturnValue('light');
+    await render(
+      <IconButton
+        icon="options-outline"
+        accessibilityLabel="Filter and sort"
+        onPress={jest.fn()}
+      />,
+      { wrapper: ThemeProvider },
+    );
+
+    expect(button('Filter and sort')).toBeOnTheScreen();
+    expect(screen.queryByText('0')).toBeNull();
+  });
+});

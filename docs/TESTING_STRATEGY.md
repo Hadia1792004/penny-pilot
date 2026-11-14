@@ -219,7 +219,7 @@ Requirements covered: FR-TXN-04 (amount), FR-TXN-05 (date), FR-TXN-06 (note), FR
 | TC-CAT-09 | FR-CAT-06 | Delete unused custom category | Deleted (A) |
 | TC-CAT-10 | FR-CAT-06 | Delete used custom category | Blocked; "archive it instead" message (A) |
 | TC-CAT-11 | FR-CAT-06 | Delete default category | Not offered; database rejects (A) |
-| TC-CAT-12 | FR-CAT-07 | Archive category with active budget → confirm | Category archived; budget removed from current month; past months unchanged (A) |
+| TC-CAT-12 | FR-CAT-07 | Archive category with active budget → confirm | Category archived; budget removed from current month; past months unchanged (A) *(Run in Phase 5, D-61.)* |
 | TC-CAT-13 | FR-CAT-06 | Delete an unused custom category that has budget history | Blocked; "Has budget history — archive it instead." message; database rejects (D-53) (A) |
 
 ### 7.6 History (TC-HIS)
@@ -239,7 +239,7 @@ Fixture: 30 transactions across 3 months, both types, 6 categories, notes includ
 | TC-HIS-09 | FR-HIS-07 | Expense + Food + This month + search "lunch" + oldest first | Exactly the matching rows in the right order (A) |
 | TC-HIS-10 | FR-HIS-07 | Clear all | Default view restored |
 | TC-HIS-11 | FR-HIS-08 | Filters with no matches; empty database | Correct, distinct empty states |
-| TC-HIS-12 | FR-HIS-09 | 1,000 seeded transactions | Smooth scrolling; filter updates ≤ 500 ms |
+| TC-HIS-12 | FR-HIS-09 | 1,000 seeded transactions | Smooth scrolling; filter updates ≤ 500 ms *(Seeded, timed and removed from Diagnostics → Performance data; procedure and criteria P4-PERF-1…4 in D-67.)* |
 
 ### 7.7 Budgets (TC-BUD)
 

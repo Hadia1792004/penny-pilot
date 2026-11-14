@@ -2,12 +2,32 @@ import { Redirect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, ErrorBanner, Icon, Screen } from '@/components/ui';
+import { SectionHeader } from '@/components/common';
+import { AppText, Button, Card, Dialog, ErrorBanner, Icon, Screen } from '@/components/ui';
 import { getSchemaVersion } from '@/db/migrate';
 import { expoSelfTestDatabase } from '@/dev/expoSelfTestDatabase';
+import {
+  countTestTransactions,
+  removeTestTransactions,
+  SeedError,
+  seedTestTransactions,
+  timeHistoryQueries,
+  type QueryTiming,
+} from '@/dev/historySeed';
 import { runSelfTests, type SelfTestReport } from '@/dev/selfTests';
+import { useDataVersion } from '@/providers/DataVersionProvider';
 import { useDb } from '@/providers/DatabaseProvider';
 import { iconSize, spacing, useTheme } from '@/theme';
+
+/** Messages of the performance-data section (D-67). */
+const SEED_MESSAGES = {
+  ALREADY_SEEDED: 'Remove the test transactions first.',
+  NO_ACTIVE_CATEGORIES: 'No active categories to use.',
+  failed: 'Something went wrong. Please try again.',
+} as const;
+
+/** `1000` → `1,000`. */
+const groupDigits = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /**
  * Diagnostics (development only) — UI_UX_AND_BRANDING.md §5.12, TESTING_STRATEGY.md §4.4. In a
@@ -55,6 +75,7 @@ function Diagnostics() {
 
   return (
     <Screen>
+      <SectionHeader title="Database self-tests" />
       <AppText color="textSecondary">
         Runs the database checks on a separate temporary database, which is deleted afterwards. Your
         data is never touched.
@@ -101,7 +122,120 @@ function Diagnostics() {
           </AppText>
         </>
       ) : null}
+
+      <PerformanceData />
     </Screen>
+  );
+}
+
+/**
+ * Performance data (Phase 4 task 6, TC-HIS-12, D-62, D-67): adds or removes 1,000 marked test
+ * transactions in the user's real data, and times the history query on them.
+ */
+function PerformanceData() {
+  const db = useDb();
+  const { version, bump } = useDataVersion();
+  const [count, setCount] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [timing, setTiming] = useState<QueryTiming | null>(null);
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+
+  // Recounts after every committed write, including this section's own.
+  useEffect(() => {
+    let cancelled = false;
+    countTestTransactions(db).then(
+      (n) => {
+        if (!cancelled) setCount(n);
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [db, version]);
+
+  const runAction = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await work();
+    } catch (error) {
+      if (__DEV__) console.error('The performance data action failed.', error);
+      setMessage(
+        error instanceof SeedError && error.code !== 'NOT_DEVELOPMENT'
+          ? SEED_MESSAGES[error.code]
+          : SEED_MESSAGES.failed,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const seed = () =>
+    runAction(async () => {
+      await seedTestTransactions(db);
+      setTiming(null);
+      bump();
+    });
+  const remove = () =>
+    runAction(async () => {
+      await removeTestTransactions(db);
+      setTiming(null);
+      bump();
+    });
+  const time = () => runAction(async () => setTiming(await timeHistoryQueries(db)));
+
+  return (
+    <>
+      <SectionHeader title="Performance data (TC-HIS-12)" />
+      <AppText color="textSecondary">
+        Adds or removes 1,000 marked test transactions in your real data, to test the history with
+        many rows. Your own transactions are never removed.
+      </AppText>
+      <Card>
+        <AppText>{`Test transactions: ${count === null ? '…' : groupDigits(count)}`}</AppText>
+        {timing ? (
+          <AppText>{`Slowest history query: ${timing.slowestMs} ms (${timing.runs} runs)`}</AppText>
+        ) : null}
+      </Card>
+      {message ? <ErrorBanner message={message} /> : null}
+      <Button
+        label="Seed 1,000 test transactions"
+        variant="secondary"
+        onPress={() => void seed()}
+        disabled={busy}
+      />
+      <Button
+        label="Time history queries"
+        variant="secondary"
+        onPress={() => void time()}
+        disabled={busy}
+      />
+      <Button
+        label="Remove test transactions"
+        variant="destructive"
+        onPress={() => setConfirmingRemove(true)}
+        disabled={busy || !count}
+      />
+      <Dialog
+        visible={confirmingRemove}
+        title={`Remove ${groupDigits(count ?? 0)} test transactions?`}
+        message="Your own transactions are not touched."
+        onDismiss={() => setConfirmingRemove(false)}
+        actions={[
+          { label: 'Cancel', onPress: () => setConfirmingRemove(false) },
+          {
+            label: 'Remove',
+            variant: 'destructive',
+            onPress: () => {
+              setConfirmingRemove(false);
+              void remove();
+            },
+          },
+        ]}
+      />
+    </>
   );
 }
 

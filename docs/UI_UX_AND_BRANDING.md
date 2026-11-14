@@ -329,6 +329,8 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Empty states:** No data at all → "No transactions yet" + Add button. No matches → "No transactions match your search or filters" + Clear filters button.
 - **Validation:** Custom range with start after end → "Start date must be before end date"; Apply disabled.
 - **Errors:** Load failure → error banner with Try again.
+- **Implementation (Phase 4, D-65):** "Last 3 months" is this calendar month and the two before it; a custom range includes both its start and end days. Search ignores spaces around the text and matches the note or the category name, ignoring case for A–Z; `%` and `_` are matched literally. Highest/Lowest amount puts equal amounts newest first.
+- **Implementation (Phase 4, D-66):** sorted by amount, the list has no date sections and each row shows "date · note". Chips: type, each category, date range (not search or sort); the badge counts them; Clear all / Clear filters also clear search and sort. The sheet groups categories by type for All and marks archived ones "(archived)". No-matches sentence: "Try a different search, or clear the filters."; load error: "Couldn't load your transactions."; custom range chip: "1 Oct 2026 – 31 Oct 2026".
 
 ### 5.6 Budgets
 - **Purpose:** Set and monitor monthly limits.
@@ -362,12 +364,15 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components:** Expense | Income segmented control · list of active categories (tile, name, "Default" tag) · "Show archived" toggle revealing archived categories · "Add category" button.
 - **Interactions:** Tap → Edit Category. Long-press is not used (all actions available on the edit screen).
 - **Empty state:** Archived list empty → "No archived categories".
+- **Implementation (Phase 4, D-64):** the lists come from the database; while loading they show skeleton rows, and a failure shows "Couldn't load your categories." with **Try again**. An empty active list says "No active expense categories" (or income).
 
 ### 5.10 Add / Edit Category
-- **Components:** Name input (counter 0/30) · Type segmented control (**add mode only**; edit mode shows type as read-only text) · Icon grid (24 icons) · Colour swatches (12) · Live preview tile · **Save** · edit mode: **Archive** / **Restore**, and **Delete** (only for unused custom categories).
+- **Components:** Name input (counter 0/30) · Type segmented control (**add mode only**; edit mode shows type as read-only text) · Icon grid (24 icons: the 13 default-category icons, then the 11 in D-60) · Colour swatches (12) · Live preview tile · **Save** · edit mode: **Archive** / **Restore**, and **Delete** (only for unused custom categories).
 - **Validation:** Empty → "Enter a name." · > 30 → "Name can be at most 30 characters." · Duplicate → "You already have an expense category called 'Food'." (if the duplicate is archived: "…an archived category called 'Food'. Restore it instead?").
 - **Dialogs:** Archive with active budget → "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · Delete → "Delete 'Gym'? This can't be undone."
 - **Rules surfaced to the user:** Default categories show "Default categories can't be deleted, but you can archive them." Used categories show "Used by 12 transactions — archive it instead." Categories with budget history show "Has budget history — archive it instead." (D-53)
+- **Implementation (Phase 4, D-63):** one transaction → "Used by 1 transaction — archive it instead."; the duplicate message names the type ("You already have an income category called 'Salary'.") or the archived form above; a category removed while its edit screen is open → "This category no longer exists.".
+- **Implementation (Phase 4, D-64):** toasts "Category added", "Category saved", "Category archived", "Category restored", "Category deleted", then the form returns to Manage Categories. A duplicate name is shown under Name; any other save failure shows the §5.4 banner "Couldn't save. Your entry is still here — try again." Delete failure → "Couldn't delete the category. Try again.". No "Discard changes?" dialog. Every archive asks first: "Archive 'Gym'?" · "It won't be offered for new transactions. Past transactions keep it, and you can restore it any time." · **Cancel** / **Archive** (the budget wording above is added in Phase 5, D-61). Restore needs no confirmation.
 
 ### 5.11 About
 - **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Developed by `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]` · Open-source licences note.
@@ -377,6 +382,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components:** "Run database self-tests" button · results list (test name, ✓/✗, message) · summary (e.g. "18/18 passed") · SQLite version and schema version.
 - **Behaviour:** Uses a separate temporary database file; never touches the user's data; deletes the temporary file afterwards.
 - **Implementation (Phase 3):** `app/diagnostics.tsx`, reached from Settings → Developer (shown only when `__DEV__`); in a release build the route redirects to Home. Runs DEV-01…DEV-16 except DEV-15 (Phase 7) and the adapter contract AC-01…AC-13 on `hisaab_selftest.db` — 28 checks; each result shows ✓/✗ **and** "Passed"/"Failed: …" (status is not shown by colour alone).
+- **Implementation (Phase 4, D-62, D-67):** a second section, "Performance data (TC-HIS-12)", **does change the user's data**: **Seed 1,000 test transactions** (refused while test transactions exist), **Time history queries** ("Slowest history query: 37 ms (18 runs)") and **Remove test transactions** (asks "Remove 1,000 test transactions?" · "Your own transactions are not touched."). It shows "Test transactions: N". The self-test sentence "Your data is never touched." applies to the self-test section only.
 
 ---
 

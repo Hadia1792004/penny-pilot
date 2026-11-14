@@ -1,10 +1,24 @@
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { SampleDataNote, SectionHeader } from '@/components/common';
-import { Button, Chip, SegmentedControl, Sheet } from '@/components/ui';
-import { DEFAULT_CATEGORIES } from '@/constants/categories';
-import { spacing } from '@/theme';
+import { SectionHeader } from '@/components/common';
+import { AppText, Button, Chip, Icon, SegmentedControl, Sheet } from '@/components/ui';
+import { EARLIEST_TRANSACTION_DATE } from '@/constants/limits';
+import type { Category } from '@/db/repositories/categoryRepository';
+import { formatShortDate, monthRange, parseDateKey, toDateKey, todayKey } from '@/lib/dates';
+import type { TransactionType } from '@/lib/money';
+import { iconSize, radius, size, spacing, useTheme } from '@/theme';
+
+import {
+  DEFAULT_HISTORY_FILTERS,
+  isValidCustomRange,
+  keepCategoriesOfType,
+  RANGE_LABELS,
+  SORT_LABELS,
+  type HistoryFilters,
+  type HistorySort,
+} from '../services/query';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -12,89 +26,141 @@ const TYPE_OPTIONS = [
   { value: 'expense', label: 'Expense' },
 ] as const;
 
-const DATE_RANGES = ['This month', 'Last month', 'Last 3 months', 'All time', 'Custom'] as const;
-const SORTS = ['Newest', 'Oldest', 'Highest amount', 'Lowest amount'] as const;
+const PRESET_RANGES = ['thisMonth', 'lastMonth', 'last3Months', 'allTime'] as const;
+const SORTS: readonly HistorySort[] = ['newest', 'oldest', 'highest', 'lowest'];
 
-type FilterType = (typeof TYPE_OPTIONS)[number]['value'];
-type DateRange = (typeof DATE_RANGES)[number];
-type Sort = (typeof SORTS)[number];
-
-/** Default view: all types, every category, all time, newest first (§5.5). */
-const DEFAULTS = {
-  type: 'all' as FilterType,
-  range: 'All time' as DateRange,
-  sort: 'Newest' as Sort,
-};
+/** Shown when a custom range starts after it ends (UI_UX_AND_BRANDING.md §5.5, TC-HIS-07). */
+export const RANGE_ORDER_MESSAGE = 'Start date must be before end date';
 
 type FilterSheetProps = {
-  visible: boolean;
+  /** The filters in use; the sheet edits a copy until Apply. */
+  initial: HistoryFilters;
+  /** Every category, active and archived (history keeps archived ones). */
+  categories: readonly Category[];
   onClose: () => void;
-  /** Called by Apply. Filtering the list arrives in Phase 4. */
-  onApply: () => void;
+  onApply: (filters: HistoryFilters) => void;
 };
 
 /**
- * Filter and sort sheet (UI_UX_AND_BRANDING.md §5.5): type, categories (multi-select), date range
- * and sort, with Apply and Reset. Phase 2 builds the controls; filtering arrives in Phase 4.
+ * Filter and sort sheet (UI_UX_AND_BRANDING.md §5.5, FR-HIS-03–06): type, categories
+ * (multi-select), date range with custom start and end dates, and sort. It edits a draft:
+ * Apply uses it, Reset returns it to the default view, and closing discards it. Mount it only
+ * while open, so each opening starts from `initial`.
  */
-export function FilterSheet({ visible, onClose, onApply }: FilterSheetProps) {
-  const [type, setType] = useState<FilterType>(DEFAULTS.type);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [range, setRange] = useState<DateRange>(DEFAULTS.range);
-  const [sort, setSort] = useState<Sort>(DEFAULTS.sort);
+export function FilterSheet({ initial, categories, onClose, onApply }: FilterSheetProps) {
+  const [draft, setDraft] = useState<HistoryFilters>(initial);
+  const custom = typeof draft.range === 'object' ? draft.range : null;
+  const rangeValid = custom === null || isValidCustomRange(custom);
+  const typeOf = (id: number) => categories.find((category) => category.id === id)?.type;
 
-  const toggleCategory = (name: string) =>
-    setCategories((current) =>
-      current.includes(name) ? current.filter((item) => item !== name) : [...current, name],
-    );
+  const changeType = (type: HistoryFilters['type']) =>
+    setDraft((current) => ({
+      ...current,
+      type,
+      categoryIds: keepCategoriesOfType(current.categoryIds, type, typeOf),
+    }));
 
-  const reset = () => {
-    setType(DEFAULTS.type);
-    setCategories([]);
-    setRange(DEFAULTS.range);
-    setSort(DEFAULTS.sort);
+  const toggleCategory = (id: number) =>
+    setDraft((current) => ({
+      ...current,
+      categoryIds: current.categoryIds.includes(id)
+        ? current.categoryIds.filter((other) => other !== id)
+        : [...current.categoryIds, id],
+    }));
+
+  const chooseCustom = () => {
+    if (custom) return;
+    // Starts as this month so far; the user moves either end (D-66).
+    const today = todayKey();
+    setDraft((current) => ({
+      ...current,
+      range: { start: monthRange(new Date()).start, end: today },
+    }));
   };
 
+  // With type All the categories are grouped by type (names may repeat across types, D-66).
+  const groups: { type: TransactionType; title: string | null }[] =
+    draft.type === 'all'
+      ? [
+          { type: 'expense', title: 'Expense' },
+          { type: 'income', title: 'Income' },
+        ]
+      : [{ type: draft.type, title: null }];
+
   return (
-    <Sheet visible={visible} title="Filter and sort" onClose={onClose}>
+    <Sheet visible title="Filter and sort" onClose={onClose}>
       <View style={styles.group}>
         <SectionHeader title="Type" />
         <SegmentedControl
           options={TYPE_OPTIONS}
-          value={type}
-          onChange={setType}
+          value={draft.type}
+          onChange={changeType}
           accessibilityLabel="Transaction type"
         />
       </View>
 
-      <View style={styles.group}>
-        <SectionHeader title="Categories" />
-        <View style={styles.chips}>
-          {DEFAULT_CATEGORIES.map((category) => (
-            <Chip
-              key={category.name}
-              label={category.name}
-              selected={categories.includes(category.name)}
-              onPress={() => toggleCategory(category.name)}
-            />
-          ))}
+      <SectionHeader title="Categories" />
+      {groups.map((group) => (
+        <View key={group.type} style={styles.group}>
+          {group.title ? (
+            <AppText variant="caption" color="textSecondary">
+              {group.title}
+            </AppText>
+          ) : null}
+          <View style={styles.chips}>
+            {categories
+              .filter((category) => category.type === group.type)
+              .map((category) => (
+                <Chip
+                  key={category.id}
+                  label={category.isArchived ? `${category.name} (archived)` : category.name}
+                  selected={draft.categoryIds.includes(category.id)}
+                  onPress={() => toggleCategory(category.id)}
+                />
+              ))}
+          </View>
         </View>
-      </View>
+      ))}
 
       <View style={styles.group}>
         <SectionHeader title="Date range" />
         <View style={styles.chips}>
-          {DATE_RANGES.map((option) => (
+          {PRESET_RANGES.map((option) => (
             <Chip
               key={option}
-              label={option}
-              selected={option === range}
-              onPress={() => setRange(option)}
+              label={RANGE_LABELS[option]}
+              selected={draft.range === option}
+              onPress={() => setDraft((current) => ({ ...current, range: option }))}
             />
           ))}
+          <Chip label="Custom" selected={custom !== null} onPress={chooseCustom} />
         </View>
-        {range === 'Custom' ? (
-          <SampleDataNote>Choosing start and end dates arrives in Phase 4.</SampleDataNote>
+        {custom ? (
+          <>
+            <View style={styles.dates}>
+              <DateField
+                label="Start date"
+                value={custom.start}
+                invalid={!rangeValid}
+                onChange={(start) =>
+                  setDraft((current) => ({ ...current, range: { ...custom, start } }))
+                }
+              />
+              <DateField
+                label="End date"
+                value={custom.end}
+                invalid={!rangeValid}
+                onChange={(end) =>
+                  setDraft((current) => ({ ...current, range: { ...custom, end } }))
+                }
+              />
+            </View>
+            {rangeValid ? null : (
+              <AppText variant="caption" color="error" accessibilityLiveRegion="polite">
+                {RANGE_ORDER_MESSAGE}
+              </AppText>
+            )}
+          </>
         ) : null}
       </View>
 
@@ -104,9 +170,9 @@ export function FilterSheet({ visible, onClose, onApply }: FilterSheetProps) {
           {SORTS.map((option) => (
             <Chip
               key={option}
-              label={option}
-              selected={option === sort}
-              onPress={() => setSort(option)}
+              label={SORT_LABELS[option]}
+              selected={draft.sort === option}
+              onPress={() => setDraft((current) => ({ ...current, sort: option }))}
             />
           ))}
         </View>
@@ -114,19 +180,82 @@ export function FilterSheet({ visible, onClose, onApply }: FilterSheetProps) {
 
       <View style={styles.actions}>
         <View style={styles.action}>
-          <Button label="Reset" variant="secondary" onPress={reset} />
+          <Button
+            label="Reset"
+            variant="secondary"
+            onPress={() => setDraft({ ...DEFAULT_HISTORY_FILTERS, search: draft.search })}
+          />
         </View>
         <View style={styles.action}>
-          <Button label="Apply" onPress={onApply} />
+          <Button label="Apply" disabled={!rangeValid} onPress={() => onApply(draft)} />
         </View>
       </View>
     </Sheet>
   );
 }
 
+/** A date button that opens the Android date picker (1 Jan 2000 … today, D-17). */
+function DateField({
+  label,
+  value,
+  invalid,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  invalid: boolean;
+  onChange: (date: string) => void;
+}) {
+  const { colors } = useTheme();
+  const open = () =>
+    DateTimePickerAndroid.open({
+      value: parseDateKey(value) ?? new Date(),
+      mode: 'date',
+      minimumDate: parseDateKey(EARLIEST_TRANSACTION_DATE) ?? undefined,
+      maximumDate: new Date(),
+      onChange: (event, date) => {
+        if (event.type === 'set' && date) onChange(toDateKey(date));
+      },
+    });
+  return (
+    <View style={styles.dateField}>
+      <AppText variant="label" color="textSecondary">
+        {label}
+      </AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${formatShortDate(value)}`}
+        accessibilityHint="Opens the date picker"
+        onPress={open}
+        style={[
+          styles.date,
+          {
+            backgroundColor: colors.surfaceAlt,
+            borderColor: invalid ? colors.error : colors.border,
+          },
+        ]}
+      >
+        <Icon name="calendar-outline" size={iconSize.tile} color={colors.textSecondary} />
+        <AppText>{formatShortDate(value)}</AppText>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   group: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  dates: { flexDirection: 'row', gap: spacing.md },
+  dateField: { flex: 1, gap: spacing.xs },
+  date: {
+    minHeight: size.inputHeight,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
   actions: { flexDirection: 'row', gap: spacing.md },
   action: { flex: 1 },
 });
