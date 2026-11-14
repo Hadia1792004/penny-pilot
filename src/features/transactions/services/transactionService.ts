@@ -1,4 +1,5 @@
 import type { DbClient } from '@/db/client';
+import { getOverallLimit } from '@/db/repositories/budgetRepository';
 import { getCategoryById } from '@/db/repositories/categoryRepository';
 import {
   dailyNetTotals,
@@ -17,7 +18,8 @@ import {
   type TransactionListItem,
   type TransactionRecord,
 } from '@/db/repositories/transactionRepository';
-import { monthRange, todayKey, type DateKey } from '@/lib/dates';
+import { budgetFigures, type BudgetFigures } from '@/lib/budgetStatus';
+import { monthKey, monthRange, todayKey, type DateKey } from '@/lib/dates';
 import { transactionInputSchema, type TransactionInput } from '@/validation/transaction';
 
 import { isValidCustomRange, toHistoryQuery, type HistoryFilters } from './query';
@@ -133,11 +135,16 @@ export type Dashboard = {
   monthIncomeMinor: number;
   monthExpenseMinor: number;
   recent: TransactionListItem[];
+  /**
+   * The overall budget this month (FR-DSH-04), spent = this month's expenses (FR-BUD-07);
+   * `null` when none is set, so Home shows the prompt.
+   */
+  budget: BudgetFigures | null;
 };
 
 /**
- * Everything Home shows from transactions (FR-DSH-01–03), read in one transaction so the figures
- * belong together. `today` decides the current month on the device's local calendar.
+ * Everything Home shows (FR-DSH-01–04), read in one transaction so the figures belong together.
+ * `today` decides the current month on the device's local calendar.
  */
 export function loadDashboard(db: DbClient, today: Date = new Date()): Promise<Dashboard> {
   const month = monthRange(today);
@@ -145,12 +152,14 @@ export function loadDashboard(db: DbClient, today: Date = new Date()): Promise<D
     const all = await sumAllByType(tx);
     const thisMonth = await sumByTypeInRange(tx, month.start, month.endExclusive);
     const recent = await listRecentTransactions(tx, RECENT_TRANSACTION_COUNT);
+    const limit = await getOverallLimit(tx, monthKey(today));
     return {
       // Both totals are checked safe integers ≥ 0, so the difference is exact (§6.5).
       balanceMinor: all.incomeMinor - all.expenseMinor,
       monthIncomeMinor: thisMonth.incomeMinor,
       monthExpenseMinor: thisMonth.expenseMinor,
       recent,
+      budget: limit === null ? null : budgetFigures(thisMonth.expenseMinor, limit),
     };
   });
 }

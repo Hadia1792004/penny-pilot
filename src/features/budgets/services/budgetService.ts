@@ -10,13 +10,7 @@ import {
   sumByTypeInRange,
   sumExpensesByCategoryInRange,
 } from '@/db/repositories/transactionRepository';
-import {
-  budgetProgress,
-  budgetStatus,
-  percentUsed,
-  remainingMinor,
-  type BudgetStatus,
-} from '@/lib/budgetStatus';
+import { budgetFigures, type BudgetFigures } from '@/lib/budgetStatus';
 import { isValidMonthKey, monthKey, monthKeyRange, type MonthKey } from '@/lib/dates';
 import { budgetInputSchema, budgetMonthSchema, budgetRemoveSchema } from '@/validation/budget';
 
@@ -24,7 +18,7 @@ import { budgetInputSchema, budgetMonthSchema, budgetRemoveSchema } from '@/vali
  * Budget business rules (APP_ARCHITECTURE.md §3.2, FR-BUD-01–10, BR-03–06, D-81). Writes go to
  * the current month only, re-validate their input with Zod and check the category inside the same
  * database transaction as the write; the triggers are the final safeguard. Figures come from
- * `src/lib/budgetStatus.ts`. No React or UI code.
+ * `budgetFigures` in `src/lib/budgetStatus.ts`. No React or UI code.
  */
 
 export type BudgetErrorCode =
@@ -52,17 +46,7 @@ const systemClock = (): BudgetClock => ({
   month: monthKey(new Date()),
 });
 
-/** Figures for one budget in one month (FR-BUD-05/06). */
-export type BudgetFigures = {
-  limitMinor: number;
-  spentMinor: number;
-  /** Negative = over budget by that much. */
-  remainingMinor: number;
-  percentUsed: number;
-  /** 0 … 1, for the progress bar. */
-  progress: number;
-  status: BudgetStatus;
-};
+export type { BudgetFigures };
 
 export type CategoryBudget = BudgetFigures & {
   categoryId: number;
@@ -88,17 +72,6 @@ export type BudgetMonth = {
   /** Empty for past months. */
   availableCategories: BudgetCategoryOption[];
 };
-
-function figures(spentMinor: number, limitMinor: number): BudgetFigures {
-  return {
-    limitMinor,
-    spentMinor,
-    remainingMinor: remainingMinor(spentMinor, limitMinor),
-    percentUsed: percentUsed(spentMinor, limitMinor),
-    progress: budgetProgress(spentMinor, limitMinor),
-    status: budgetStatus(spentMinor, limitMinor),
-  };
-}
 
 function invalid(issues: { path: PropertyKey[] }[]): BudgetError {
   const fields = issues.map((issue) => issue.path.join('.')).join(', ');
@@ -141,7 +114,7 @@ export function loadBudgetMonth(
       categoryIcon: budget.categoryIcon,
       categoryColor: budget.categoryColor,
       categoryArchived: budget.categoryArchived,
-      ...figures(spentByCategory.get(budget.categoryId) ?? 0, budget.limitMinor),
+      ...budgetFigures(spentByCategory.get(budget.categoryId) ?? 0, budget.limitMinor),
     }));
 
     // Each limit is at most ~10^10, so the sum of every category's limit stays a safe integer.
@@ -158,7 +131,7 @@ export function loadBudgetMonth(
     return {
       month,
       editable,
-      overall: overallLimit === null ? null : figures(expenseMinor, overallLimit),
+      overall: overallLimit === null ? null : budgetFigures(expenseMinor, overallLimit),
       categories,
       overAllocated: overallLimit !== null && categoryLimitsTotal > overallLimit,
       availableCategories,

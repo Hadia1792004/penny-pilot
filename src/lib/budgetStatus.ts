@@ -78,3 +78,27 @@ export function formatBudgetRemainingForSpeech(remainingMinor: number): string {
     ? `${formatMinorForSpeech(-remainingMinor)} over`
     : `${formatMinorForSpeech(remainingMinor)} remaining`;
 }
+
+/** Figures for one budget in one month (FR-BUD-05/06, FR-DSH-04). */
+export type BudgetFigures = {
+  limitMinor: number;
+  spentMinor: number;
+  /** Negative = over budget by that much. */
+  remainingMinor: number;
+  percentUsed: number;
+  /** 0 … 1, for the progress bar. */
+  progress: number;
+  status: BudgetStatus;
+};
+
+/** Every figure of a budget from its spent amount and limit (D-84). */
+export function budgetFigures(spentMinor: number, limitMinor: number): BudgetFigures {
+  return {
+    limitMinor,
+    spentMinor,
+    remainingMinor: remainingMinor(spentMinor, limitMinor),
+    percentUsed: percentUsed(spentMinor, limitMinor),
+    progress: budgetProgress(spentMinor, limitMinor),
+    status: budgetStatus(spentMinor, limitMinor),
+  };
+}

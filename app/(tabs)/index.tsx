@@ -42,7 +42,7 @@ function DashboardPlaceholders() {
 
 /**
  * Home (Dashboard) — UI_UX_AND_BRANDING.md §5.3, FR-DSH-01–07, on the real database. The budget
- * snapshot shows its "Set a monthly budget" prompt: budgets arrive in Phase 5 (D-52, D-59).
+ * snapshot shows this month's overall budget, or its "Set a monthly budget" prompt (D-84).
  */
 export default function HomeScreen() {
   const dashboard = useDashboard();
@@ -76,7 +76,7 @@ export default function HomeScreen() {
             />
           </View>
 
-          <BudgetSnapshotCard budget={null} onOpenBudgets={openBudgets} />
+          <BudgetSnapshotCard budget={dashboard.data.budget} onOpenBudgets={openBudgets} />
 
           <View style={styles.recentHeader}>
             <View style={styles.grow}>

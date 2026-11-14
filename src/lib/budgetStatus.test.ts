@@ -1,6 +1,7 @@
 import { MAX_AMOUNT_MINOR } from '@/constants/limits';
 
 import {
+  budgetFigures,
   budgetProgress,
   budgetStatus,
   formatBudgetRemaining,
@@ -156,5 +157,35 @@ describe('formatBudgetRemaining', () => {
   ])('%p → %p', (remaining, text, speech) => {
     expect(formatBudgetRemaining(remaining)).toBe(text);
     expect(formatBudgetRemainingForSpeech(remaining)).toBe(speech);
+  });
+});
+
+describe('budgetFigures (D-84)', () => {
+  it.each([
+    [
+      200000,
+      800000,
+      { remainingMinor: 600000, percentUsed: 25, progress: 0.25, status: 'onTrack' },
+    ],
+    [
+      850000,
+      1000000,
+      { remainingMinor: 150000, percentUsed: 85, progress: 0.85, status: 'warning' },
+    ],
+    [
+      900000,
+      800000,
+      { remainingMinor: -100000, percentUsed: 112, progress: 1, status: 'overBudget' },
+    ],
+  ])('%p of %p', (spent, limit, expected) => {
+    expect(budgetFigures(spent, limit)).toEqual({
+      limitMinor: limit,
+      spentMinor: spent,
+      ...expected,
+    });
+  });
+
+  it('rejects an invalid limit like the other helpers', () => {
+    expect(() => budgetFigures(100, 0)).toThrow(RangeError);
   });
 });

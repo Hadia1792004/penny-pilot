@@ -2,8 +2,9 @@ import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { AppState } from 'react-native';
 
 import type { DbClient } from '@/db/client';
+import { setBudget } from '@/features/budgets/services/budgetService';
 import { createTransaction } from '@/features/transactions/services/transactionService';
-import { addDays, monthRange, todayKey } from '@/lib/dates';
+import { addDays, monthKey, monthRange, todayKey } from '@/lib/dates';
 import { MINUS_SIGN } from '@/lib/money';
 import { renderApp } from '@/test/renderApp';
 
@@ -172,5 +173,57 @@ describe('Home', () => {
 
     expect(await screen.findByLabelText(/^Available balance/)).toBeOnTheScreen();
     expect(screen.queryByText("Couldn't load your figures.")).toBeNull();
+  });
+});
+
+describe('Home budget snapshot (FR-DSH-04, D-84)', () => {
+  const overall = (amountMinor: number) =>
+    setBudget(
+      db,
+      { categoryId: null, amountMinor },
+      { now: new Date().toISOString(), month: monthKey(new Date()) },
+    );
+
+  it('shows Rs 8,500 of Rs 10,000, 85 %, Warning and opens Budgets (TC-DSH-05)', async () => {
+    await openHome(async () => {
+      await overall(1000000);
+      await add({ amountMinor: 850000 });
+    });
+
+    const card = await screen.findByRole('button', {
+      name: 'Monthly budget, 8,500 rupees of 10,000 rupees, 85 percent, Warning',
+    });
+    expect(screen.getByText('Rs 8,500 of Rs 10,000')).toBeOnTheScreen();
+    expect(screen.getByText('85%')).toBeOnTheScreen();
+    expect(screen.getByText('Warning')).toBeOnTheScreen();
+    expect(screen.queryByText('Set a monthly budget')).toBeNull();
+
+    await act(async () => {
+      await fireEvent.press(card);
+    });
+    expect(screen).toHavePathname('/budgets');
+  });
+
+  it('shows the snapshot after a budget is set on the Budgets tab', async () => {
+    await openHome(() => add({ amountMinor: 500000 }));
+    expect(screen.getByText('Set a monthly budget')).toBeOnTheScreen();
+
+    await press('Go to Budgets');
+    await screen.findByRole('button', { name: 'Set overall budget' });
+    await press('Set overall budget');
+    await act(async () => {
+      await fireEvent.changeText(screen.getByLabelText('Monthly limit (Rs)'), '20000');
+    });
+    await press('Save');
+    await screen.findByText('Budget saved');
+
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText(/^Home, tab/));
+    });
+    expect(
+      await screen.findByRole('button', {
+        name: 'Monthly budget, 5,000 rupees of 20,000 rupees, 25 percent, On track',
+      }),
+    ).toBeOnTheScreen();
   });
 });
