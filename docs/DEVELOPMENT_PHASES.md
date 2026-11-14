@@ -235,9 +235,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 **Testing:** Real-SQLite tests for the effective-month model (the example in DATABASE_DESIGN.md §5.3, month boundaries, removal and re-adding); unit tests for status thresholds at 79 %, 80 %, 99 %, 100 %, 101 %; manual TC-BUD.
 
 **Acceptance criteria:**
-- [ ] Changing a budget in the current month leaves every earlier month's limit unchanged (automated + manual test).
-- [ ] Status thresholds are correct at every boundary.
-- [ ] All TC-BUD cases and the Home budget snapshot cases pass.
+- [x] Changing a budget in the current month leaves every earlier month's limit unchanged (automated + manual test).
+- [x] Status thresholds are correct at every boundary.
+- [x] All TC-BUD cases and the Home budget snapshot cases pass.
+
+**Status (14 November 2026):** tasks 1–6 implemented on `phase-5/budgets`; automated checks pass; all Phase 5 device tests and the on-phone Diagnostics run (28/28) reported Pass by the student ([test report](test-reports/phase-5.md); TC-BUD-06 and TC-BUD-07 automated only). **Complete (14 November 2026):** merged into `main` through PR #9 (merge commit `5eac156`), post-merge smoke test reported Pass by the student, and tagged `phase-5-complete` on the merge commit.
 
 **Git milestone:** `feat: add monthly budgets with history and warnings` → tag `phase-5-complete`.
 
