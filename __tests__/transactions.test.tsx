@@ -315,6 +315,44 @@ describe('Transactions history', () => {
     expect(screen.getByRole('button', { name: 'Shopping (archived)' })).toBeOnTheScreen();
   });
 
+  it('builds 20 rows at once in a long history, not the default 10 (P4-PERF-2)', async () => {
+    // One day with 30 expenses; Jest has no layout, so only the first batch is built.
+    await openHistory(async (client) => {
+      db = client;
+      const food = await categoryId('Food & Groceries');
+      for (let i = 1; i <= 30; i += 1) {
+        await transactionService.createTransaction(client, {
+          type: 'expense',
+          amountMinor: i * 100,
+          date: TODAY,
+          note: `Row ${i}`,
+          categoryId: food,
+        });
+      }
+    });
+
+    expect(screen.getByRole('header', { name: `Today ${formatSignedMinor(-46500)}` })).toBeTruthy();
+    // The day header is one of the 20 list items built at once.
+    expect(rowLabels()).toHaveLength(19);
+  });
+
+  it('shows the day headers again after sorting by amount and back (P4-PERF-2)', async () => {
+    await openHistory();
+
+    await applyFilters(() => press('Highest amount'));
+    await waitFor(() => expect(screen.queryByRole('header', { name: /^Today/ })).toBeNull());
+
+    await applyFilters(() => press('Newest'));
+    expect(
+      await screen.findByRole('header', { name: `Today ${formatSignedMinor(-75000)}` }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('header', { name: `Yesterday ${formatSignedMinor(4880000)}` }),
+    ).toBeTruthy();
+    // Back in date order, rows show the note alone again, without the date prefix.
+    expect(notesShown().slice(0, 2)).toEqual(['Lunch at office', 'Uber to campus']);
+  });
+
   it('shows Try again when the history cannot be loaded, and recovers', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(transactionService, 'loadHistory').mockRejectedValueOnce(new Error('disk I/O'));

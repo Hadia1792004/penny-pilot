@@ -1,6 +1,12 @@
 import { router } from 'expo-router';
-import { memo, useMemo, useState } from 'react';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { memo, useCallback, useMemo, useState } from 'react';
+import {
+  SectionList,
+  StyleSheet,
+  View,
+  type SectionListData,
+  type SectionListRenderItem,
+} from 'react-native';
 
 import { SectionHeader, TransactionRow } from '@/components/common';
 import {
@@ -29,8 +35,9 @@ import {
   DEFAULT_HISTORY_FILTERS,
   groupHistory,
   type HistoryFilters,
+  type HistorySection,
 } from '@/features/transactions/services/query';
-import { formatDateLabel, todayKey } from '@/lib/dates';
+import { formatDateLabel, todayKey, type DateKey } from '@/lib/dates';
 import { formatMinor, formatSignedMinor } from '@/lib/money';
 import { radius, size, spacing, tabularNums, useTheme } from '@/theme';
 
@@ -38,6 +45,17 @@ import { radius, size, spacing, tabularNums, useTheme } from '@/theme';
 const HISTORY_LOAD_FAILED_MESSAGE = "Couldn't load your transactions.";
 
 const SKELETON_ROWS = 4;
+
+/**
+ * Virtualisation for 1,000+ rows (P4-PERF-2): each batch builds more rows (default 10) and more
+ * screens are kept ready around the visible one (default 21), so fast flings in the date view,
+ * where each day header is also a list item, are less likely to show blank space.
+ */
+const LIST_INITIAL_ROWS = 20;
+const LIST_BATCH_ROWS = 20;
+const LIST_WINDOW_SCREENS = 31;
+
+type HistoryListSection = HistorySection<TransactionListItem>;
 
 /**
  * Transaction history — UI_UX_AND_BRANDING.md §5.5, FR-HIS-01–09, on the real database: search
@@ -69,6 +87,26 @@ export default function TransactionsScreen() {
   const data = history.status === 'ready' ? history.data : null;
   const sections = data ? groupHistory(data.items, data.dailyNet, query.sort) : [];
   const byAmount = query.sort === 'highest' || query.sort === 'lowest';
+
+  // Stable render functions, so the list does not rebuild every row and header on each render.
+  const renderItem = useCallback<SectionListRenderItem<TransactionListItem, HistoryListSection>>(
+    ({ item, index, section }) => (
+      <HistoryRow
+        item={item}
+        subtitle={rowSubtitle(item, byAmount, today)}
+        first={index === 0}
+        last={index === section.data.length - 1}
+      />
+    ),
+    [byAmount, today],
+  );
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: SectionListData<TransactionListItem, HistoryListSection> }) =>
+      section.date === null ? null : (
+        <DayHeader date={section.date} netMinor={section.netMinor} today={today} />
+      ),
+    [today],
+  );
 
   return (
     <Screen
@@ -131,26 +169,11 @@ export default function TransactionsScreen() {
             keyExtractor={(item) => String(item.id)}
             stickySectionHeadersEnabled={false}
             keyboardShouldPersistTaps="handled"
-            renderSectionHeader={({ section }) =>
-              section.date === null ? null : (
-                <View style={styles.sectionHeader}>
-                  <SectionHeader
-                    title={formatDateLabel(section.date, today)}
-                    trailing={
-                      section.netMinor === null ? undefined : formatSignedMinor(section.netMinor)
-                    }
-                  />
-                </View>
-              )
-            }
-            renderItem={({ item, index, section }) => (
-              <HistoryRow
-                item={item}
-                subtitle={rowSubtitle(item, byAmount, today)}
-                first={index === 0}
-                last={index === section.data.length - 1}
-              />
-            )}
+            initialNumToRender={LIST_INITIAL_ROWS}
+            maxToRenderPerBatch={LIST_BATCH_ROWS}
+            windowSize={LIST_WINDOW_SCREENS}
+            renderSectionHeader={renderSectionHeader}
+            renderItem={renderItem}
             ListEmptyComponent={
               <EmptyState
                 icon="search-outline"
@@ -193,6 +216,26 @@ function rowSubtitle(item: TransactionListItem, byAmount: boolean, today: string
   if (byAmount) return item.note ? `${date} · ${item.note}` : date;
   return item.note ?? date;
 }
+
+/** A day's heading with its net (§5.5); memoised like the rows, as each day is a list item. */
+const DayHeader = memo(function DayHeader({
+  date,
+  netMinor,
+  today,
+}: {
+  date: DateKey;
+  netMinor: number | null;
+  today: string;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <SectionHeader
+        title={formatDateLabel(date, today)}
+        trailing={netMinor === null ? undefined : formatSignedMinor(netMinor)}
+      />
+    </View>
+  );
+});
 
 /** One history row on a card-like background; memoised so long lists scroll smoothly (§9). */
 const HistoryRow = memo(function HistoryRow({
