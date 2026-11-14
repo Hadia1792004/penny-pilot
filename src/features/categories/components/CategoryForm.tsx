@@ -73,8 +73,11 @@ const NEW_CATEGORY: CategoryFormValues = {
 };
 
 type CategoryFormProps = {
-  /** The category being edited and how it is used; omit for Add Category. */
-  editing?: { category: Category; usage: CategoryUsage };
+  /**
+   * The category being edited and how it is used; omit for Add Category. `hasActiveBudget`: a
+   * budget is in effect this month, so archiving ends it (FR-CAT-07).
+   */
+  editing?: { category: Category; usage: CategoryUsage; hasActiveBudget?: boolean };
   /** Saves the validated values; throws to show an error. */
   onSave: (values: CategoryCreateInput) => Promise<void>;
   onArchive?: () => Promise<void>;
@@ -304,11 +307,15 @@ export function CategoryForm({
         ) : null}
       </Screen>
 
-      {/* Every archive asks first (§3, D-64); the budget wording of §5.10 arrives in Phase 5 (D-61). */}
+      {/* Every archive asks first (§3, D-64); with an active budget, §5.10's wording (D-83). */}
       <Dialog
         visible={confirmingArchive}
         title={`Archive '${category?.name ?? ''}'?`}
-        message="It won't be offered for new transactions. Past transactions keep it, and you can restore it any time."
+        message={
+          editing?.hasActiveBudget
+            ? `Archiving '${category?.name ?? ''}' will also end its monthly budget from this month. Continue?`
+            : "It won't be offered for new transactions. Past transactions keep it, and you can restore it any time."
+        }
         onDismiss={() => setConfirmingArchive(false)}
         actions={[
           { label: 'Cancel', onPress: () => setConfirmingArchive(false) },

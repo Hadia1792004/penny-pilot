@@ -1,4 +1,5 @@
 import type { DbClient } from '@/db/client';
+import { getCategoryLimit, upsertBudgetRecord } from '@/db/repositories/budgetRepository';
 import {
   deleteCategory as deleteRow,
   findCategoryByName,
@@ -12,6 +13,7 @@ import {
   type Category,
   type CategoryUsage,
 } from '@/db/repositories/categoryRepository';
+import { monthKey, type MonthKey } from '@/lib/dates';
 import type { TransactionType } from '@/lib/money';
 import { categoryCreateSchema, categoryUpdateSchema } from '@/validation/category';
 
@@ -19,7 +21,8 @@ import { categoryCreateSchema, categoryUpdateSchema } from '@/validation/categor
  * Category business rules (APP_ARCHITECTURE.md §3.2, FR-CAT-02–06, D-53). Every write
  * re-validates its input with Zod; checks that need stored data run inside the same database
  * transaction as the write. The constraints and triggers of migration 1 are the final safeguard.
- * Ending a budget when archiving (FR-CAT-07) is connected in Phase 5 (D-61). No React or UI code.
+ * Archiving also ends an active budget, in the same transaction (FR-CAT-07, D-83). No React or
+ * UI code.
  */
 
 export type CategoryErrorCode =
@@ -140,9 +143,37 @@ async function setArchived(db: DbClient, id: number, archived: boolean, now: str
   }
 }
 
-/** Hides a category from pickers for new transactions; history keeps it (FR-CAT-05). */
-export function archiveCategory(db: DbClient, id: number, now: string = systemNow()) {
-  return setArchived(db, id, true, now);
+/**
+ * Whether an expense budget for the category is in effect in `month` — the archive dialog then
+ * says the budget ends too (FR-CAT-07). Income categories never have one.
+ */
+export async function hasActiveBudget(
+  db: DbClient,
+  id: number,
+  month: MonthKey = monthKey(new Date()),
+): Promise<boolean> {
+  return (await getCategoryLimit(db, id, month)) !== null;
+}
+
+/**
+ * Hides a category from pickers for new transactions; history keeps it (FR-CAT-05). If a budget
+ * for it is in effect in the current `month`, the same transaction writes a removal marker for
+ * that month, so the budget ends from this month while earlier months keep it (FR-CAT-07, D-21,
+ * DATABASE_DESIGN.md §5.4). Without an active budget no budget record is written, so archiving
+ * never creates budget history (D-53). Restoring does not bring a budget back.
+ */
+export async function archiveCategory(
+  db: DbClient,
+  id: number,
+  now: string = systemNow(),
+  month: MonthKey = monthKey(new Date()),
+): Promise<void> {
+  await db.withTransaction(async (tx) => {
+    await setArchived(tx, id, true, now);
+    if (await hasActiveBudget(tx, id, month)) {
+      await upsertBudgetRecord(tx, { categoryId: id, month, amountMinor: null }, now);
+    }
+  });
 }
 
 /** Makes an archived category available again (FR-CAT-05). */

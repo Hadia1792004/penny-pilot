@@ -16,6 +16,7 @@ import {
   deleteCategory,
   getCategory,
   getCategoryUsage,
+  hasActiveBudget,
   listCategories,
   restoreCategory,
   updateCategory,
@@ -53,8 +54,15 @@ export function useCategoryList(
   return useAsyncData(`${version}:${type}:${archived}`, load, 'Categories');
 }
 
-/** The category being edited and how it is used (§5.10: Delete only when unused). */
-export type CategoryWithUsage = { category: Category; usage: CategoryUsage };
+/**
+ * The category being edited, how it is used (§5.10: Delete only when unused), and whether it has
+ * a budget this month (the archive dialog then says the budget ends too, FR-CAT-07).
+ */
+export type CategoryWithUsage = {
+  category: Category;
+  usage: CategoryUsage;
+  hasActiveBudget: boolean;
+};
 
 /** `data` is `null` when no category has this id. */
 export function useCategory(id: number | null): Loadable<CategoryWithUsage | null> {
@@ -62,7 +70,12 @@ export function useCategory(id: number | null): Loadable<CategoryWithUsage | nul
   const load = useCallback(async () => {
     if (id === null) return null;
     const category = await getCategory(db, id);
-    return category ? { category, usage: await getCategoryUsage(db, id) } : null;
+    if (!category) return null;
+    return {
+      category,
+      usage: await getCategoryUsage(db, id),
+      hasActiveBudget: await hasActiveBudget(db, id),
+    };
   }, [db, id]);
   return useAsyncData(String(id), load, 'The category');
 }

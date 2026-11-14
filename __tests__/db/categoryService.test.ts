@@ -1,4 +1,6 @@
 import { DbError } from '@/db/client';
+import * as budgetRepository from '@/db/repositories/budgetRepository';
+import { getCategoryLimit } from '@/db/repositories/budgetRepository';
 import { getCategoryById, listCategoriesForPicker } from '@/db/repositories/categoryRepository';
 import {
   archiveCategory,
@@ -6,6 +8,7 @@ import {
   createCategory,
   deleteCategory,
   getCategoryUsage,
+  hasActiveBudget,
   restoreCategory,
   updateCategory,
 } from '@/features/categories/services/categoryService';
@@ -270,6 +273,102 @@ describe('archiveCategory and restoreCategory (FR-CAT-05)', () => {
       const error = await rejection(action(db.client, 999, LATER));
       expect((error as CategoryError).code).toBe('CATEGORY_NOT_FOUND');
     }
+  });
+});
+
+describe('archiving a category with a budget (FR-CAT-07, D-21, D-83)', () => {
+  const budgetRows = (id: number) =>
+    db.client.getAll<{ effective_month: string; amount_minor: number | null }>(
+      'SELECT effective_month, amount_minor FROM budgets WHERE category_id = ? ORDER BY id',
+      [id],
+    );
+
+  it('ends the budget from the archive month; earlier months keep it (TC-CAT-12, §5.4)', async () => {
+    const id = await createCategory(db.client, input(), FIXED_NOW);
+    await insertBudget(db.client, id, '2026-02', 500000);
+
+    await archiveCategory(db.client, id, LATER, '2026-10');
+
+    expect((await getCategoryById(db.client, id))?.isArchived).toBe(true);
+    expect(await getCategoryLimit(db.client, id, '2026-09')).toBe(500000);
+    expect(await getCategoryLimit(db.client, id, '2026-10')).toBeNull();
+    expect(await getCategoryLimit(db.client, id, '2027-03')).toBeNull();
+    // No budget record is deleted.
+    expect(await budgetRows(id)).toEqual([
+      { effective_month: '2026-02', amount_minor: 500000 },
+      { effective_month: '2026-10', amount_minor: null },
+    ]);
+
+    // Restoring does not bring the budget back.
+    await restoreCategory(db.client, id, LATER);
+    expect(await getCategoryLimit(db.client, id, '2026-10')).toBeNull();
+    expect(await budgetRows(id)).toHaveLength(2);
+  });
+
+  it('overwrites a budget set in the archive month with the marker (§5.3.1)', async () => {
+    const id = await createCategory(db.client, input(), FIXED_NOW);
+    await insertBudget(db.client, id, '2026-11', 500000);
+
+    await archiveCategory(db.client, id, LATER, '2026-11');
+
+    expect(await budgetRows(id)).toEqual([{ effective_month: '2026-11', amount_minor: null }]);
+  });
+
+  it('writes no budget record when there is no active budget (D-53)', async () => {
+    const id = await createCategory(db.client, input(), FIXED_NOW);
+
+    await archiveCategory(db.client, id, LATER, '2026-11');
+
+    expect(await budgetRows(id)).toEqual([]);
+    // Never budgeted and unused, so it can still be deleted.
+    await deleteCategory(db.client, id);
+    expect(await getCategoryById(db.client, id)).toBeNull();
+  });
+
+  it('writes no second marker for a budget removed earlier', async () => {
+    const id = await createCategory(db.client, input(), FIXED_NOW);
+    await insertBudget(db.client, id, '2026-02', 500000);
+    await insertBudget(db.client, id, '2026-06', null);
+
+    await archiveCategory(db.client, id, LATER, '2026-11');
+
+    expect(await budgetRows(id)).toHaveLength(2);
+  });
+
+  it('touches no budget when archiving an income category', async () => {
+    const salary = await categoryId(db.client, 'salary');
+
+    await archiveCategory(db.client, salary, LATER, '2026-11');
+
+    expect((await getCategoryById(db.client, salary))?.isArchived).toBe(true);
+    expect(await db.client.getAll('SELECT id FROM budgets')).toEqual([]);
+  });
+
+  it('leaves the category active and the budget unchanged if ending the budget fails', async () => {
+    const id = await createCategory(db.client, input(), FIXED_NOW);
+    await insertBudget(db.client, id, '2026-02', 500000);
+    jest.spyOn(budgetRepository, 'upsertBudgetRecord').mockRejectedValueOnce(new Error('disk I/O'));
+
+    await expect(archiveCategory(db.client, id, LATER, '2026-11')).rejects.toThrow('disk I/O');
+
+    expect((await getCategoryById(db.client, id))?.isArchived).toBe(false);
+    expect(await budgetRows(id)).toEqual([{ effective_month: '2026-02', amount_minor: 500000 }]);
+    jest.restoreAllMocks();
+  });
+
+  it('hasActiveBudget is true only with a budget in effect that month', async () => {
+    const id = await createCategory(db.client, input(), FIXED_NOW);
+    const salary = await categoryId(db.client, 'salary');
+    expect(await hasActiveBudget(db.client, id, '2026-11')).toBe(false);
+    expect(await hasActiveBudget(db.client, salary, '2026-11')).toBe(false);
+
+    await insertBudget(db.client, id, '2026-02', 500000);
+    expect(await hasActiveBudget(db.client, id, '2026-11')).toBe(true);
+    expect(await hasActiveBudget(db.client, id, '2026-01')).toBe(false);
+
+    await insertBudget(db.client, id, '2026-06', null);
+    expect(await hasActiveBudget(db.client, id, '2026-11')).toBe(false);
+    expect(await hasActiveBudget(db.client, id, '2026-05')).toBe(true);
   });
 });
 
