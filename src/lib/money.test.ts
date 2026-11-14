@@ -8,8 +8,51 @@ import {
   formatTransactionAmount,
   formatTransactionAmountForSpeech,
   MINUS_SIGN,
+  mulDiv,
   parseAmountToMinor,
 } from './money';
+
+describe('mulDiv (DATABASE_DESIGN.md §6.5)', () => {
+  const reference = (a: number, b: number, c: number) =>
+    Number((BigInt(a) * BigInt(b)) / BigInt(c));
+
+  it.each([
+    [850000, 100, 1000000],
+    [1, 100, 3],
+    [2, 3, 7],
+    [0, 100, 5],
+    [7, 0, 5],
+    [MAX_AMOUNT_MINOR, 100, MAX_AMOUNT_MINOR],
+  ])('floor(%p × %p / %p) with plain integers', (a, b, c) => {
+    expect(mulDiv(a, b, c)).toBe(reference(a, b, c));
+  });
+
+  it.each([
+    [Number.MAX_SAFE_INTEGER, 100, 7],
+    [Number.MAX_SAFE_INTEGER, 1000, Number.MAX_SAFE_INTEGER - 1],
+    [9_000_000_000_000, 9_999, 3],
+  ])('floor(%p × %p / %p) exactly when the product is beyond the safe range', (a, b, c) => {
+    expect(Number.isSafeInteger(a * b)).toBe(false);
+    expect(mulDiv(a, b, c)).toBe(reference(a, b, c));
+  });
+
+  it('floors rather than rounds', () => {
+    expect(mulDiv(2, 1, 3)).toBe(0);
+    expect(mulDiv(5, 1, 3)).toBe(1);
+  });
+
+  it.each([
+    [-1, 100, 5],
+    [1, -1, 5],
+    [1, 100, 0],
+    [1, 100, -5],
+    [1.5, 100, 5],
+    [Number.MAX_SAFE_INTEGER + 1, 1, 5],
+    [Number.NaN, 1, 5],
+  ])('rejects (%p, %p, %p)', (a, b, c) => {
+    expect(() => mulDiv(a, b, c)).toThrow(RangeError);
+  });
+});
 
 describe('shared limits', () => {
   it('is Rs 99,999,999.99 in paisa (DATABASE_DESIGN.md §6.1)', () => {

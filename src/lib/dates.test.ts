@@ -1,10 +1,14 @@
 import {
   addDays,
+  addMonths,
   formatDateLabel,
+  formatMonthKey,
   formatMonthYear,
   formatShortDate,
   isValidDateKey,
+  isValidMonthKey,
   monthKey,
+  monthKeyRange,
   monthRange,
   parseDateKey,
   toDateKey,
@@ -99,6 +103,78 @@ describe('monthKey / monthRange', () => {
     [new Date(2026, 0, 1), '2026-01-01', '2026-02-01'],
   ])('the month of %p is [%s, %s)', (date, start, endExclusive) => {
     expect(monthRange(date)).toEqual({ start, endExclusive });
+  });
+});
+
+describe('isValidMonthKey (DATABASE_DESIGN.md §4.3.1)', () => {
+  it.each(['2026-01', '2026-12', '2024-02'])('accepts %s', (key) => {
+    expect(isValidMonthKey(key)).toBe(true);
+  });
+
+  it.each([
+    '2026-1',
+    '2026-13',
+    '2026-00',
+    '2026-01-01',
+    '2026/01',
+    '202601',
+    '2026-01 ',
+    '+2026-01',
+    '12026-01',
+    'abcd-ef',
+    '',
+  ])('rejects %p', (key) => {
+    expect(isValidMonthKey(key)).toBe(false);
+  });
+
+  it('accepts what monthKey produces', () => {
+    expect(isValidMonthKey(monthKey(new Date(2026, 10, 14)))).toBe(true);
+  });
+});
+
+describe('monthKeyRange', () => {
+  it.each([
+    ['2026-11', '2026-11-01', '2026-12-01'],
+    ['2026-12', '2026-12-01', '2027-01-01'],
+    ['2024-02', '2024-02-01', '2024-03-01'],
+    ['2000-01', '2000-01-01', '2000-02-01'],
+  ])('%s is [%s, %s)', (key, start, endExclusive) => {
+    expect(monthKeyRange(key)).toEqual({ start, endExclusive });
+  });
+
+  it.each(['2026-13', '2026-1', ''])('throws for %p', (key) => {
+    expect(() => monthKeyRange(key)).toThrow(RangeError);
+  });
+});
+
+describe('addMonths', () => {
+  it.each([
+    ['2026-11', -1, '2026-10'],
+    ['2026-01', -1, '2025-12'],
+    ['2026-12', 1, '2027-01'],
+    ['2026-11', 0, '2026-11'],
+    ['2026-11', -23, '2024-12'],
+    ['2000-01', 12, '2001-01'],
+  ])('%s %p months → %s', (key, months, expected) => {
+    expect(addMonths(key, months)).toBe(expected);
+  });
+
+  it('throws for an invalid month', () => {
+    expect(() => addMonths('2026-13', 1)).toThrow(RangeError);
+  });
+});
+
+describe('formatMonthKey', () => {
+  it.each([
+    ['2026-11', 'November 2026'],
+    ['2000-01', 'January 2000'],
+    ['2025-12', 'December 2025'],
+  ])('%s → %s', (key, expected) => {
+    expect(formatMonthKey(key)).toBe(expected);
+  });
+
+  it('throws for an invalid month', () => {
+    expect(() => formatMonthKey('November')).toThrow(RangeError);
   });
 });
 

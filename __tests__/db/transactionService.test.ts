@@ -10,7 +10,7 @@ import {
   type Clock,
 } from '@/features/transactions/services/transactionService';
 
-import { addCustomCategory, categoryId, FIXED_NOW, openMigratedDb } from './fixtures';
+import { addCustomCategory, categoryId, FIXED_NOW, insertBudget, openMigratedDb } from './fixtures';
 import type { NodeDb } from './nodeClient';
 
 /** Transaction service (APP_ARCHITECTURE.md §3.2, FR-TXN, FR-DSH-01–03) on real SQLite. */
@@ -225,6 +225,7 @@ describe('loadDashboard (FR-DSH-01–03)', () => {
       monthIncomeMinor: 0,
       monthExpenseMinor: 0,
       recent: [],
+      budget: null,
     });
   });
 
@@ -287,5 +288,90 @@ describe('loadDashboard (FR-DSH-01–03)', () => {
 
   it('defaults today to the device date', async () => {
     await expect(loadDashboard(db.client)).resolves.toMatchObject({ balanceMinor: 0 });
+  });
+});
+
+describe('loadDashboard budget snapshot (FR-DSH-04, D-84)', () => {
+  const today = new Date(2026, 10, 12, 9, 0);
+  const clock: Clock = { now: FIXED_NOW, today: '2026-11-12' };
+
+  const expense = async (amountMinor: number, date = '2026-11-10', category = 'food_groceries') =>
+    createTransaction(
+      db.client,
+      {
+        type: 'expense',
+        amountMinor,
+        date,
+        note: null,
+        categoryId: await categoryId(db.client, category),
+      },
+      clock,
+    );
+
+  it('is null without an overall budget, also with only category budgets', async () => {
+    await insertBudget(db.client, await categoryId(db.client, 'food_groceries'), '2026-11', 500000);
+    await expense(100000);
+
+    expect((await loadDashboard(db.client, today)).budget).toBeNull();
+  });
+
+  it('shows Rs 8,500 of Rs 10,000, 85 %, Warning (TC-DSH-05)', async () => {
+    await insertBudget(db.client, null, '2026-11', 1000000);
+    await expense(500000);
+    await expense(350000, '2026-11-01', 'transportation');
+
+    const dashboard = await loadDashboard(db.client, today);
+    expect(dashboard.budget).toEqual({
+      limitMinor: 1000000,
+      spentMinor: 850000,
+      remainingMinor: 150000,
+      percentUsed: 85,
+      progress: 0.85,
+      status: 'warning',
+    });
+    // The overall budget counts every expense, so it always agrees with "This month".
+    expect(dashboard.budget?.spentMinor).toBe(dashboard.monthExpenseMinor);
+  });
+
+  it('shows an over-budget month (percentage not capped, progress capped)', async () => {
+    await insertBudget(db.client, null, '2026-11', 800000);
+    await expense(900000);
+
+    expect((await loadDashboard(db.client, today)).budget).toMatchObject({
+      percentUsed: 112,
+      progress: 1,
+      remainingMinor: -100000,
+      status: 'overBudget',
+    });
+  });
+
+  it('uses a budget set in an earlier month, and ignores income and last month', async () => {
+    await insertBudget(db.client, null, '2026-08', 2000000);
+    await expense(300000);
+    await expense(700000, '2026-10-31');
+    await createTransaction(
+      db.client,
+      {
+        type: 'income',
+        amountMinor: 5000000,
+        date: '2026-11-05',
+        note: null,
+        categoryId: await categoryId(db.client, 'salary'),
+      },
+      clock,
+    );
+
+    expect((await loadDashboard(db.client, today)).budget).toMatchObject({
+      limitMinor: 2000000,
+      spentMinor: 300000,
+      status: 'onTrack',
+    });
+  });
+
+  it('is null once the overall budget was removed this month', async () => {
+    await insertBudget(db.client, null, '2026-08', 2000000);
+    await insertBudget(db.client, null, '2026-11', null);
+
+    expect((await loadDashboard(db.client, today)).budget).toBeNull();
   });
 });

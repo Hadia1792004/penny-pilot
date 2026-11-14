@@ -74,9 +74,41 @@ export function addDays(key: DateKey, days: number): DateKey {
   return toDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
 }
 
+/** A calendar month as `YYYY-MM`, e.g. `2026-11` (budget months, DATABASE_DESIGN.md §4.3.1). */
+export type MonthKey = string;
+
+const MONTH_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 /** The month of a date as `YYYY-MM` (budget months, DATABASE_DESIGN.md §7). */
-export function monthKey(date: Date): string {
+export function monthKey(date: Date): MonthKey {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+}
+
+/** Exactly `YYYY-MM` with a month from 01 to 12 — the months SQLite's CHECK accepts (§4.3.1). */
+export function isValidMonthKey(key: string): boolean {
+  return MONTH_KEY_PATTERN.test(key);
+}
+
+/** The first day of month `key` as a local date. Throws for an invalid key. */
+function monthStart(key: MonthKey): Date {
+  if (!isValidMonthKey(key)) throw new RangeError(`Invalid month "${key}".`);
+  return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+}
+
+/** The dates of month `key` as a half-open range, like `monthRange`. Throws for an invalid key. */
+export function monthKeyRange(key: MonthKey): { start: DateKey; endExclusive: DateKey } {
+  return monthRange(monthStart(key));
+}
+
+/** Month `key` moved by `months` (negative = earlier), across year ends. */
+export function addMonths(key: MonthKey, months: number): MonthKey {
+  const start = monthStart(key);
+  return monthKey(new Date(start.getFullYear(), start.getMonth() + months, 1));
+}
+
+/** "November 2026" for month `key` (the Budgets month switcher, §5.6). */
+export function formatMonthKey(key: MonthKey): string {
+  return formatMonthYear(monthStart(key));
 }
 
 /**

@@ -274,6 +274,25 @@ export async function sumAllByType(db: DbClient): Promise<TypeTotals> {
   return toTotals(await db.getFirst<TotalsRow>(TOTALS));
 }
 
+/** Expenses of one category in a date range (budget spent, BR-03). */
+export type CategoryTotal = { categoryId: number; totalMinor: number };
+
+/** Expense totals per category for dates in `[start, endExclusive)` (DATABASE_DESIGN.md §8.1). */
+export async function sumExpensesByCategoryInRange(
+  db: DbClient,
+  start: DateKey,
+  endExclusive: DateKey,
+): Promise<CategoryTotal[]> {
+  const rows = await db.getAll<{ category_id: number; total: number }>(
+    `SELECT category_id, SUM(amount_minor) AS total
+     FROM transactions
+     WHERE type = 'expense' AND date >= ? AND date < ?
+     GROUP BY category_id`,
+    [start, endExclusive],
+  );
+  return rows.map((row) => ({ categoryId: row.category_id, totalMinor: row.total }));
+}
+
 /** Income and expense totals for dates in `[start, endExclusive)` (FR-DSH-02). */
 export async function sumByTypeInRange(
   db: DbClient,

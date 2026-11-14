@@ -1,10 +1,12 @@
+import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
 import type { DbClient } from '@/db/client';
+import * as budgetService from '@/features/budgets/services/budgetService';
 import * as categoryService from '@/features/categories/services/categoryService';
 import { createTransaction } from '@/features/transactions/services/transactionService';
-import { todayKey } from '@/lib/dates';
+import { addMonths, formatMonthKey, monthKey, todayKey } from '@/lib/dates';
 import { lightColors } from '@/theme';
 import { renderApp } from '@/test/renderApp';
 
@@ -503,5 +505,75 @@ describe('About', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText(/Inter typeface \(SIL Open Font License 1\.1\)/)).toBeOnTheScreen();
+  });
+});
+
+describe('Archiving a category with an active budget (FR-CAT-07, TC-CAT-12, D-83)', () => {
+  const PREVIOUS = addMonths(monthKey(new Date()), -1);
+  const BUDGET_MESSAGE =
+    "Archiving 'Shopping' will also end its monthly budget from this month. Continue?";
+
+  /** A Shopping budget of Rs 4,000 set last month, so it is in effect this month. */
+  const shoppingBudget = async (client: DbClient) => {
+    const row = await client.getFirst<{ id: number }>(
+      "SELECT id FROM categories WHERE name = 'Shopping'",
+    );
+    await budgetService.setBudget(
+      client,
+      { categoryId: row?.id ?? 0, amountMinor: 400000 },
+      { now: new Date().toISOString(), month: PREVIOUS },
+    );
+  };
+
+  it('says the budget ends too; archiving ends it this month and keeps last month', async () => {
+    await openList(shoppingBudget);
+    await openCategory('Shopping, default category');
+
+    await press('Archive');
+    expect(screen.getByText("Archive 'Shopping'?")).toBeOnTheScreen();
+    expect(screen.getByText(BUDGET_MESSAGE)).toBeOnTheScreen();
+    await confirmDialog('Archive');
+
+    expect(await screen.findByText('Category archived')).toBeOnTheScreen();
+
+    await act(async () => {
+      router.navigate('/budgets');
+    });
+    expect(await screen.findByText('No budgets yet')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Shopping budget, / })).toBeNull();
+
+    await press('Previous month');
+    expect(await screen.findByRole('header', { name: formatMonthKey(PREVIOUS) })).toBeTruthy();
+    expect(
+      await screen.findByLabelText('Shopping budget, 0 rupees of 4,000 rupees, On track'),
+    ).toBeOnTheScreen();
+  });
+
+  it('Cancel and Android Back archive nothing and keep the budget', async () => {
+    const archive = jest.spyOn(categoryService, 'archiveCategory');
+    await openList(shoppingBudget);
+    await openCategory('Shopping, default category');
+
+    await press('Archive');
+    await press('Cancel');
+    expect(screen.queryByText(BUDGET_MESSAGE)).toBeNull();
+
+    await press('Archive');
+    const dialog = screen.root
+      ?.queryAll(
+        (node) => typeof node.props.onRequestClose === 'function' && node.props.visible === true,
+      )
+      .at(-1);
+    if (!dialog) throw new Error('No open dialog');
+    await act(async () => {
+      await fireEvent(dialog, 'requestClose');
+    });
+
+    expect(screen.queryByText(BUDGET_MESSAGE)).toBeNull();
+    expect(archive).not.toHaveBeenCalled();
+    const shopping = await db.getFirst<{ id: number }>(
+      "SELECT id FROM categories WHERE name = 'Shopping'",
+    );
+    await expect(categoryService.hasActiveBudget(db, shopping?.id ?? 0)).resolves.toBe(true);
   });
 });

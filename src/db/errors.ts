@@ -28,6 +28,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   FOREIGN_KEY: 'This category is used by transactions or budgets — archive it instead.',
   CATEGORY_NOT_FOUND: 'This category no longer exists. Choose another one.',
   NOT_FOUND: 'This transaction no longer exists.',
+  BUDGET_NOT_FOUND: 'This budget no longer exists.',
   CATEGORY_HAS_BUDGET_HISTORY: 'Has budget history — archive it instead.',
 };
 

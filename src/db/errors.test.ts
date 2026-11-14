@@ -43,6 +43,13 @@ describe('userMessage', () => {
     );
   });
 
+  it('maps the budget service codes (D-81)', () => {
+    expect(userMessage(new ServiceError('BUDGET_NOT_FOUND'))).toBe('This budget no longer exists.');
+    expect(userMessage(new ServiceError('BUDGET_CATEGORY_NOT_EXPENSE'))).toBe(
+      'Budgets can only be set for expense categories.',
+    );
+  });
+
   it('maps the category service codes that have a fixed §5.10 message', () => {
     expect(userMessage(new ServiceError('CATEGORY_HAS_BUDGET_HISTORY'))).toBe(
       CATEGORY_MESSAGES.hasBudgetHistory,

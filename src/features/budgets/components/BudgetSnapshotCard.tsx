@@ -1,25 +1,13 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import {
-  AppText,
-  BUDGET_STATUS,
-  Button,
-  Card,
-  ProgressBar,
-  StatusChip,
-  type BudgetStatus,
-} from '@/components/ui';
+import { AppText, BUDGET_STATUS, Button, Card, ProgressBar, StatusChip } from '@/components/ui';
+import type { BudgetFigures } from '@/lib/budgetStatus';
 import { formatMinor, formatMinorForSpeech } from '@/lib/money';
 import { opacity, spacing, tabularNums } from '@/theme';
 
 type BudgetSnapshotCardProps = {
-  /** The overall budget for the current month, or null when none is set. */
-  budget: {
-    spentMinor: number;
-    limitMinor: number;
-    percentUsed: number;
-    status: BudgetStatus;
-  } | null;
+  /** The overall budget for the current month (from the dashboard), or null when none is set. */
+  budget: BudgetFigures | null;
   /** Opens the Budgets tab. */
   onOpenBudgets: () => void;
 };
@@ -40,7 +28,7 @@ export function BudgetSnapshotCard({ budget, onOpenBudgets }: BudgetSnapshotCard
     );
   }
 
-  const { spentMinor, limitMinor, percentUsed, status } = budget;
+  const { spentMinor, limitMinor, percentUsed, progress, status } = budget;
   const statusLabel = BUDGET_STATUS[status].label;
   return (
     <Pressable
@@ -65,11 +53,7 @@ export function BudgetSnapshotCard({ budget, onOpenBudgets }: BudgetSnapshotCard
           </AppText>
           <AppText variant="bodyStrong" style={tabularNums}>{`${percentUsed}%`}</AppText>
         </View>
-        <ProgressBar
-          progress={spentMinor / limitMinor}
-          status={status}
-          accessibilityLabel="Monthly budget used"
-        />
+        <ProgressBar progress={progress} status={status} accessibilityLabel="Monthly budget used" />
       </Card>
     </Pressable>
   );

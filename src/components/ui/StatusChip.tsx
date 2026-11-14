@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
+import type { BudgetStatus } from '@/lib/budgetStatus';
 import { radius, spacing, useTheme, type ColorName } from '@/theme';
 
 import { AppText } from './AppText';
 
-/** Budget status (DATABASE_DESIGN.md §6.4). It is calculated by the budget service in Phase 5. */
-export type BudgetStatus = 'onTrack' | 'warning' | 'limitReached' | 'overBudget';
+/** Budget status (DATABASE_DESIGN.md §6.4), calculated by `budgetStatus()` in `src/lib` (D-80). */
+export type { BudgetStatus };
 
 /** Label and colour per status (UI_UX_AND_BRANDING.md §2.1, §3.3). */
 export const BUDGET_STATUS: Record<BudgetStatus, { label: string; color: ColorName }> = {
