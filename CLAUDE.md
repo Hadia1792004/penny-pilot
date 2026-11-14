@@ -40,9 +40,13 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 - **Phase 4** (categories and transaction history) is complete and merged into `main` (PR #6);
   all device tests and the on-phone Diagnostics run (28/28) passed and acceptance criteria are
   met, with TC-CAT-12 moved to Phase 5 (D-61). Tagged `phase-4-complete` on merge commit
-  `32b4351` (14 November 2026). Decisions D-60 … D-67. Transactions, history, categories, Home
-  and Welcome use the real database; Budgets and Reports still show sample data until
-  Phases 5–6.
+  `32b4351` (14 November 2026). Decisions D-60 … D-67.
+- **Phase 5** (budgets) is complete and merged into `main` (PR #9); all device tests and the
+  on-phone Diagnostics run (28/28) passed and acceptance criteria are met, with TC-BUD-06 and
+  TC-BUD-07 automated only. Tagged `phase-5-complete` on merge commit `5eac156` (14 November
+  2026). Decisions D-79 … D-84 (D-68 … D-78 are reserved for CHANGE_REQUEST_CR-01.md, still
+  under review). Every screen except Reports uses the real database; Reports still shows sample
+  data until Phase 6.
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything

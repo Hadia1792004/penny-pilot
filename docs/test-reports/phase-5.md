@@ -143,4 +143,4 @@ Notes for review:
 - TC-DSH-05: the spent and limit shown on the snapshot were not reported; the student accepted the result as recorded, without a re-run (14 November 2026).
 - TC-CAT-12 and P5-04: passed as reported; the dialog text and the individual TalkBack announcements were not reported.
 
-Remaining before the Phase 5 pull request: the student's review of this report.
+PR #9 was merged into `main` on 14 November 2026 (merge commit `5eac156`) after CI passed on `f44746c`. The post-merge smoke test (TESTING_STRATEGY.md §8) was reported Pass by the student on 14 November 2026; the individual steps were not reported. Tagged `phase-5-complete` on the reviewed merge commit `5eac156` on 14 November 2026, with the student's confirmation.
