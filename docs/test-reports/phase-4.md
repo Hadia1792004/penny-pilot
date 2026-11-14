@@ -1,6 +1,6 @@
 # Test Report — Phase 4
 
-Date: 13 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **in progress**) | Branch: `phase-4/categories-history` | Commit: `bead771` | App version: 0.1.0
+Date: 13 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests, 13–14 November 2026) | Branch: `phase-4/categories-history` | Commit: `bead771` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
 Scope: categories and transaction history — [DEVELOPMENT_PHASES.md — Phase 4](../DEVELOPMENT_PHASES.md#phase-4--categories-and-transaction-history), tasks 1–6 in order. Decisions: D-60 (24 category icons), D-61 (TC-CAT-12 → Phase 5), D-62 (performance data), D-63 (category schema and service), D-64 (category screens), D-65 (history query), D-66 (Transactions screen), D-67 (performance data details and device procedure).
@@ -45,7 +45,7 @@ Scope: categories and transaction history — [DEVELOPMENT_PHASES.md — Phase 4
 
 | # | Command | Result |
 |---|---|---|
-| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 67 suites, **1,048 passed, 0 failed, 0 skipped**; exit 0. Each task commit was checked with the full run before committing (951 → 965 → 967 → 1,006 → 1,032 → 1,048). |
+| A1 | `npm run check` (typecheck app + db → lint → Prettier → `jest --coverage --ci`) | **Pass** — 67 suites, **1,048 passed, 0 failed, 0 skipped**; exit 0. Each task commit was checked with the full run before committing (951 → 965 → 967 → 1,006 → 1,032 → 1,048). Re-run on 14 November 2026 after the DEF-4-01 fix (`d6f79bf`): 67 suites, **1,050 passed, 0 failed, 0 skipped**; exit 0; coverage unchanged (A2). |
 | A2 | Coverage | 98.75 % lines, 91.06 % branches overall; `src/lib/` 100 % lines (≥ 95 %); `src/db/` 100 % lines (≥ 85 %); `src/features/categories/services/` 100 % and `src/features/transactions/services/` 100 % lines (≥ 85 %, thresholds added by D-63 and D-65) |
 | A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" |
 | A4 | `npx expo-doctor@1.21.6` | **Pass** — 20/20 checks |
@@ -73,7 +73,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 | TC-CAT-04 | Add category → "Gym", **Income** → Save | Saved; appears under Income | **Pass** — reported by the student on 13 November 2026: income Gym saved and shown. |
 | TC-CAT-05 | Add category → Save with an empty name; type 31 characters; save "  Yoga  " | "Enter a name."; typing stops at 30; saved as "Yoga" | **Pass** — reported by the student on 13 November 2026: empty-name message shown, typing stops at 30, saved as "Yoga". |
 | TC-CAT-06 | Open Gym | Type shown as read-only text, no Expense/Income switch | **Pass** — reported by the student on 13 November 2026: type shown as read-only text. |
-| TC-CAT-07 | Add an expense in Gym → open Gym → Archive → confirm | "Archive 'Gym'?" dialog; toast "Category archived"; Gym not offered in Add Transaction; the old transaction still shows "Gym" in Transactions | **Pass** — reported by the student on 13 November 2026: archived, hidden from the picker, the transaction still shows Gym. Not reported individually: the confirmation dialog and the toast. |
+| TC-CAT-07 | Add an expense in Gym → open Gym → Archive → confirm | "Archive 'Gym'?" dialog; toast "Category archived"; Gym not offered in Add Transaction; the old transaction still shows "Gym" in Transactions | **Pass** — reported by the student on 13 November 2026: archived, hidden from the picker, the transaction still shows Gym. Confirmed on 14 November 2026: the archive confirmation dialog showed the correct title and message, and after tapping Archive the toast "Category archived" appeared. |
 | TC-CAT-08 | Manage categories → Show archived → Gym → Restore | Toast "Category restored"; Gym offered again | **Pass** — reported by the student on 13 November 2026: Gym restored and shown in the picker. |
 | TC-CAT-09 | Add an unused category "Test" → open → Delete → Delete | "Delete 'Test'? This can't be undone."; toast "Category deleted"; gone from the list | **Pass** — reported by the student on 13 November 2026: Test deleted after confirmation. |
 | TC-CAT-10 | Open Gym (has a transaction) | No Delete; "Used by 1 transaction — archive it instead." | **Pass** — reported by the student on 13 November 2026: no Delete, used-by message shown. |
@@ -87,7 +87,7 @@ Before TC-HIS-01 to 11, add a few transactions with notes "Uber to campus", "ube
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-HIS-01 | Open Transactions | Date sections ("Today", "Yesterday", …) newest first, each with its net; summary line with count and totals | **Pass** — reported by the student on 13 November 2026: date sections and nets correct. Not reported individually: the summary line. |
+| TC-HIS-01 | Open Transactions | Date sections ("Today", "Yesterday", …) newest first, each with its net; summary line with count and totals | **Pass** — reported by the student on 13 November 2026: date sections and nets correct. Confirmed on 14 November 2026: the summary line showed "10 transactions · Income Rs 5,500 · Expenses Rs 1,046", matching the transaction data. |
 | TC-HIS-02 | Type "uber" in search | After a short pause only the two Uber rows | **Pass** — reported by the student on 13 November 2026: only the two Uber rows shown. |
 | TC-HIS-03 | Search "Educ" | The Education transactions, also without a note | **Pass** — reported by the student on 13 November 2026: Education transaction shown. |
 | TC-HIS-04 | Filter → Type Income → Apply | Only income; chip "Income"; badge "1" on the filter icon | **Pass** — reported by the student on 13 November 2026: only income shown, chip and badge shown. |
@@ -96,8 +96,8 @@ Before TC-HIS-01 to 11, add a few transactions with notes "Uber to campus", "ube
 | TC-HIS-07 | Filter → Custom → set End date before Start date | "Start date must be before end date"; Apply disabled | **Pass** — reported by the student on 13 November 2026: error shown and Apply disabled. |
 | TC-HIS-08 | Filter → Highest amount → Apply | One list, largest first, the date on each row; no date sections | **Pass** — reported by the student on 13 November 2026: one list, largest first, date on each row. |
 | TC-HIS-09 | Expense + Food & Groceries + This month + search "lunch" + Oldest | Exactly the matching rows, oldest first | **Pass** — reported by the student on 13 November 2026: exactly the two lunch rows, oldest first. |
-| TC-HIS-10 | With filters and a search, tap Clear all | Default view, search empty, no chips, no badge | **Pass** — reported by the student on 13 November 2026: default view restored, no chips or badge. Not reported individually: the empty search field. |
-| TC-HIS-11 | Search "zzz"; separately, a fresh install (Expo Go storage cleared, Get Started) → Transactions | "No transactions match your search or filters" with Clear filters; "No transactions yet" with Add transaction | **Part 1 Pass** — reported by the student on 13 November 2026: no-matches state shown, Clear filters works. Part 2 (empty database, "No transactions yet"): not run yet — scheduled last, because clearing Expo Go's storage deletes all data. |
+| TC-HIS-10 | With filters and a search, tap Clear all | Default view, search empty, no chips, no badge | **Pass** — reported by the student on 13 November 2026: default view restored, no chips or badge. Confirmed on 14 November 2026: after entering a search and applying a filter, Clear all cleared both the search field and every filter. |
+| TC-HIS-11 | Search "zzz"; separately, a fresh install (Expo Go storage cleared, Get Started) → Transactions | "No transactions match your search or filters" with Clear filters; "No transactions yet" with Add transaction | **Part 1 Pass** — reported by the student on 13 November 2026: no-matches state shown, Clear filters works. **Part 2 Pass** — reported by the student on 14 November 2026: after clearing Expo Go's data and reopening Hisaab, the Transactions tab showed the title "No transactions yet", the message "Your income and expenses will be listed here, grouped by date." and the button "Add transaction". (The student's first report the same day named the Home screen with an "Add transaction" button; Home's empty state has no button, so the student was asked which screen it was, then opened the Transactions tab and reported the result above. The Welcome screen after clearing the data was not reported individually.) |
 | TC-HIS-12 | Performance procedure P4-PERF-1 … 4 below | See P4-PERF rows | **Pass** — P4-PERF-1 to 4 all pass (below). |
 | — | Tap a row | Edit Transaction opens; after saving, the list shows the change | **Pass** — reported by the student on 13 November 2026: Edit Transaction opened with the correct existing details; the amount was changed from Rs 450 to Rs 475 and saved; the updated amount appeared in the history and the Today expense total increased by Rs 25. |
 
@@ -138,10 +138,10 @@ Problems caught while writing the code were fixed before the commits and are not
 
 ## Conclusion
 
-Acceptance criteria met: **Not yet** — automated checks pass (A1–A5, T1–T6); most device tests pass. Still open: TC-HIS-11 Part 2, and the details not yet reported individually in TC-CAT-07, TC-HIS-01 and TC-HIS-10.
+Acceptance criteria met: **Yes** (14 November 2026, recorded from the student's reports) — automated checks pass (A1–A5, T1–T6); every Phase 4 device test passed on the Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5, except TC-CAT-12, moved to Phase 5 by D-61, and the automated-only TC-CAT-13, which passes. DEF-4-01 (Medium) is fixed and verified; no defects are open.
 
-- [ ] All TC-CAT and TC-HIS cases pass (TC-CAT-12 moved to Phase 5 by D-61; TC-CAT-13 automated only).
+- [x] All TC-CAT and TC-HIS cases pass (TC-CAT-12 moved to Phase 5 by D-61; TC-CAT-13 automated only).
 - [x] Combined filters return exactly the expected rows in automated tests (T4-2, T5-2: TC-HIS-09 and five more combinations).
-- [ ] History scrolls smoothly with 1,000 transactions on the phone (P4-PERF-1 … 4).
+- [x] History scrolls smoothly with 1,000 transactions on the phone (P4-PERF-1 … 4; P4-PERF-2 after the DEF-4-01 fix).
 
-Remaining before the Phase 4 pull request: the device tests above, reported by the student.
+Remaining before the Phase 4 pull request: the student's review of this report. The `phase-4-complete` tag is created only after the pull request is merged and the student confirms.
