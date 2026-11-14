@@ -1,6 +1,6 @@
 # Test Report — Phase 5
 
-Date: 14 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **not run yet**) | Branch: `phase-5/budgets` | Commit: `4dafc74` | App version: 0.1.0
+Date: 14 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests, 14 November 2026) | Branch: `phase-5/budgets` | Commit: `4dafc74` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
 Scope: budget management — [DEVELOPMENT_PHASES.md — Phase 5](../DEVELOPMENT_PHASES.md#phase-5--budget-management), tasks 1–6 in order. Deferred here: TC-CAT-12 (D-61), TC-DSH-05 and the budget steps of TC-PER-01 to 03 (D-52). Decisions: D-79 (budget schema and repository), D-80 (status and percentages), D-81 (budget service), D-82 (Budgets screen and Set Budget sheet), D-83 (archiving with an active budget), D-84 (Home budget snapshot). D-68 … D-78 are reserved for the proposals in [CHANGE_REQUEST_CR-01.md](../CHANGE_REQUEST_CR-01.md) and are not part of this phase.
@@ -70,7 +70,7 @@ No libraries were added in Phase 5.
 
 | ID | Test | Result |
 |---|---|---|
-| P5-01 | Diagnostics → **Run database self-tests**: 28/28 expected (Phase 5 changes no schema; DEV-11 and DEV-12 already cover budget history and the budget upsert) | Not run |
+| P5-01 | Diagnostics → **Run database self-tests**: 28/28 expected (Phase 5 changes no schema; DEV-11 and DEV-12 already cover budget history and the budget upsert) | **Pass** — reported by the student on 14 November 2026: Diagnostics 28/28. |
 
 ## Manual test cases on the phone
 
@@ -84,36 +84,36 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-BUD-01 | Budgets → **Set overall budget** → 20,000 → Save | Toast "Budget saved"; card "Overall budget" with "Rs X of Rs 20,000" (X = this month's expenses), "Rs … remaining", progress bar and status chip | Not run |
-| TC-BUD-02 | **Add category budget** → Food & Groceries → 8,000 → Save | Row "Food & Groceries" with "Rs … of Rs 8,000", status chip and progress bar | Not run |
-| TC-BUD-03 | **Add category budget** | Only active expense categories without a budget are offered — no income categories (Salary, Freelancing, Allowance, Other Income), no Food & Groceries | Not run |
-| TC-BUD-04 | Budget test budget Rs 8,000; add Budget test expenses so its spent is Rs 6,399, then 6,400, 7,999, 8,000, 8,001 (add 6,399, then 1, 1,599, 1, 1), checking Budgets after each | On track → Warning → Warning → Limit reached → Over budget, each shown as text in the chip | Not run |
-| TC-BUD-05 | Add more Budget test expenses so its spent is Rs 9,000 (add 999) | Row "Rs 9,000 of Rs 8,000", "Over budget"; tapping the row and closing shows nothing else changed | Not run |
+| TC-BUD-01 | Budgets → **Set overall budget** → 20,000 → Save | Toast "Budget saved"; card "Overall budget" with "Rs X of Rs 20,000" (X = this month's expenses), "Rs … remaining", progress bar and status chip | **Pass** — reported by the student on 14 November 2026. |
+| TC-BUD-02 | **Add category budget** → Food & Groceries → 8,000 → Save | Row "Food & Groceries" with "Rs … of Rs 8,000", status chip and progress bar | **Pass** — reported by the student on 14 November 2026. |
+| TC-BUD-03 | **Add category budget** | Only active expense categories without a budget are offered — no income categories (Salary, Freelancing, Allowance, Other Income), no Food & Groceries | **Pass** — reported by the student on 14 November 2026. |
+| TC-BUD-04 | Budget test budget Rs 8,000; add Budget test expenses so its spent is Rs 6,399, then 6,400, 7,999, 8,000, 8,001 (add 6,399, then 1, 1,599, 1, 1), checking Budgets after each | On track → Warning → Warning → Limit reached → Over budget, each shown as text in the chip | **Pass** — reported by the student on 14 November 2026: all five budget thresholds. |
+| TC-BUD-05 | Add more Budget test expenses so its spent is Rs 9,000 (add 999) | Row "Rs 9,000 of Rs 8,000", "Over budget"; tapping the row and closing shows nothing else changed | **Pass** — reported by the student on 14 November 2026: over-budget display and row interaction. |
 | TC-BUD-06 | Budget repeats next month | Automated only (A) — needs next month's date; covered by T3-1 | Automated |
 | TC-BUD-07 | Budget history across months | Automated only (A) — earlier months cannot be given a budget on the phone; covered by T1-3, T3-1, T4-1 | Automated |
-| TC-BUD-08 | Tap Food & Groceries → **Remove budget** → Cancel; then Remove budget → Remove | Dialog "Remove this budget?" · "Earlier months keep their budget."; Cancel keeps it; Remove → toast "Budget removed", Food row gone, Food offered again by Add category budget | Not run |
-| TC-BUD-09 | With the overall budget set, compare the overall spent with Home's "Expenses" | Overall spent equals this month's expenses, including categories without a budget (Budget test, Transportation …) | Not run |
-| TC-BUD-10 | Tap **‹** (previous month), then **›** | Previous month: banner "Past months can't be edited", budgets (if any) not tappable, no Set or Add buttons, or "No budgets in {month}" · "No budget was set for this month."; › returns to this month, where › is disabled | Not run |
-| TC-BUD-11 | Overall Rs 20,000; tap Food & Groceries → 15,000 → Save (Food 15,000 + Budget test 8,000 = Rs 23,000) | Notice "Your category budgets add up to more than your overall budget."; saving is still allowed | Not run |
-| TC-BUD-12 | Set overall budget → Save with an empty amount; then 0; then 100000000; (12.345 cannot be typed — the field stops at two decimals, D-59) | "Enter an amount."; "Amount must be more than Rs 0."; "Amount can't be more than Rs 99,999,999.99."; nothing saved | Not run |
+| TC-BUD-08 | Tap Food & Groceries → **Remove budget** → Cancel; then Remove budget → Remove | Dialog "Remove this budget?" · "Earlier months keep their budget."; Cancel keeps it; Remove → toast "Budget removed", Food row gone, Food offered again by Add category budget | **Pass** — reported by the student on 14 November 2026: Cancel and confirmed budget removal. |
+| TC-BUD-09 | With the overall budget set, compare the overall spent with Home's "Expenses" | Overall spent equals this month's expenses, including categories without a budget (Budget test, Transportation …) | **Pass** — reported by the student on 14 November 2026: overall spent matches Home expenses (Rs 9,050). |
+| TC-BUD-10 | Tap **‹** (previous month), then **›** | Previous month: banner "Past months can't be edited", budgets (if any) not tappable, no Set or Add buttons, or "No budgets in {month}" · "No budget was set for this month."; › returns to this month, where › is disabled | **Pass** — reported by the student on 14 November 2026: previous/current month navigation and edit restrictions. |
+| TC-BUD-11 | Overall Rs 20,000; tap Food & Groceries → 15,000 → Save (Food 15,000 + Budget test 8,000 = Rs 23,000) | Notice "Your category budgets add up to more than your overall budget."; saving is still allowed | **Pass** — reported by the student on 14 November 2026: notice shown when category budgets exceed the overall budget; saving allowed. |
+| TC-BUD-12 | Set overall budget → Save with an empty amount; then 0; then 100000000; (12.345 cannot be typed — the field stops at two decimals, D-59) | "Enter an amount."; "Amount must be more than Rs 0."; "Amount can't be more than Rs 99,999,999.99."; nothing saved | **Pass** — reported by the student on 14 November 2026: empty, zero and maximum-amount validation. |
 
 ### Deferred to Phase 5
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-CAT-12 | With a Budget test budget in effect: Manage categories → Budget test → **Archive** → Archive | Dialog "Archive 'Budget test'?" · "Archiving 'Budget test' will also end its monthly budget from this month. Continue?"; toast "Category archived"; Budgets no longer lists Budget test this month; Budget test not offered by Add category budget. (Past months unchanged: automated, T5-1.) | Not run |
-| TC-DSH-05 | Home → note this month's Expenses (E; must be below Rs 8,500 — if not, report E first). Budgets → tap the overall budget → **10,000** → Save. Add one expense of Rs (8,500 − E). Open Home | Snapshot "Monthly budget" · "Rs 8,500 of Rs 10,000" · "85%" · "Warning"; tapping it opens Budgets | Not run |
-| TC-PER-01 (budget step) | With an overall and a category budget set → swipe the app away from Recents → reopen | Budgets and the Home snapshot unchanged | Not run |
-| TC-PER-02 (budget step) | Same → Android Settings → Apps → Expo Go → Force stop → reopen | Unchanged | Not run |
-| TC-PER-03 (budget step) | Same → restart the phone → reopen | Unchanged | Not run |
+| TC-CAT-12 | With a Budget test budget in effect: Manage categories → Budget test → **Archive** → Archive | Dialog "Archive 'Budget test'?" · "Archiving 'Budget test' will also end its monthly budget from this month. Continue?"; toast "Category archived"; Budgets no longer lists Budget test this month; Budget test not offered by Add category budget. (Past months unchanged: automated, T5-1.) | **Pass** — reported by the student on 14 November 2026: archiving a category with an active budget. Not reported individually: the dialog text and which category was used. |
+| TC-DSH-05 | Home → note this month's Expenses (E; must be below Rs 8,500 — if not, report E first). Budgets → tap the overall budget → **10,000** → Save. Add one expense of Rs (8,500 − E). Open Home | Snapshot "Monthly budget" · "Rs 8,500 of Rs 10,000" · "85%" · "Warning"; tapping it opens Budgets | **Pass** — reported by the student on 14 November 2026: Home budget snapshot with "90%" (described by the student as rounded progress), Warning status, and navigation to Budgets. **Differs from the planned input:** the case specifies Rs 8,500 of Rs 10,000 (85 %); the spent and limit shown were not reported (this month's expenses were Rs 9,050 per TC-BUD-09). The app floors the percentage (D-80), so e.g. Rs 9,050 of Rs 10,000 would read 90 %. |
+| TC-PER-01 (budget step) | With an overall and a category budget set → swipe the app away from Recents → reopen | Budgets and the Home snapshot unchanged | **Pass** — reported by the student on 14 November 2026: data present after closing and reopening the app. |
+| TC-PER-02 (budget step) | Same → Android Settings → Apps → Expo Go → Force stop → reopen | Unchanged | **Pass** — reported by the student on 14 November 2026: data present after Force stop. |
+| TC-PER-03 (budget step) | Same → restart the phone → reopen | Unchanged | **Pass** — reported by the student on 14 November 2026: data present after restarting the phone. |
 
 ### Themes and accessibility (Budgets, Set Budget sheet, Home snapshot)
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| P5-02 | Light and dark theme (Android display settings): Budgets (card, rows of every status, notice, past-month banner), the Set Budget sheet, the remove dialog, Home snapshot | Everything readable in both themes; status shown by text as well as colour | Not run |
-| P5-03 | Largest Android font size: the same screens | Nothing cut off or overlapping; buttons reachable | Not run |
-| P5-04 | TalkBack: month switcher, overall card, a budget row, Add category budget, the sheet (category chips, amount, Save, Remove budget), Home snapshot | Each is announced meaningfully (e.g. "Overall budget, … remaining, On track"; "Monthly budget, … percent, Warning"); a past-month row is read as one item, not a button | Not run |
+| P5-02 | Light and dark theme (Android display settings): Budgets (card, rows of every status, notice, past-month banner), the Set Budget sheet, the remove dialog, Home snapshot | Everything readable in both themes; status shown by text as well as colour | **Pass** — reported by the student on 14 November 2026: light and dark system themes. |
+| P5-03 | Largest Android font size: the same screens | Nothing cut off or overlapping; buttons reachable | **Pass** — reported by the student on 14 November 2026: largest Android font size. |
+| P5-04 | TalkBack: month switcher, overall card, a budget row, Add category budget, the sheet (category chips, amount, Save, Remove budget), Home snapshot | Each is announced meaningfully (e.g. "Overall budget, … remaining, On track"; "Monthly budget, … percent, Warning"); a past-month row is read as one item, not a button | **Pass** — reported by the student on 14 November 2026: TalkBack, based on the student's confirmation; the individual announcements were not reported. |
 
 TC-PER-06 (release APK) remains in Phase 9.
 
@@ -133,10 +133,14 @@ TC-PER-06 (release APK) remains in Phase 9.
 
 ## Conclusion
 
-Acceptance criteria met: **Not yet** — automated checks pass (A1–A5, T1–T6); the device tests above have not been run.
+Acceptance criteria met: **Yes** (14 November 2026, recorded from the student's reports) — automated checks pass (A1–A5, T1–T6); every Phase 5 device test was reported Pass on the Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5, except TC-BUD-06 and TC-BUD-07, which are automated only and pass. TC-DSH-05 was run with different figures from the planned Rs 8,500 of Rs 10,000 (see its row). No defects are open.
 
-- [ ] Changing a budget in the current month leaves every earlier month's limit unchanged (automated: T1-3, T3-1, T4-1 — **Pass**; manual: TC-BUD-08 and TC-BUD-10 on the phone).
-- [x] Status thresholds are correct at every boundary (T2-1: TC-BUD-04, the five boundaries, every limit 1–2,000 paisa).
-- [ ] All TC-BUD cases and the Home budget snapshot cases pass (TC-BUD-06 and TC-BUD-07 automated only).
+- [x] Changing a budget in the current month leaves every earlier month's limit unchanged (automated: T1-3, T3-1, T4-1; manual: TC-BUD-08, TC-BUD-10).
+- [x] Status thresholds are correct at every boundary (T2-1: TC-BUD-04, the five boundaries, every limit 1–2,000 paisa; TC-BUD-04 on the phone).
+- [x] All TC-BUD cases and the Home budget snapshot cases pass (TC-BUD-06 and TC-BUD-07 automated only; TC-DSH-05 with different figures, see its row).
 
-Remaining before the Phase 5 pull request: the device tests above, reported by the student.
+Notes for review:
+- TC-DSH-05: the spent and limit shown on the snapshot were not reported; the student accepted the result as recorded, without a re-run (14 November 2026).
+- TC-CAT-12 and P5-04: passed as reported; the dialog text and the individual TalkBack announcements were not reported.
+
+Remaining before the Phase 5 pull request: the student's review of this report.
