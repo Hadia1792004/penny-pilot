@@ -125,6 +125,26 @@ export function formatAmountInputText(text: string): string {
 }
 
 /**
+ * `floor(a × b / c)`, exact (DATABASE_DESIGN.md §6.5): plain integers when `a × b` is a safe
+ * integer, otherwise `BigInt` (verified in Hermes on the phone, P2-08). `a` and `b` must be safe
+ * integers ≥ 0 and `c` a safe integer > 0. For display values only (percentages, shares).
+ */
+export function mulDiv(a: number, b: number, c: number): number {
+  const valid =
+    Number.isSafeInteger(a) &&
+    a >= 0 &&
+    Number.isSafeInteger(b) &&
+    b >= 0 &&
+    Number.isSafeInteger(c) &&
+    c > 0;
+  if (!valid)
+    throw new RangeError(`mulDiv needs safe integers a, b ≥ 0 and c > 0 (${a}, ${b}, ${c}).`);
+  const product = a * b;
+  if (Number.isSafeInteger(product)) return Math.floor(product / c);
+  return Number((BigInt(a) * BigInt(b)) / BigInt(c));
+}
+
+/**
  * Transaction amount for lists: income `+Rs 25,000`, expense `−Rs 450` (§6.3).
  * `minor` is the stored (positive) transaction amount.
  */
