@@ -5,10 +5,17 @@ import {
   NOTE_MAX_LENGTH,
 } from '@/constants/limits';
 import { SCHEMA_V1_SQL } from '@/db/migrations/001_initial';
+import { budgetInputSchema, budgetMonthSchema } from '@/validation/budget';
 import { categoryCreateSchema } from '@/validation/category';
 import { transactionInputSchema } from '@/validation/transaction';
 
-import { addCustomCategory, categoryId, insertTransaction, openMigratedDb } from './fixtures';
+import {
+  addCustomCategory,
+  categoryId,
+  insertBudget,
+  insertTransaction,
+  openMigratedDb,
+} from './fixtures';
 import type { NodeDb } from './nodeClient';
 
 /**
@@ -129,6 +136,41 @@ describe('Zod and SQLite agree on category names', () => {
     expect(await databaseAcceptsName(' Gym')).toBe(false);
     expect(schemaName(' Gym ')).toBe('Gym');
     expect(schemaName('   ')).toBeNull();
+  });
+});
+
+describe('Zod and SQLite agree on budgets', () => {
+  async function databaseAcceptsBudget(month: string, amountMinor: number): Promise<boolean> {
+    try {
+      await insertBudget(db.client, food, month, amountMinor);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  it.each([0, 1, MAX_AMOUNT_MINOR, MAX_AMOUNT_MINOR + 1, 12.5, -1])(
+    'on the amount %p',
+    async (amountMinor) => {
+      const schema = budgetInputSchema.safeParse({ categoryId: food, amountMinor }).success;
+      expect(await databaseAcceptsBudget('2026-11', amountMinor)).toBe(schema);
+    },
+  );
+
+  // The schema also requires the current month (BR-06); here each month is its own current
+  // month, so only the format rule both layers share is compared (DATABASE_DESIGN.md §4.3.1).
+  it.each([
+    '2026-01',
+    '2026-12',
+    '2024-02',
+    '2026-13',
+    '2026-00',
+    '2026-1',
+    '2026-01-01',
+    '2026/01',
+  ])('on the month %p', async (month) => {
+    const schema = budgetMonthSchema(month).safeParse(month).success;
+    expect(await databaseAcceptsBudget(month, 100000)).toBe(schema);
   });
 });
 

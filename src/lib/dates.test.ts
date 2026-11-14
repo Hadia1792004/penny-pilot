@@ -4,6 +4,7 @@ import {
   formatMonthYear,
   formatShortDate,
   isValidDateKey,
+  isValidMonthKey,
   monthKey,
   monthRange,
   parseDateKey,
@@ -99,6 +100,32 @@ describe('monthKey / monthRange', () => {
     [new Date(2026, 0, 1), '2026-01-01', '2026-02-01'],
   ])('the month of %p is [%s, %s)', (date, start, endExclusive) => {
     expect(monthRange(date)).toEqual({ start, endExclusive });
+  });
+});
+
+describe('isValidMonthKey (DATABASE_DESIGN.md §4.3.1)', () => {
+  it.each(['2026-01', '2026-12', '2024-02'])('accepts %s', (key) => {
+    expect(isValidMonthKey(key)).toBe(true);
+  });
+
+  it.each([
+    '2026-1',
+    '2026-13',
+    '2026-00',
+    '2026-01-01',
+    '2026/01',
+    '202601',
+    '2026-01 ',
+    '+2026-01',
+    '12026-01',
+    'abcd-ef',
+    '',
+  ])('rejects %p', (key) => {
+    expect(isValidMonthKey(key)).toBe(false);
+  });
+
+  it('accepts what monthKey produces', () => {
+    expect(isValidMonthKey(monthKey(new Date(2026, 10, 14)))).toBe(true);
   });
 });
 

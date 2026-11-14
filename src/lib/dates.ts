@@ -74,9 +74,19 @@ export function addDays(key: DateKey, days: number): DateKey {
   return toDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
 }
 
+/** A calendar month as `YYYY-MM`, e.g. `2026-11` (budget months, DATABASE_DESIGN.md §4.3.1). */
+export type MonthKey = string;
+
+const MONTH_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 /** The month of a date as `YYYY-MM` (budget months, DATABASE_DESIGN.md §7). */
-export function monthKey(date: Date): string {
+export function monthKey(date: Date): MonthKey {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+}
+
+/** Exactly `YYYY-MM` with a month from 01 to 12 — the months SQLite's CHECK accepts (§4.3.1). */
+export function isValidMonthKey(key: string): boolean {
+  return MONTH_KEY_PATTERN.test(key);
 }
 
 /**
