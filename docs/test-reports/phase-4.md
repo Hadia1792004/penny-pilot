@@ -144,4 +144,4 @@ Acceptance criteria met: **Yes** (14 November 2026, recorded from the student's 
 - [x] Combined filters return exactly the expected rows in automated tests (T4-2, T5-2: TC-HIS-09 and five more combinations).
 - [x] History scrolls smoothly with 1,000 transactions on the phone (P4-PERF-1 … 4; P4-PERF-2 after the DEF-4-01 fix).
 
-Remaining before the Phase 4 pull request: the student's review of this report. The `phase-4-complete` tag is created only after the pull request is merged and the student confirms.
+PR #6 was merged into `main` on 14 November 2026 (merge commit `32b4351`) after CI passed on `87daa62`. The post-merge smoke test (TESTING_STRATEGY.md §8) was reported Pass by the student on 14 November 2026: the app launched, an expense and an income were added and Home's totals updated, a transaction was edited and saved, all five tabs loaded, and the saved transactions were still present after closing and reopening the app; no errors occurred. Deleting a transaction (§8 step 3) was not reported individually. Tagged `phase-4-complete` on the reviewed merge commit `32b4351` on 14 November 2026, with the student's confirmation.
