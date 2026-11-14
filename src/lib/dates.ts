@@ -89,6 +89,12 @@ export function isValidMonthKey(key: string): boolean {
   return MONTH_KEY_PATTERN.test(key);
 }
 
+/** The dates of month `key` as a half-open range, like `monthRange`. Throws for an invalid key. */
+export function monthKeyRange(key: MonthKey): { start: DateKey; endExclusive: DateKey } {
+  if (!isValidMonthKey(key)) throw new RangeError(`Invalid month "${key}".`);
+  return monthRange(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1));
+}
+
 /**
  * The calendar month containing `date`, as a half-open range for SQL:
  * `date >= start AND date < endExclusive` (DATABASE_DESIGN.md §7).

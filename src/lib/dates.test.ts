@@ -6,6 +6,7 @@ import {
   isValidDateKey,
   isValidMonthKey,
   monthKey,
+  monthKeyRange,
   monthRange,
   parseDateKey,
   toDateKey,
@@ -126,6 +127,21 @@ describe('isValidMonthKey (DATABASE_DESIGN.md §4.3.1)', () => {
 
   it('accepts what monthKey produces', () => {
     expect(isValidMonthKey(monthKey(new Date(2026, 10, 14)))).toBe(true);
+  });
+});
+
+describe('monthKeyRange', () => {
+  it.each([
+    ['2026-11', '2026-11-01', '2026-12-01'],
+    ['2026-12', '2026-12-01', '2027-01-01'],
+    ['2024-02', '2024-02-01', '2024-03-01'],
+    ['2000-01', '2000-01-01', '2000-02-01'],
+  ])('%s is [%s, %s)', (key, start, endExclusive) => {
+    expect(monthKeyRange(key)).toEqual({ start, endExclusive });
+  });
+
+  it.each(['2026-13', '2026-1', ''])('throws for %p', (key) => {
+    expect(() => monthKeyRange(key)).toThrow(RangeError);
   });
 });
 

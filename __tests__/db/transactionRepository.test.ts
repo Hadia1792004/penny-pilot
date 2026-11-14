@@ -5,6 +5,7 @@ import {
   listRecentTransactions,
   sumAllByType,
   sumByTypeInRange,
+  sumExpensesByCategoryInRange,
   updateTransaction,
   type TransactionValues,
 } from '@/db/repositories/transactionRepository';
@@ -161,6 +162,56 @@ describe('listRecentTransactions (FR-DSH-03)', () => {
 
   it('returns an empty list when there are no transactions', async () => {
     await expect(listRecentTransactions(db.client, 5)).resolves.toEqual([]);
+  });
+});
+
+describe('sumExpensesByCategoryInRange (DATABASE_DESIGN.md §8.1)', () => {
+  it('totals expenses per category in the range, without income or other months', async () => {
+    const transport = await categoryId(db.client, 'transportation');
+    await insertTransaction(
+      db.client,
+      expense({ amountMinor: 100, date: '2026-11-01' }),
+      FIXED_NOW,
+    );
+    await insertTransaction(
+      db.client,
+      expense({ amountMinor: 250, date: '2026-11-30' }),
+      FIXED_NOW,
+    );
+    await insertTransaction(
+      db.client,
+      expense({ amountMinor: 999, date: '2026-12-01' }),
+      FIXED_NOW,
+    );
+    await insertTransaction(
+      db.client,
+      expense({ amountMinor: 999, date: '2026-10-31' }),
+      FIXED_NOW,
+    );
+    await insertTransaction(
+      db.client,
+      expense({ amountMinor: 700, categoryId: transport, date: '2026-11-15' }),
+      FIXED_NOW,
+    );
+    await insertTransaction(
+      db.client,
+      { type: 'income', amountMinor: 5000000, categoryId: salary, date: '2026-11-05', note: null },
+      FIXED_NOW,
+    );
+
+    const totals = await sumExpensesByCategoryInRange(db.client, '2026-11-01', '2026-12-01');
+    expect([...totals].sort((a, b) => a.categoryId - b.categoryId)).toEqual(
+      [
+        { categoryId: food, totalMinor: 350 },
+        { categoryId: transport, totalMinor: 700 },
+      ].sort((a, b) => a.categoryId - b.categoryId),
+    );
+  });
+
+  it('is empty when there are no expenses in the range', async () => {
+    await expect(
+      sumExpensesByCategoryInRange(db.client, '2026-11-01', '2026-12-01'),
+    ).resolves.toEqual([]);
   });
 });
 
