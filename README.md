@@ -4,8 +4,8 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 3 — Database and transactions is complete (merged into `main`, tagged `phase-3-complete`). Phase 4 has not started.**
-> Transactions are saved in a local SQLite database: Add/Edit Transaction and Home use real data; Transactions history, Budgets, Reports and the category screens still show **hard-coded sample data** until Phases 4–6. Automated checks, all Phase 3 device tests and the on-phone Diagnostics (28/28) pass ([Phase 3 test report](docs/test-reports/phase-3.md); device cases that need later features are deferred, D-52). Phases 1, 2 and 3 are complete and merged into `main` ([Phase 1](docs/test-reports/phase-1.md) and [Phase 2](docs/test-reports/phase-2.md) test reports; two Phase 2 acceptance criteria accepted with documented gaps, D-51). Categories, history, budgets, reports and settings logic arrive in Phases 4–7 — features below are **planned** for Version 1.
+> **Project status: Phase 4 — Categories and history is complete (merged into `main`, tagged `phase-4-complete`). Phase 5 has not started.**
+> Transactions and categories are saved in a local SQLite database: Add/Edit Transaction, Home, the Transactions history and the category screens use real data; Budgets and Reports still show **hard-coded sample data** until Phases 5–6. Automated checks, all Phase 4 device tests and the on-phone Diagnostics (28/28) pass ([Phase 4 test report](docs/test-reports/phase-4.md); TC-CAT-12 moved to Phase 5, D-61). Phases 1–4 are complete and merged into `main` ([Phase 1](docs/test-reports/phase-1.md), [Phase 2](docs/test-reports/phase-2.md) and [Phase 3](docs/test-reports/phase-3.md) test reports; two Phase 2 acceptance criteria accepted with documented gaps, D-51; Phase 3 device cases that need later features deferred, D-52). Budgets, reports and settings logic arrive in Phases 5–7 — features below are **planned** for Version 1.
 
 ---
 
@@ -160,7 +160,7 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | 1 | Project setup and navigation | 🟢 Complete — merged into `main` (PR #1); all automated checks and device tests P1-01–P1-11 passed (P1-01 accepted, D-50); tagged `phase-1-complete` (`30b1dc8`) — [test report](docs/test-reports/phase-1.md) |
 | 2 | Design system and screens | 🟢 Complete — merged into `main` (PR #2); all automated checks and device tests P2-01–P2-13 passed; acceptance criteria met (two with documented gaps, D-51); tagged `phase-2-complete` (`60f6183`) — [test report](docs/test-reports/phase-2.md) |
 | 3 | Database and transactions | 🟢 Complete — merged into `main` (PR #4); all automated checks, device tests and the on-phone Diagnostics (28/28) passed; acceptance criteria met (device cases for later features deferred, D-52); tagged `phase-3-complete` (`4fb76cb`) — [test report](docs/test-reports/phase-3.md) |
-| 4 | Categories and history | 🟡 Acceptance criteria met — all automated checks, device tests and the on-phone Diagnostics (28/28) passed (TC-CAT-12 moved to Phase 5, D-61); on branch `phase-4/categories-history`, pull request not yet opened — [test report](docs/test-reports/phase-4.md) |
+| 4 | Categories and history | 🟢 Complete — merged into `main` (PR #6); all automated checks, device tests and the on-phone Diagnostics (28/28) passed; acceptance criteria met (TC-CAT-12 moved to Phase 5, D-61); tagged `phase-4-complete` (`32b4351`) — [test report](docs/test-reports/phase-4.md) |
 | 5 | Budgets | ⚪ Not started |
 | 6 | Reports | ⚪ Not started |
 | 7 | Settings and themes | ⚪ Not started |

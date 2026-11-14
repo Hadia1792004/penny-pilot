@@ -204,9 +204,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 **Testing:** Real-SQLite tests for category rules (uniqueness, defaults not deletable, used not deletable, type immutable) and for every filter/sort combination; component tests for the filter sheet; manual TC-CAT, TC-HIS.
 
 **Acceptance criteria** (TC-CAT-12 moved to Phase 5 by D-61):
-- [ ] All TC-CAT and TC-HIS cases pass.
-- [ ] Combined filters return exactly the expected rows in automated tests.
-- [ ] History scrolls smoothly with 1,000 transactions on the phone.
+- [x] All TC-CAT and TC-HIS cases pass.
+- [x] Combined filters return exactly the expected rows in automated tests.
+- [x] History scrolls smoothly with 1,000 transactions on the phone.
+
+**Status (14 November 2026):** tasks 1–6 implemented on `phase-4/categories-history`; automated checks pass; all Phase 4 device tests and the on-phone Diagnostics run (28/28) reported Pass by the student ([test report](test-reports/phase-4.md)). **Complete (14 November 2026):** merged into `main` through PR #6 (merge commit `32b4351`), post-merge smoke test reported Pass by the student, and tagged `phase-4-complete` on the merge commit.
 
 **Git milestone:** `feat: add category management and transaction history filters` → tag `phase-4-complete`.
 
