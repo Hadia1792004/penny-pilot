@@ -3,6 +3,8 @@ import { MAX_AMOUNT_MINOR } from '@/constants/limits';
 import {
   budgetProgress,
   budgetStatus,
+  formatBudgetRemaining,
+  formatBudgetRemainingForSpeech,
   percentUsed,
   remainingMinor,
   warningThreshold,
@@ -142,5 +144,17 @@ describe('invalid input (programming errors)', () => {
 
   it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN])('rejects spent %p', (spent) => {
     for (const helper of helpers) expect(() => helper(spent, 800000)).toThrow(RangeError);
+  });
+});
+
+describe('formatBudgetRemaining', () => {
+  it.each([
+    [825000, 'Rs 8,250 remaining', '8,250 rupees remaining'],
+    [0, 'Rs 0 remaining', '0 rupees remaining'],
+    [-100000, 'Rs 1,000 over', '1,000 rupees over'], // TC-BUD-05
+    [-50, 'Rs 0.50 over', '0.50 rupees over'],
+  ])('%p → %p', (remaining, text, speech) => {
+    expect(formatBudgetRemaining(remaining)).toBe(text);
+    expect(formatBudgetRemainingForSpeech(remaining)).toBe(speech);
   });
 });

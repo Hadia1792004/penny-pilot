@@ -1,25 +1,10 @@
 import { MAX_AMOUNT_MINOR } from './limits';
 import {
-  SAMPLE_CATEGORY_BUDGETS,
-  SAMPLE_OVERALL_BUDGET,
   SAMPLE_TRANSACTIONS,
   sampleCategory,
   sampleCategoryShares,
-  sampleIsOverAllocated,
-  samplePercentUsed,
-  sampleRemaining,
   sampleTotals,
-  type SampleBudget,
 } from './sampleData';
-
-/** Budget status by the corrected threshold formula, DATABASE_DESIGN.md §6.4 (D-44). */
-function expectedStatus({ spentMinor, limitMinor }: SampleBudget) {
-  const warningThreshold = Math.floor((4 * limitMinor + 4) / 5);
-  if (spentMinor > limitMinor) return 'overBudget';
-  if (spentMinor === limitMinor) return 'limitReached';
-  if (spentMinor >= warningThreshold) return 'warning';
-  return 'onTrack';
-}
 
 describe('sample transactions', () => {
   it('use valid integer paisa amounts and default categories of the same type', () => {
@@ -61,59 +46,5 @@ describe('sample transactions', () => {
 
   it('rejects an unknown category name', () => {
     expect(() => sampleCategory('Gym')).toThrow('Unknown sample category: Gym');
-  });
-});
-
-function overallBudget(): SampleBudget {
-  if (!SAMPLE_OVERALL_BUDGET) throw new Error('expected a sample overall budget');
-  return SAMPLE_OVERALL_BUDGET;
-}
-
-describe('sample budgets', () => {
-  it.each([overallBudget(), ...SAMPLE_CATEGORY_BUDGETS])(
-    '$categoryName status agrees with the §6.4 thresholds',
-    (budget) => {
-      expect(budget.status).toBe(expectedStatus(budget));
-    },
-  );
-
-  it('overall spending equals the sample expenses', () => {
-    expect(overallBudget().spentMinor).toBe(sampleTotals(SAMPLE_TRANSACTIONS).expenseMinor);
-  });
-
-  it('show every status once', () => {
-    expect(SAMPLE_CATEGORY_BUDGETS.map((budget) => budget.status).sort()).toEqual([
-      'limitReached',
-      'onTrack',
-      'overBudget',
-      'warning',
-    ]);
-  });
-});
-
-describe('budget display values', () => {
-  it('floor the percentage used and allow a negative remaining amount', () => {
-    expect(samplePercentUsed(overallBudget())).toBe(58);
-    expect(sampleRemaining(overallBudget())).toBe(825000);
-    const shopping = SAMPLE_CATEGORY_BUDGETS[0];
-    if (!shopping) throw new Error('missing sample budget');
-    expect(samplePercentUsed(shopping)).toBe(112);
-    expect(sampleRemaining(shopping)).toBe(-50000);
-  });
-});
-
-describe('sampleIsOverAllocated (D-22)', () => {
-  const budget = (limitMinor: number): SampleBudget => ({
-    categoryName: 'Shopping',
-    limitMinor,
-    spentMinor: 0,
-    status: 'onTrack',
-  });
-
-  it('is true only when category limits add up to more than the overall limit', () => {
-    expect(sampleIsOverAllocated(budget(2000000), [budget(1500000), budget(1000000)])).toBe(true);
-    expect(sampleIsOverAllocated(budget(2000000), [budget(1000000), budget(1000000)])).toBe(false);
-    expect(sampleIsOverAllocated(null, [budget(1000000)])).toBe(false);
-    expect(sampleIsOverAllocated(overallBudget(), SAMPLE_CATEGORY_BUDGETS)).toBe(false);
   });
 });

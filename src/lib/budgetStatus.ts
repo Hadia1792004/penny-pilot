@@ -6,7 +6,7 @@
  */
 import { MAX_AMOUNT_MINOR } from '@/constants/limits';
 
-import { mulDiv } from './money';
+import { formatMinor, formatMinorForSpeech, mulDiv } from './money';
 
 /** FR-BUD-06: On track · Warning (≥ 80 %) · Limit reached (= 100 %) · Over budget (> 100 %). */
 export type BudgetStatus = 'onTrack' | 'warning' | 'limitReached' | 'overBudget';
@@ -63,4 +63,18 @@ export function remainingMinor(spentMinor: number, limitMinor: number): number {
 export function budgetProgress(spentMinor: number, limitMinor: number): number {
   checkAmounts(spentMinor, limitMinor);
   return spentMinor >= limitMinor ? 1 : spentMinor / limitMinor;
+}
+
+/** "Rs 8,250 remaining", or "Rs 1,000 over" when `remainingMinor` is negative (§5.6, TC-BUD-05). */
+export function formatBudgetRemaining(remainingMinor: number): string {
+  return remainingMinor < 0
+    ? `${formatMinor(-remainingMinor)} over`
+    : `${formatMinor(remainingMinor)} remaining`;
+}
+
+/** The same for TalkBack: "8,250 rupees remaining" or "1,000 rupees over". */
+export function formatBudgetRemainingForSpeech(remainingMinor: number): string {
+  return remainingMinor < 0
+    ? `${formatMinorForSpeech(-remainingMinor)} over`
+    : `${formatMinorForSpeech(remainingMinor)} remaining`;
 }

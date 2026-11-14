@@ -1,6 +1,8 @@
 import {
   addDays,
+  addMonths,
   formatDateLabel,
+  formatMonthKey,
   formatMonthYear,
   formatShortDate,
   isValidDateKey,
@@ -142,6 +144,37 @@ describe('monthKeyRange', () => {
 
   it.each(['2026-13', '2026-1', ''])('throws for %p', (key) => {
     expect(() => monthKeyRange(key)).toThrow(RangeError);
+  });
+});
+
+describe('addMonths', () => {
+  it.each([
+    ['2026-11', -1, '2026-10'],
+    ['2026-01', -1, '2025-12'],
+    ['2026-12', 1, '2027-01'],
+    ['2026-11', 0, '2026-11'],
+    ['2026-11', -23, '2024-12'],
+    ['2000-01', 12, '2001-01'],
+  ])('%s %p months → %s', (key, months, expected) => {
+    expect(addMonths(key, months)).toBe(expected);
+  });
+
+  it('throws for an invalid month', () => {
+    expect(() => addMonths('2026-13', 1)).toThrow(RangeError);
+  });
+});
+
+describe('formatMonthKey', () => {
+  it.each([
+    ['2026-11', 'November 2026'],
+    ['2000-01', 'January 2000'],
+    ['2025-12', 'December 2025'],
+  ])('%s → %s', (key, expected) => {
+    expect(formatMonthKey(key)).toBe(expected);
+  });
+
+  it('throws for an invalid month', () => {
+    expect(() => formatMonthKey('November')).toThrow(RangeError);
   });
 });
 

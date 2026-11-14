@@ -89,10 +89,26 @@ export function isValidMonthKey(key: string): boolean {
   return MONTH_KEY_PATTERN.test(key);
 }
 
+/** The first day of month `key` as a local date. Throws for an invalid key. */
+function monthStart(key: MonthKey): Date {
+  if (!isValidMonthKey(key)) throw new RangeError(`Invalid month "${key}".`);
+  return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+}
+
 /** The dates of month `key` as a half-open range, like `monthRange`. Throws for an invalid key. */
 export function monthKeyRange(key: MonthKey): { start: DateKey; endExclusive: DateKey } {
-  if (!isValidMonthKey(key)) throw new RangeError(`Invalid month "${key}".`);
-  return monthRange(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1));
+  return monthRange(monthStart(key));
+}
+
+/** Month `key` moved by `months` (negative = earlier), across year ends. */
+export function addMonths(key: MonthKey, months: number): MonthKey {
+  const start = monthStart(key);
+  return monthKey(new Date(start.getFullYear(), start.getMonth() + months, 1));
+}
+
+/** "November 2026" for month `key` (the Budgets month switcher, §5.6). */
+export function formatMonthKey(key: MonthKey): string {
+  return formatMonthYear(monthStart(key));
 }
 
 /**

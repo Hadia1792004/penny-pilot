@@ -3,10 +3,9 @@
  * read from SQLite through the services; nothing here is saved.
  *
  * Amounts are integer paisa. Dates are fixed display labels, because date handling arrives with
- * the database in Phase 3. Budget statuses are given here; they agree with the threshold formula
- * of DATABASE_DESIGN.md §6.4 (checked by sampleData.test.ts) and are calculated in Phase 5.
+ * the database in Phase 3. The budget samples were removed when Budgets moved to the database
+ * in Phase 5 (D-82).
  */
-import type { BudgetStatus } from '@/components/ui/StatusChip';
 import type { TransactionType } from '@/lib/money';
 
 import { DEFAULT_CATEGORIES, type DefaultCategory } from './categories';
@@ -21,14 +20,6 @@ export type SampleTransaction = {
   dateLabel: string;
   /** In the current Monday–Sunday week (Reports week view). */
   inCurrentWeek: boolean;
-};
-
-export type SampleBudget = {
-  /** `null` for the overall budget. */
-  categoryName: string | null;
-  limitMinor: number;
-  spentMinor: number;
-  status: BudgetStatus;
 };
 
 /** Newest first, as on Home and in Transactions. */
@@ -106,22 +97,6 @@ export const SAMPLE_TRANSACTIONS: readonly SampleTransaction[] = [
   },
 ];
 
-/** `null` would mean no overall budget is set (Home shows a prompt instead). */
-export const SAMPLE_OVERALL_BUDGET: SampleBudget | null = {
-  categoryName: null,
-  limitMinor: 2000000,
-  spentMinor: 1175000,
-  status: 'onTrack',
-};
-
-/** One of each status, so every status colour and label can be reviewed. */
-export const SAMPLE_CATEGORY_BUDGETS: readonly SampleBudget[] = [
-  { categoryName: 'Shopping', limitMinor: 400000, spentMinor: 450000, status: 'overBudget' },
-  { categoryName: 'Transportation', limitMinor: 45000, spentMinor: 45000, status: 'limitReached' },
-  { categoryName: 'Food & Groceries', limitMinor: 150000, spentMinor: 125000, status: 'warning' },
-  { categoryName: 'Bills & Utilities', limitMinor: 500000, spentMinor: 320000, status: 'onTrack' },
-];
-
 /** Labels of the current sample periods (Reports). */
 export const SAMPLE_WEEK_LABEL = '9–15 Nov 2026';
 
@@ -175,30 +150,4 @@ export function sampleCategoryShares(transactions: readonly SampleTransaction[])
       percent: total === 0 ? 0 : Math.round((amountMinor * 1000) / total) / 10,
     }))
     .sort((a, b) => b.amountMinor - a.amountMinor);
-}
-
-/**
- * Display percentage of a budget used: floor(spent × 100 / limit) (DATABASE_DESIGN.md §6.4).
- * Sample amounts are small, so plain integer arithmetic is exact; Phase 5 uses `mulDiv`.
- */
-export function samplePercentUsed({ spentMinor, limitMinor }: SampleBudget): number {
-  return Math.floor((spentMinor * 100) / limitMinor);
-}
-
-/** Remaining amount of a budget; negative when over budget (§6.4). */
-export function sampleRemaining({ spentMinor, limitMinor }: SampleBudget): number {
-  return limitMinor - spentMinor;
-}
-
-/**
- * True when the category budgets add up to more than the overall budget. Budgets shows an
- * informational notice; saving is still allowed (D-22, TC-BUD-11).
- */
-export function sampleIsOverAllocated(
-  overall: SampleBudget | null,
-  categoryBudgets: readonly SampleBudget[],
-): boolean {
-  if (!overall) return false;
-  const total = categoryBudgets.reduce((sum, budget) => sum + budget.limitMinor, 0);
-  return total > overall.limitMinor;
 }

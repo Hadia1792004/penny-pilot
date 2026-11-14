@@ -340,6 +340,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Empty state:** No budgets in the selected month → "Set a monthly budget to see how your spending compares." + **Set overall budget** button (current month only).
 - **Validation:** Same amount rules as transactions; "Choose a category" when adding a category budget.
 - **Errors:** Save failure → error banner; sheet stays open with values.
+- **Implementation (Phase 5, D-82):** ‹ stops at January 2000. Toasts "Budget saved", "Budget removed". Remove dialog "Remove this budget?" · "Earlier months keep their budget." · **Cancel** / **Remove**; remove failure → banner "Couldn't remove the budget. Try again.". Save failure → the service message when known, otherwise "Couldn't save. Your entry is still here — try again." (§5.4). Load failure → "Couldn't load your budgets." with **Try again**. Over-allocation notice: "Your category budgets add up to more than your overall budget.". Past month without budgets → "No budgets in October 2026" · "No budget was set for this month." (no button).
 
 ### 5.7 Reports
 - **Purpose:** Show spending patterns.

@@ -4,7 +4,7 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { APP_VERSION } from '@/constants/app';
 import type { DbClient } from '@/db/client';
 import { createTransaction } from '@/features/transactions/services/transactionService';
-import { todayKey } from '@/lib/dates';
+import { formatMonthYear, todayKey } from '@/lib/dates';
 import { renderApp } from '@/test/renderApp';
 
 async function addOneTransaction(db: DbClient) {
@@ -37,7 +37,8 @@ describe('navigation', () => {
 
   it.each([
     ['/transactions', 'Transactions'],
-    ['/budgets', 'Category budgets'],
+    // The month switcher shows at once; the budgets load from the database after it (D-82).
+    ['/budgets', formatMonthYear(new Date())],
     ['/reports', 'Spending by category'],
     ['/settings', 'Manage categories'],
     ['/transaction/new', 'Category'],
