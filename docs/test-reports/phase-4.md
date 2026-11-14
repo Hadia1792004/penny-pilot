@@ -1,6 +1,6 @@
 # Test Report — Phase 4
 
-Date: 13 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **not run yet**) | Branch: `phase-4/categories-history` | Commit: `bead771` | App version: 0.1.0
+Date: 13 November 2026 | Tester: Claude Code (automated checks); Hadia Hassan (device tests — **in progress**) | Branch: `phase-4/categories-history` | Commit: `bead771` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 | Expo Go: 58.0.5 / SDK 58
 
 Scope: categories and transaction history — [DEVELOPMENT_PHASES.md — Phase 4](../DEVELOPMENT_PHASES.md#phase-4--categories-and-transaction-history), tasks 1–6 in order. Decisions: D-60 (24 category icons), D-61 (TC-CAT-12 → Phase 5), D-62 (performance data), D-63 (category schema and service), D-64 (category screens), D-65 (history query), D-66 (Transactions screen), D-67 (performance data details and device procedure).
@@ -67,7 +67,7 @@ Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14, Expo Go 58.0.5. Start wit
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-CAT-01 | Settings → Manage categories; switch Expense / Income | 9 expense and 4 income defaults in FEATURES.md §3 order, each with "Default" | **Pass** — reported by the student on 13 November 2026: 9 expense and 4 income defaults shown. Not reported individually: the order and the "Default" tag. |
+| TC-CAT-01 | Settings → Manage categories; switch Expense / Income | 9 expense and 4 income defaults in FEATURES.md §3 order, each with "Default" | **Pass** — reported by the student on 13 November 2026: 9 expense and 4 income defaults shown. Confirmed later the same day: expense order Food & Groceries, Transportation, Shopping, Education, Bills & Utilities, Healthcare, Entertainment, Personal Care, Other Expense; income order Salary, Freelancing, Allowance, Other Income — both exactly as FEATURES.md §3 and `src/constants/categories.ts`; all 13 show "Default". (The first instructions for this check listed a wrong order and names, written by Claude Code from memory; the student's observations were checked against FEATURES.md §3 instead.) |
 | TC-CAT-02 | Add category → name "Gym", Expense, any icon and colour → Save | Toast "Category added"; Gym in the list and in Add Transaction's expense categories | **Pass** — reported by the student on 13 November 2026: Gym added and shown in the pickers. |
 | TC-CAT-03 | Add category → "gym" (Expense) → Save | "You already have an expense category called 'Gym'." under Name; not saved | **Pass** — reported by the student on 13 November 2026: duplicate message shown, not saved. |
 | TC-CAT-04 | Add category → "Gym", **Income** → Save | Saved; appears under Income | **Pass** — reported by the student on 13 November 2026: income Gym saved and shown. |
@@ -98,17 +98,17 @@ Before TC-HIS-01 to 11, add a few transactions with notes "Uber to campus", "ube
 | TC-HIS-09 | Expense + Food & Groceries + This month + search "lunch" + Oldest | Exactly the matching rows, oldest first | **Pass** — reported by the student on 13 November 2026: exactly the two lunch rows, oldest first. |
 | TC-HIS-10 | With filters and a search, tap Clear all | Default view, search empty, no chips, no badge | **Pass** — reported by the student on 13 November 2026: default view restored, no chips or badge. Not reported individually: the empty search field. |
 | TC-HIS-11 | Search "zzz"; separately, a fresh install (Expo Go storage cleared, Get Started) → Transactions | "No transactions match your search or filters" with Clear filters; "No transactions yet" with Add transaction | **Part 1 Pass** — reported by the student on 13 November 2026: no-matches state shown, Clear filters works. Part 2 (empty database, "No transactions yet"): not run yet — scheduled last, because clearing Expo Go's storage deletes all data. |
-| TC-HIS-12 | Performance procedure P4-PERF-1 … 4 below | See P4-PERF rows | Not run |
+| TC-HIS-12 | Performance procedure P4-PERF-1 … 4 below | See P4-PERF rows | **Pass** — P4-PERF-1 to 4 all pass (below). |
 | — | Tap a row | Edit Transaction opens; after saving, the list shows the change | **Pass** — reported by the student on 13 November 2026: Edit Transaction opened with the correct existing details; the amount was changed from Rs 450 to Rs 475 and saved; the updated amount appeared in the history and the Today expense total increased by Rs 25. |
 
 ### Performance (TC-HIS-12, procedure from D-67)
 
 | ID | Steps on the phone | Pass when | Result |
 |---|---|---|---|
-| P4-PERF-1 | Settings → Developer → Diagnostics → **Seed 1,000 test transactions** | Counter "Test transactions: 1,000"; 1,000 more rows in Transactions | Not run |
-| P4-PERF-2 | Transactions: fling top ↔ bottom 3 times in the default view, then with Highest amount (optional: note the lowest FPS in the Expo performance monitor) | No visible stutter and no blank gaps | Not run |
-| P4-PERF-3 | Diagnostics → **Time history queries**; then apply Income, Last month, Highest amount, remove a chip, Clear all | Slowest query ≤ 500 ms **and** each filter change looks immediate (search's 300 ms pause not counted) | Not run |
-| P4-PERF-4 | Diagnostics → **Remove test transactions** → Remove | Counter 0; your own transactions and the Home figures as before seeding | Not run |
+| P4-PERF-1 | Settings → Developer → Diagnostics → **Seed 1,000 test transactions** | Counter "Test transactions: 1,000"; 1,000 more rows in Transactions | **Pass** — reported by the student on 13 November 2026: counter "Test transactions: 1,000"; no error banner; the Transactions count went from 7 to 1,007; "[dev-seed]" entries visible. |
+| P4-PERF-2 | Transactions: fling top ↔ bottom 3 times in the default view, then with Highest amount (optional: note the lowest FPS in the Expo performance monitor) | No visible stutter and no blank gaps | **Pass** (after fixing DEF-4-01) — retest reported by the student on 13 November 2026: date-section view and amount-sorted view both scroll fast and smoothly, with no blank spaces during fast scrolling and no visible stutter or freezing. Performance monitor: not used. First run, same day, before the fix: Part A (date sections) showed brief blank spaces during fast scrolling that filled in immediately — failed "no blank gaps"; Part B had none. |
+| P4-PERF-3 | Diagnostics → **Time history queries**; then apply Income, Last month, Highest amount, remove a chip, Clear all | Slowest query ≤ 500 ms **and** each filter change looks immediate (search's 300 ms pause not counted) | **Pass** — reported by the student on 13 November 2026: Time history queries showed a slowest query of 25 ms (18 runs), no error; every filter change (Income, Last month, Highest amount, removing a chip, Clear all) updated the list immediately, with no noticeable delay or freeze. |
+| P4-PERF-4 | Diagnostics → **Remove test transactions** → Remove | Counter 0; your own transactions and the Home figures as before seeding | **Pass** — reported by the student on 13 November 2026: counter "Test transactions: 0"; 7 transactions; this month's income Rs 5,000 and expenses Rs 736, the same as the figures the student noted before seeding. |
 
 ### Deferred from Phase 3 (D-52)
 
@@ -125,17 +125,20 @@ The budget steps of TC-PER-01 to 03 remain in Phase 5 (D-52); TC-PER-06 (release
 
 | # | Severity | Description | Status |
 |---|---|---|---|
-| — | — | None recorded. Problems caught while writing the code were fixed before the commits and are not counted as defects. | — |
+| DEF-4-01 | Medium | P4-PERF-2 Part A (date sections, 1,000 test transactions, Expo Go): brief blank spaces during fast flings that fill in immediately — fails "no blank gaps" (D-67). Cause: the list built rows in batches of 10 and kept 21 screens ready, and each of the ~365 day headers is also a list item rebuilt on every render. Fix in `app/(tabs)/transactions.tsx`: batches of 20, 20 rows at first, 31 screens ready, a memoised day header and stable render functions. Regression tests in `__tests__/transactions.test.tsx`: 20 list items built at once (19 rows + the day header; fails with the old value), and the day headers return after sorting by amount and back. | Fixed and verified — P4-PERF-2 retest passed on the phone (student, 13 November 2026) |
+
+Problems caught while writing the code were fixed before the commits and are not counted as defects.
 
 ## Known limitations (by design in Phase 4)
 
 - Budgets and Reports still show Phase 2 sample data (Phases 5–6); Home's budget snapshot shows its prompt.
 - Archiving does not yet end a category's budget (FR-CAT-07, TC-CAT-12 → Phase 5, D-61).
+- Expo Go draws its own floating developer-tools button (a gear icon, top right) over every screen; it can cover header actions such as Delete on Edit Transaction. It is not part of the app — confirmed by the student on 13 November 2026 (tapping it opens Expo Go's menu; it can be dragged away) — and is absent from release builds. No app change.
 - Performance is measured in Expo Go, which is slower than the release build; the release-build checks (NFR-02, TC-PER-06) are in Phases 8–9.
 
 ## Conclusion
 
-Acceptance criteria met: **Not yet** — automated checks pass (A1–A5, T1–T6); the device tests above have not been run.
+Acceptance criteria met: **Not yet** — automated checks pass (A1–A5, T1–T6); most device tests pass. Still open: TC-HIS-11 Part 2, and the details not yet reported individually in TC-CAT-07, TC-HIS-01 and TC-HIS-10.
 
 - [ ] All TC-CAT and TC-HIS cases pass (TC-CAT-12 moved to Phase 5 by D-61; TC-CAT-13 automated only).
 - [x] Combined filters return exactly the expected rows in automated tests (T4-2, T5-2: TC-HIS-09 and five more combinations).
