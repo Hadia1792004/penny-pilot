@@ -1,6 +1,6 @@
 # Test Report — Phase 6
 
-Date: 15 November 2026 | Tester: Claude Code (automated checks); device tests not yet run | Branch: `phase-6/reports` | Commit: `fab055b` | App version: 0.1.0
+Date: 15 November 2026 | Tester: Claude Code (automated checks); the student (device tests, from 15 November 2026) | Branch: `phase-6/reports` | Commit: `fab055b` | App version: 0.1.0
 Device: _to be filled in when the student runs the device tests_ | Expo Go / SDK: _to be filled in_ / SDK 58
 
 Scope: reports and analytics — [DEVELOPMENT_PHASES.md — Phase 6](../DEVELOPMENT_PHASES.md#phase-6--reports-and-analytics), tasks 1–5 in order. Task 6 (trend line, FR-REP-08 *Could*, TC-REP-10) is not done in Phase 6 and remains available as Phase 7 task 6 (D-90). Decisions: D-85 (chart libraries), D-86 (report service), D-87 (chart components), D-88 (Reports screen), D-89 (category → Transactions), D-90 (scope close-out).
@@ -75,7 +75,7 @@ Libraries added in Phase 6: see Task 1 (D-85, TECH_STACK_AND_LIBRARIES.md §7.4)
 
 | ID | Test | Result |
 |---|---|---|
-| P6-00 | Diagnostics → **Run database self-tests**: 28/28 expected (Phase 6 changes no schema) | **Not run** — awaiting the student |
+| P6-00 | Diagnostics → **Run database self-tests**: 28/28 expected (Phase 6 changes no schema) | **Pass** — reported by the student on 15 November 2026: 28/28 passed, SQLite 3.53.3, schema version 1. Not reported: whether the "temporary self-test file could not be deleted" warning appeared, and the device details. |
 
 ## Manual test cases on the phone
 
@@ -122,7 +122,7 @@ Start with `npm start -- --clear` on branch `phase-6/reports`. **No result is re
 
 ## Conclusion
 
-Acceptance criteria met: **Not yet** — the automated checks pass (A1–A5, T1–T5), but the device tests (P6-00, TC-REP-01 to 09, P6-02, P6-03) have not been run.
+Acceptance criteria met: **Not yet** — the automated checks pass (A1–A5, T1–T5), and P6-00 (Diagnostics 28/28) was reported Pass, but the other device tests (TC-REP-01 to 09, P6-02, P6-03) have not been run.
 
 - [x] Every chart value and list total equals the corresponding SQL total in tests (T2-4, T3-2, T3-3).
 - [x] Week view uses Monday–Sunday; month view uses calendar months (T2-1, T2-4, T4-1, T4-3).
