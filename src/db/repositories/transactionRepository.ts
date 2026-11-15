@@ -293,6 +293,95 @@ export async function sumExpensesByCategoryInRange(
   return rows.map((row) => ({ categoryId: row.category_id, totalMinor: row.total }));
 }
 
+/** Income and expense totals of one calendar month (`YYYY-MM`). */
+export type MonthTotals = TypeTotals & { month: string };
+
+/**
+ * Income and expense totals per month for dates in `[start, endExclusive)`, oldest first; months
+ * without transactions are absent (FR-REP-03).
+ */
+export async function sumByTypeByMonth(
+  db: DbClient,
+  start: DateKey,
+  endExclusive: DateKey,
+): Promise<MonthTotals[]> {
+  const rows = await db.getAll<TotalsRow & { month: string }>(
+    `SELECT substr(date, 1, 7) AS month,
+       COALESCE(SUM(CASE WHEN type = 'income' THEN amount_minor END), 0) AS income_minor,
+       COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_minor END), 0) AS expense_minor
+     FROM transactions
+     WHERE date >= ? AND date < ?
+     GROUP BY month ORDER BY month`,
+    [start, endExclusive],
+  );
+  return rows.map((row) => ({ month: row.month, ...toTotals(row) }));
+}
+
+/** Expenses of one date. */
+export type DayTotal = { date: DateKey; expenseMinor: number };
+
+/** Expense totals per date in `[start, endExclusive)`, oldest first; days without expenses absent. */
+export async function sumExpensesByDay(
+  db: DbClient,
+  start: DateKey,
+  endExclusive: DateKey,
+): Promise<DayTotal[]> {
+  const rows = await db.getAll<{ date: string; total: number }>(
+    `SELECT date, SUM(amount_minor) AS total
+     FROM transactions
+     WHERE type = 'expense' AND date >= ? AND date < ?
+     GROUP BY date ORDER BY date`,
+    [start, endExclusive],
+  );
+  return rows.map((row) => ({ date: row.date, expenseMinor: row.total }));
+}
+
+/** An expense category's total in a period, with what the ranked list shows of it. */
+export type CategoryExpenseTotal = {
+  categoryId: number;
+  totalMinor: number;
+  categoryName: string;
+  categoryIcon: string;
+  categoryColor: string;
+  /** History keeps archived categories, so a period can include one. */
+  categoryArchived: boolean;
+};
+
+/**
+ * Expense totals per category in `[start, endExclusive)` with the category's details, largest
+ * first; equal totals in the Manage Categories order (FR-REP-05).
+ */
+export async function listExpenseTotalsByCategory(
+  db: DbClient,
+  start: DateKey,
+  endExclusive: DateKey,
+): Promise<CategoryExpenseTotal[]> {
+  const rows = await db.getAll<{
+    category_id: number;
+    total: number;
+    name: string;
+    icon: string;
+    color: string;
+    is_archived: number;
+  }>(
+    `SELECT t.category_id, SUM(t.amount_minor) AS total,
+       c.name, c.icon, c.color, c.is_archived
+     FROM transactions t JOIN categories c ON c.id = t.category_id
+     WHERE t.type = 'expense' AND t.date >= ? AND t.date < ?
+     GROUP BY t.category_id
+     ORDER BY total DESC, c.sort_order, c.name COLLATE NOCASE, c.id`,
+    [start, endExclusive],
+  );
+  return rows.map((row) => ({
+    categoryId: row.category_id,
+    totalMinor: row.total,
+    categoryName: row.name,
+    categoryIcon: row.icon,
+    categoryColor: row.color,
+    categoryArchived: row.is_archived === 1,
+  }));
+}
+
 /** Income and expense totals for dates in `[start, endExclusive)` (FR-DSH-02). */
 export async function sumByTypeInRange(
   db: DbClient,

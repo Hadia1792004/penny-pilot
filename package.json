@@ -107,6 +107,9 @@
       "./src/features/categories/services/": {
         "lines": 85
       },
+      "./src/features/reports/services/": {
+        "lines": 85
+      },
       "./src/features/transactions/services/": {
         "lines": 85
       }

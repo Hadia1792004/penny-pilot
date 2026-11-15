@@ -1,9 +1,11 @@
 import {
   addDays,
   addMonths,
+  addWeeks,
   formatDateLabel,
   formatMonthKey,
   formatMonthYear,
+  formatWeekRange,
   formatShortDate,
   isValidDateKey,
   isValidMonthKey,
@@ -13,6 +15,9 @@ import {
   parseDateKey,
   toDateKey,
   todayKey,
+  weekDays,
+  weekRange,
+  weekStart,
 } from './dates';
 
 describe('formatMonthYear', () => {
@@ -220,5 +225,67 @@ describe('formatShortDate (D-66)', () => {
 
   it('returns an invalid key unchanged', () => {
     expect(formatShortDate('2026-02-30')).toBe('2026-02-30');
+  });
+});
+
+describe('weekStart (D-25: Monday–Sunday)', () => {
+  it.each([
+    ['2026-11-09', '2026-11-09'], // Monday
+    ['2026-11-11', '2026-11-09'], // Wednesday (TC-REP-01)
+    ['2026-11-14', '2026-11-09'], // Saturday
+    ['2026-11-15', '2026-11-09'], // Sunday → the Monday before
+    ['2026-11-16', '2026-11-16'], // next Monday
+    ['2026-12-03', '2026-11-30'], // across a month end
+    ['2026-01-01', '2025-12-29'], // across a year end
+    ['2000-01-01', '1999-12-27'], // the earliest transaction date (D-86)
+    ['2024-03-01', '2024-02-26'], // leap year
+  ])('%s → %s', (key, monday) => {
+    expect(weekStart(key)).toBe(monday);
+  });
+
+  it('throws for an invalid date', () => {
+    expect(() => weekStart('2026-02-30')).toThrow(RangeError);
+  });
+});
+
+describe('weekRange / weekDays / addWeeks', () => {
+  it('gives [Monday, next Monday) and the seven days', () => {
+    expect(weekRange('2026-11-09')).toEqual({ start: '2026-11-09', endExclusive: '2026-11-16' });
+    expect(weekDays('2026-12-28')).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ]);
+  });
+
+  it.each([
+    ['2026-11-09', -1, '2026-11-02'],
+    ['2026-11-09', 1, '2026-11-16'],
+    ['2026-01-05', -1, '2025-12-29'],
+    ['2026-11-09', 0, '2026-11-09'],
+  ])('%s %p weeks → %s', (monday, weeks, expected) => {
+    expect(addWeeks(monday, weeks)).toBe(expected);
+  });
+
+  it.each(['2026-11-11', '2026-02-30', 'Monday'])('rejects %p, which is not a Monday', (key) => {
+    expect(() => weekRange(key)).toThrow(RangeError);
+    expect(() => weekDays(key)).toThrow(RangeError);
+    expect(() => addWeeks(key, 1)).toThrow(RangeError);
+    expect(() => formatWeekRange(key)).toThrow(RangeError);
+  });
+});
+
+describe('formatWeekRange (§5.7, D-86)', () => {
+  it.each([
+    ['2026-11-09', '9–15 Nov 2026'],
+    ['2026-11-30', '30 Nov – 6 Dec 2026'],
+    ['2025-12-29', '29 Dec 2025 – 4 Jan 2026'],
+    ['1999-12-27', '27 Dec 1999 – 2 Jan 2000'],
+  ])('%s → %s', (monday, label) => {
+    expect(formatWeekRange(monday)).toBe(label);
   });
 });

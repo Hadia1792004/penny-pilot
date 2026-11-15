@@ -2,10 +2,13 @@ import {
   deleteTransaction,
   getTransactionById,
   insertTransaction,
+  listExpenseTotalsByCategory,
   listRecentTransactions,
   sumAllByType,
+  sumByTypeByMonth,
   sumByTypeInRange,
   sumExpensesByCategoryInRange,
+  sumExpensesByDay,
   updateTransaction,
   type TransactionValues,
 } from '@/db/repositories/transactionRepository';
@@ -280,5 +283,66 @@ describe('totals (DATABASE_DESIGN.md §6.4)', () => {
       incomeMinor: 0,
       expenseMinor: 499999999950,
     });
+  });
+});
+
+describe('report queries (FR-REP-03–05, D-86)', () => {
+  const add = (values: Partial<TransactionValues>) =>
+    insertTransaction(db.client, expense(values), FIXED_NOW);
+
+  it('sumByTypeByMonth groups by month, oldest first, within the range only', async () => {
+    await add({ amountMinor: 100, date: '2026-09-30' });
+    await add({ amountMinor: 200, date: '2026-10-01' });
+    await add({ amountMinor: 300, date: '2026-11-30' });
+    await add({ type: 'income', categoryId: salary, amountMinor: 5000, date: '2026-11-01' });
+    await add({ amountMinor: 999, date: '2026-12-01' });
+
+    await expect(sumByTypeByMonth(db.client, '2026-10-01', '2026-12-01')).resolves.toEqual([
+      { month: '2026-10', incomeMinor: 0, expenseMinor: 200 },
+      { month: '2026-11', incomeMinor: 5000, expenseMinor: 300 },
+    ]);
+  });
+
+  it('sumExpensesByDay totals expenses per date, without income or other dates', async () => {
+    await add({ amountMinor: 100, date: '2026-11-09' });
+    await add({ amountMinor: 50, date: '2026-11-09' });
+    await add({ amountMinor: 70, date: '2026-11-15' });
+    await add({ type: 'income', categoryId: salary, amountMinor: 5000, date: '2026-11-10' });
+    await add({ amountMinor: 999, date: '2026-11-16' });
+
+    await expect(sumExpensesByDay(db.client, '2026-11-09', '2026-11-16')).resolves.toEqual([
+      { date: '2026-11-09', expenseMinor: 150 },
+      { date: '2026-11-15', expenseMinor: 70 },
+    ]);
+  });
+
+  it('listExpenseTotalsByCategory ranks categories by total with their details', async () => {
+    const transport = await categoryId(db.client, 'transportation');
+    await add({ amountMinor: 100, date: '2026-11-01' });
+    await add({ amountMinor: 400, categoryId: transport, date: '2026-11-30' });
+    await add({ amountMinor: 999, categoryId: transport, date: '2026-12-01' });
+    await add({ type: 'income', categoryId: salary, amountMinor: 5000, date: '2026-11-05' });
+
+    await expect(
+      listExpenseTotalsByCategory(db.client, '2026-11-01', '2026-12-01'),
+    ).resolves.toEqual([
+      {
+        categoryId: transport,
+        totalMinor: 400,
+        categoryName: 'Transportation',
+        categoryIcon: 'car-outline',
+        categoryColor: 'cat.blue',
+        categoryArchived: false,
+      },
+      expect.objectContaining({ categoryId: food, totalMinor: 100 }),
+    ]);
+  });
+
+  it('all three are empty for a period without transactions', async () => {
+    await expect(sumByTypeByMonth(db.client, '2026-11-01', '2026-12-01')).resolves.toEqual([]);
+    await expect(sumExpensesByDay(db.client, '2026-11-09', '2026-11-16')).resolves.toEqual([]);
+    await expect(
+      listExpenseTotalsByCategory(db.client, '2026-11-01', '2026-12-01'),
+    ).resolves.toEqual([]);
   });
 });

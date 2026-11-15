@@ -111,6 +111,58 @@ export function formatMonthKey(key: MonthKey): string {
   return formatMonthYear(monthStart(key));
 }
 
+/** The Monday of the week containing `key` (D-25: weeks run Monday–Sunday). Throws if invalid. */
+export function weekStart(key: DateKey): DateKey {
+  const date = parseDateKey(key);
+  if (!date) throw new RangeError(`Invalid date "${key}".`);
+  // getDay(): Sunday 0 … Saturday 6; days since Monday: Monday 0 … Sunday 6.
+  return addDays(key, -((date.getDay() + 6) % 7));
+}
+
+/** Throws unless `monday` is a real date that falls on a Monday. */
+function checkMonday(monday: DateKey): void {
+  if (!isValidDateKey(monday) || weekStart(monday) !== monday) {
+    throw new RangeError(`"${monday}" is not a Monday.`);
+  }
+}
+
+/** The week starting on `monday` as a half-open range for SQL, like `monthRange`. */
+export function weekRange(monday: DateKey): { start: DateKey; endExclusive: DateKey } {
+  checkMonday(monday);
+  return { start: monday, endExclusive: addDays(monday, 7) };
+}
+
+/** The seven dates of the week starting on `monday`, Monday first. */
+export function weekDays(monday: DateKey): DateKey[] {
+  checkMonday(monday);
+  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+}
+
+/** The week starting on `monday` moved by `weeks` (negative = earlier). */
+export function addWeeks(monday: DateKey, weeks: number): DateKey {
+  checkMonday(monday);
+  return addDays(monday, weeks * 7);
+}
+
+/**
+ * The Reports week label (§5.7, D-86): "9–15 Nov 2026"; across months "30 Nov – 6 Dec 2026";
+ * across years "29 Dec 2025 – 4 Jan 2026".
+ */
+export function formatWeekRange(monday: DateKey): string {
+  checkMonday(monday);
+  const start = parseDateKey(monday);
+  const end = parseDateKey(addDays(monday, 6));
+  if (!start || !end) throw new RangeError(`Invalid week "${monday}".`);
+  const month = (date: Date) => MONTH_NAMES[date.getMonth()]?.slice(0, 3) ?? '';
+  if (start.getFullYear() !== end.getFullYear()) {
+    return `${start.getDate()} ${month(start)} ${start.getFullYear()} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`;
+  }
+  if (start.getMonth() !== end.getMonth()) {
+    return `${start.getDate()} ${month(start)} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`;
+  }
+  return `${start.getDate()}–${end.getDate()} ${month(end)} ${end.getFullYear()}`;
+}
+
 /**
  * The calendar month containing `date`, as a half-open range for SQL:
  * `date >= start AND date < endExclusive` (DATABASE_DESIGN.md §7).
