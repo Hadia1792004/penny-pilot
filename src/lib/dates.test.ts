@@ -4,7 +4,9 @@ import {
   addWeeks,
   formatDateLabel,
   formatMonthKey,
+  formatMonthName,
   formatMonthYear,
+  formatWeekday,
   formatWeekRange,
   formatShortDate,
   isValidDateKey,
@@ -287,5 +289,32 @@ describe('formatWeekRange (§5.7, D-86)', () => {
     ['1999-12-27', '27 Dec 1999 – 2 Jan 2000'],
   ])('%s → %s', (monday, label) => {
     expect(formatWeekRange(monday)).toBe(label);
+  });
+});
+
+describe('formatMonthName / formatWeekday (Reports chart labels, D-87)', () => {
+  it.each([
+    ['2026-11', 'November', 'Nov'],
+    ['2026-01', 'January', 'Jan'],
+    ['2026-06', 'June', 'Jun'],
+    ['2026-09', 'September', 'Sep'],
+  ])('%s → %s / %s', (key, long, short) => {
+    expect(formatMonthName(key)).toBe(long);
+    expect(formatMonthName(key, 'short')).toBe(short);
+  });
+
+  it.each([
+    ['2026-11-09', 'Monday', 'Mon'],
+    ['2026-11-11', 'Wednesday', 'Wed'],
+    ['2026-11-15', 'Sunday', 'Sun'],
+    ['2024-02-29', 'Thursday', 'Thu'],
+  ])('%s → %s / %s', (key, long, short) => {
+    expect(formatWeekday(key)).toBe(long);
+    expect(formatWeekday(key, 'short')).toBe(short);
+  });
+
+  it('throws for an invalid month or date', () => {
+    expect(() => formatMonthName('2026-13')).toThrow(RangeError);
+    expect(() => formatWeekday('2026-02-30')).toThrow(RangeError);
   });
 });

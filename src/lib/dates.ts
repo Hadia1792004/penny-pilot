@@ -22,6 +22,16 @@ const MONTH_NAMES = [
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
 const DATE_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** A local calendar date as `YYYY-MM-DD`, e.g. `2026-11-12`. */
@@ -109,6 +119,19 @@ export function addMonths(key: MonthKey, months: number): MonthKey {
 /** "November 2026" for month `key` (the Budgets month switcher, §5.6). */
 export function formatMonthKey(key: MonthKey): string {
   return formatMonthYear(monthStart(key));
+}
+
+/** "November", or "Nov" with `style` 'short', for month `key` (Reports chart labels, D-87). */
+export function formatMonthName(key: MonthKey, style: 'long' | 'short' = 'long'): string {
+  const name = MONTH_NAMES[monthStart(key).getMonth()] ?? '';
+  return style === 'short' ? name.slice(0, 3) : name;
+}
+
+/** "Monday", or "Mon" with `style` 'short', for date `key` (Reports chart labels, D-87). */
+export function formatWeekday(key: DateKey, style: 'long' | 'short' = 'long'): string {
+  const date = parseDateKey(key);
+  if (!date) throw new RangeError(`Invalid date "${key}".`);
+  return (style === 'short' ? WEEKDAY_SHORT : WEEKDAY_NAMES)[date.getDay()] ?? '';
 }
 
 /** The Monday of the week containing `key` (D-25: weeks run Monday–Sunday). Throws if invalid. */

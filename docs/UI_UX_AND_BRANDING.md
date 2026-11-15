@@ -349,6 +349,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Empty state:** "No transactions in this period" for the whole screen; if there is income but no expenses, the category card says "No expenses in this period".
 - **Accessibility:** Each chart has a text summary readable by screen readers (e.g. "November: income Rs 50,000, expenses Rs 32,450").
 - **Errors:** Load failure → error banner with Try again.
+- **Implementation (Phase 6, D-86, D-87):** Charts use existing colour tokens and show no y-axis numbers. Tapping a bar shows its exact amounts in a line under the chart ("November: income Rs 50,000, expenses Rs 32,450", "Monday Rs 1,500"; before a tap "Tap a bar to see its amounts."). Percentages have one decimal, dropped when it is 0 (`50 %`, `33.3 %`). Chart summaries for TalkBack: "Income vs. expenses, June to November 2026. June: income Rs 0, expenses Rs 0; …", "Daily expenses, 9–15 Nov 2026. Monday Rs 1,500; …", "Spending by category, total Rs 10,000. Food Rs 5,000, 50 percent; …".
 
 ### 5.8 Settings
 - **Purpose:** Preferences and data management.
