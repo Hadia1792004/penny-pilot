@@ -45,8 +45,13 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   on-phone Diagnostics run (28/28) passed and acceptance criteria are met, with TC-BUD-06 and
   TC-BUD-07 automated only. Tagged `phase-5-complete` on merge commit `5eac156` (14 November
   2026). Decisions D-79 … D-84 (D-68 … D-78 are reserved for CHANGE_REQUEST_CR-01.md, still
-  under review). Every screen except Reports uses the real database; Reports still shows sample
-  data until Phase 6.
+  under review).
+- **Phase 6** (reports) is complete and merged into `main` (PR #11); all device tests
+  (TC-REP-01 … 09, themes, largest font) and the on-phone Diagnostics run (28/28) passed and
+  acceptance criteria are met. Task 6 (trend line) was not done and the narrow bar tap targets
+  are an accepted gap (D-90). Tagged `phase-6-complete` on merge commit `6f79c5f` (15 November
+  2026). Decisions D-85 … D-90. Every screen uses the real database; the Phase 2 sample data is
+  removed (D-88).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything

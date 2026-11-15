@@ -131,3 +131,5 @@ Acceptance criteria met: **Yes** (15 November 2026, recorded from the student's 
 Notes for review:
 - TC-REP-01 to 09, P6-02 and P6-03 were reported as passed together; the individual observations (for example the TC-REP-02 figures and the TalkBack announcements in TC-REP-09) were not reported.
 - The device (phone model, Android version, Expo Go version) and whether the P6-00 deletion warning appeared were not reported; the Device line above is still blank.
+
+PR #11 was merged into `main` on 15 November 2026 (merge commit `6f79c5f`) after CI passed on `0cc4953` (79 suites, 1,410 tests; expo-doctor 20/20). The post-merge smoke test (TESTING_STRATEGY.md §8) was reported Pass by the student on 15 November 2026; the individual steps were not reported. It was run on a working copy at `0cc4953`, whose files are identical to the merge commit (same tree). Tagged `phase-6-complete` on the merge commit `6f79c5f` on 15 November 2026, with the student's confirmation.
