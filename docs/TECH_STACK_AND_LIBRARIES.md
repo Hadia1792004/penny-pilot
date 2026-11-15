@@ -169,7 +169,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 | 1 | Project template (Expo SDK as confirmed by the §6 gate), `jest-expo`, `jest` (30.x for SDK 58), `@types/jest` (same major), `@testing-library/react-native` (14.1+), `test-renderer` (line matching React, 1.3.x for React 19.3), `@react-native/jest-preset` (only if required), ESLint (via `npx expo lint`), Prettier. Set `"strict": true` in `tsconfig.json`. | Recorded 10 Nov 2026 — see §7.1 |
 | 2 | `@expo-google-fonts/inter` (`expo-font` from template) | Recorded 11 Nov 2026 — see §7.2 |
 | 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | Recorded 12 Nov 2026 — see §7.3 (`date-fns` not installed yet, D-59) |
-| 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | _to be recorded_ |
+| 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | Recorded 14 Nov 2026 — see §7.4 (`date-fns` not installed, D-85) |
 | 7 (stretch) | `expo-file-system`, `expo-sharing` | _to be recorded_ |
 | 9 | `eas-cli` (run with `npx`) — only after the EAS Free-plan re-check in §6.1 | _to be recorded_ |
 
@@ -222,6 +222,17 @@ Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are im
 | @react-native-community/datetimepicker | 9.2.1 (licence MIT; released 7 Sep 2026) | `npx expo install` — the version Expo SDK 58 expects, included in Expo Go. Its config plugin entry in `app.json` was not kept: it only applies custom dialog colours given as options (D-59). |
 | date-fns | **Not installed** | Phase 3 needs only day and month helpers, written in `src/lib/dates.ts` (D-59). Re-evaluated in Phase 6 for the Monday–Sunday week calculations. |
 | expo · expo-sqlite (updated, not added) | 58.0.25 · 58.0.17 (13 November 2026; from 58.0.24 · 58.0.16, both published 12 November 2026) | `npx expo install expo@~58.0.25 expo-sqlite@~58.0.17` — SDK 58 patch releases that `expo-doctor` in CI on PR #4 reported as expected (19/20). Only these two packages changed in `package-lock.json` (no package added or removed). expo-sqlite 58.0.17 changes native code only (statement reset after `SQLITE_BUSY`); its JavaScript is unchanged and it still bundles SQLite **3.53.3**. expo 58.0.25 changes the `fetch` response code, which Hisaab does not use, and its SDK module list. The `"expo-sqlite"` plugin entry the command added to `app.json` again was not kept (see the expo-sqlite row above, D-59). Phase 3 device tests ran on 58.0.24 · 58.0.16; Expo Go runs the same JavaScript with either version. |
+
+### 7.4 Phase 6 installed versions (14 November 2026)
+
+| Package | Installed | How |
+|---|---|---|
+| react-native-gifted-charts | 1.4.81 (licence MIT; latest release, 5 October 2026; regular releases from 1.4.74 in February 2026) | `npm install react-native-gifted-charts@1.4.81 --save-exact` (pure JS over SVG, not pinned by Expo; pinned exactly like `react-hook-form`). Adds `gifted-charts-core` 0.1.83 (MIT, pure JS). Declares `expo-linear-gradient` and `react-native-linear-gradient` as optional peers; the latter is a native module not in Expo Go and is not installed. |
+| react-native-svg | 15.16.0 (licence MIT; released 15 October 2026) | `npx expo install react-native-svg` — the version Expo SDK 58 expects (`bundledNativeModules.json`); included in Expo Go. Adds small CSS-parsing helpers (`css-select`, `css-tree`, `domutils` and their dependencies). |
+| expo-linear-gradient | 58.0.4 (licence MIT; maintained by Expo; released 11 November 2026) | `npx expo install expo-linear-gradient` — the version Expo SDK 58 expects; included in Expo Go. **Required although Hisaab draws no gradients:** the chart library's bar chart loads a gradient module when it is imported (`dist/Components/common/LinearGradient.js`) and throws "Gradient package was not found" without one. An SDK 58 patch release three days old at install time, accepted like the Phase 3 Expo patch updates. |
+| date-fns | **Not installed** (D-85) | Re-evaluated as planned (D-59): the Monday–Sunday week ranges and period labels Reports needs are small pure helpers in `src/lib/dates.ts`, with unit tests. |
+
+`npx expo install` added no config plugin to `app.json`. Checks after installing: `npx expo install --check` — *Dependencies are up to date*; `npx expo-doctor@1.21.6` — *20/20 checks passed* (both needed a second run after network errors reaching the Expo API); `npm audit` — the same 28 findings as before (1 low, 27 moderate, all in Expo, Jest and ESLint tooling; none in the new packages; no automatic fix applied). Android bundle with a chart on screen: 1,405 → 1,573 modules, 3.9 → 4.5 MB. Device check P6-01 (a temporary bar chart and donut in Diagnostics, removed before the commit) reported Pass by the student on 14 November 2026.
 
 **TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
 

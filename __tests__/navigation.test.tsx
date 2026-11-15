@@ -39,7 +39,8 @@ describe('navigation', () => {
     ['/transactions', 'Transactions'],
     // The month switcher shows at once; the budgets load from the database after it (D-82).
     ['/budgets', formatMonthYear(new Date())],
-    ['/reports', 'Spending by category'],
+    // The period switcher shows at once; the report loads from the database after it (D-88).
+    ['/reports', formatMonthYear(new Date())],
     ['/settings', 'Manage categories'],
     ['/transaction/new', 'Category'],
     ['/transaction/1', 'Category'],

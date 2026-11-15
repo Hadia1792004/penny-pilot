@@ -117,11 +117,14 @@ src/components/ui/       Design system: AppText, Button, IconButton, Icon, Card,
                          EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, Screen,
                          FloatingAddButton (+ index.ts)
 src/components/common/   CategoryIcon, CategoryTile, CategoryRow, TransactionRow, BudgetRow,
-                         SectionHeader, StatCard, BalanceCard, SampleDataNote, DatabaseErrorView
+                         SectionHeader, StatCard, BalanceCard, DatabaseErrorView
                          (+ index.ts)
 src/features/            transactions/components (TransactionForm, FilterSheet),
                          budgets/components (BudgetSnapshotCard, SetBudgetSheet),
                          categories/components (CategoryForm)
+src/features/reports/    services/reportService.ts (loadReport — D-86), hooks/useReport.ts,
+                         components/ (MonthBarChart, DailyBarChart, CategoryDonut — D-87),
+                         chartSummaries.ts (TalkBack summaries, formatShareTenths)
 src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
                          migrations/ (001_initial.ts, index.ts), seed.ts (frozen defaults — D-56),
@@ -135,8 +138,8 @@ src/features/transactions/ services/transactionService.ts, hooks/ (useTransactio
                          useDashboard), components/TransactionForm.tsx (React Hook Form + Zod)
 src/features/categories/ categoryVisual.ts (stored icon/colour → typed UI values)
 src/validation/          settings.ts, transaction.ts (form and service schemas)
-src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46),
-                         sampleData.ts (screens not yet on the database, until Phases 4–6)
+src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46);
+                         the Phase 2 sample data was removed in Phase 6 (D-88)
 src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text)
 src/theme/               colors.ts (semantic + category), tokens.ts (spacing, radius, size,
                          elevation, opacity, duration, typography), fonts.ts, useTheme.ts,
@@ -264,7 +267,8 @@ Rules:
   where colours matter.
 - Wrap components in `AppProviders` from `@/test/providers` (safe area, theme, toasts) or just
   `ThemeProvider`. Test the pressed state with `touchEvent()` from `@/test/press`
-  (`responderGrant` / `responderRelease`). Test empty states by mocking `@/constants/sampleData`.
+  (`responderGrant` / `responderRelease`). Test empty states with `renderApp()` on an empty or
+  seeded database.
 - Route tests render the app with `renderApp()` from `@/test/renderApp` (an onboarded database);
   use `renderApp({ onboarded: false })` to start like a fresh install (D-58).
 - Router tests: the native-stack header title is a prop of the header config, not text, and a

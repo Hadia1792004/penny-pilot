@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   SectionList,
   StyleSheet,
@@ -33,7 +33,9 @@ import {
 import {
   activeFilterChips,
   DEFAULT_HISTORY_FILTERS,
+  filtersForCategoryPeriod,
   groupHistory,
+  type CategoryPeriodParams,
   type HistoryFilters,
   type HistorySection,
 } from '@/features/transactions/services/query';
@@ -70,6 +72,31 @@ export default function TransactionsScreen() {
   const [filters, setFilters] = useState<HistoryFilters>(DEFAULT_HISTORY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const query = useMemo(() => ({ ...filters, search }), [filters, search]);
+  const { categoryId, start, end } = useLocalSearchParams<CategoryPeriodParams>();
+  const navigation = useNavigation<{ setParams: (params: CategoryPeriodParams) => void }>();
+
+  // A Reports category tap (TC-REP-08, D-89) replaces the filters and search with that category
+  // and period, once per link (state adjusted while rendering, not in an effect). The parameters
+  // are then cleared, so the same tap later is a new link and applies again.
+  const link =
+    categoryId === undefined && start === undefined && end === undefined
+      ? null
+      : JSON.stringify([categoryId, start, end]);
+  const [appliedLink, setAppliedLink] = useState<string | null>(null);
+  if (link !== appliedLink) {
+    setAppliedLink(link);
+    const next = link === null ? null : filtersForCategoryPeriod({ categoryId, start, end });
+    if (next) {
+      setFilters(next);
+      setSearchText('');
+    }
+  }
+  useEffect(() => {
+    // This tab's own parameters (the global `router.setParams` would change the root route).
+    if (link !== null)
+      navigation.setParams({ categoryId: undefined, start: undefined, end: undefined });
+  }, [link, navigation]);
+
   const history = useHistory(query);
   const categories = useHistoryCategories();
   const today = todayKey();

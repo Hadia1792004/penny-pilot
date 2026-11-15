@@ -145,6 +145,17 @@ export function mulDiv(a: number, b: number, c: number): number {
 }
 
 /**
+ * `round(a × b / c)` with halves rounded up, exact like `mulDiv` (DATABASE_DESIGN.md §6.5: rounded
+ * variants are built from the same helper). For display values only (category shares, D-86).
+ */
+export function mulDivRound(a: number, b: number, c: number): number {
+  const quotient = mulDiv(a, b, c);
+  // Remainder r = a × b − quotient × c, compared with c / 2 as 2r ≥ c, all in BigInt.
+  const remainder = BigInt(a) * BigInt(b) - BigInt(quotient) * BigInt(c);
+  return remainder * 2n >= BigInt(c) ? quotient + 1 : quotient;
+}
+
+/**
  * Transaction amount for lists: income `+Rs 25,000`, expense `−Rs 450` (§6.3).
  * `minor` is the stored (positive) transaction amount.
  */

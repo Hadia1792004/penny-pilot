@@ -4,8 +4,8 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 5 — Budgets is complete (merged into `main`, tagged `phase-5-complete`). Phase 6 has not started.**
-> Transactions, categories and budgets are saved in a local SQLite database: Add/Edit Transaction, Home (including the budget snapshot), the Transactions history, the category screens and Budgets use real data; Reports still shows **hard-coded sample data** until Phase 6. Automated checks, all Phase 5 device tests and the on-phone Diagnostics (28/28) pass ([Phase 5 test report](docs/test-reports/phase-5.md); TC-BUD-06 and TC-BUD-07 automated only). Phases 1–5 are complete and merged into `main` ([Phase 1](docs/test-reports/phase-1.md), [Phase 2](docs/test-reports/phase-2.md), [Phase 3](docs/test-reports/phase-3.md) and [Phase 4](docs/test-reports/phase-4.md) test reports; two Phase 2 acceptance criteria accepted with documented gaps, D-51; Phase 3 device cases that need later features deferred, D-52). Reports and settings logic arrive in Phases 6–7 — features below are **planned** for Version 1.
+> **Project status: Phase 6 — Reports is complete on the `phase-6/reports` branch (acceptance criteria met; awaiting merge into `main`). Phase 5 — Budgets is complete (merged into `main`, tagged `phase-5-complete`).**
+> Transactions, categories and budgets are saved in a local SQLite database: Add/Edit Transaction, Home (including the budget snapshot), the Transactions history, the category screens, Budgets and Reports (weekly and monthly charts, category breakdown) use real data; the Phase 2 sample data has been removed. Automated checks, all Phase 5 device tests and the on-phone Diagnostics (28/28) pass ([Phase 5 test report](docs/test-reports/phase-5.md); TC-BUD-06 and TC-BUD-07 automated only). Phases 1–5 are complete and merged into `main` ([Phase 1](docs/test-reports/phase-1.md), [Phase 2](docs/test-reports/phase-2.md), [Phase 3](docs/test-reports/phase-3.md) and [Phase 4](docs/test-reports/phase-4.md) test reports; two Phase 2 acceptance criteria accepted with documented gaps, D-51; Phase 3 device cases that need later features deferred, D-52). Phase 6: automated checks, all TC-REP device tests, the theme and font-size checks and the on-phone Diagnostics (28/28) pass ([Phase 6 test report](docs/test-reports/phase-6.md); the optional trend line is not done in Phase 6 and the narrow bar tap targets are an accepted gap, D-90). Settings logic arrives in Phase 7 — features below are **planned** for Version 1.
 
 ---
 
@@ -89,7 +89,7 @@ hisaab-expense-tracker/
 │   ├── components/common/      CategoryTile, TransactionRow, BudgetRow, SectionHeader, StatCard, BalanceCard
 │   ├── features/               Screen-specific parts: transaction form and filters, budget sheet, category form
 │   ├── providers/              ToastProvider
-│   ├── constants/              App name and version, default categories, shared limits, Phase 2 sample data
+│   ├── constants/              App name and version, default categories, shared limits
 │   ├── lib/                    Pure helpers: dates, money (integer paisa parsing and formatting)
 │   ├── theme/                  Colour (incl. category), typography, spacing, size and motion tokens;
 │   │                           Inter fonts; ThemeProvider and useTheme()
@@ -162,7 +162,7 @@ If the phone cannot reach the PC (common on university Wi-Fi), use `npx expo sta
 | 3 | Database and transactions | 🟢 Complete — merged into `main` (PR #4); all automated checks, device tests and the on-phone Diagnostics (28/28) passed; acceptance criteria met (device cases for later features deferred, D-52); tagged `phase-3-complete` (`4fb76cb`) — [test report](docs/test-reports/phase-3.md) |
 | 4 | Categories and history | 🟢 Complete — merged into `main` (PR #6); all automated checks, device tests and the on-phone Diagnostics (28/28) passed; acceptance criteria met (TC-CAT-12 moved to Phase 5, D-61); tagged `phase-4-complete` (`32b4351`) — [test report](docs/test-reports/phase-4.md) |
 | 5 | Budgets | 🟢 Complete — merged into `main` (PR #9); all automated checks, device tests and the on-phone Diagnostics (28/28) passed; acceptance criteria met (TC-BUD-06 and TC-BUD-07 automated only); tagged `phase-5-complete` (`5eac156`) — [test report](docs/test-reports/phase-5.md) |
-| 6 | Reports | ⚪ Not started |
+| 6 | Reports | 🟢 Complete on `phase-6/reports` — awaiting merge into `main`; all automated checks (79 suites, 1,410 tests), device tests TC-REP-01–09, P6-02, P6-03 and the on-phone Diagnostics (28/28) passed; acceptance criteria met (task 6, trend line, not done; bar tap-target gap accepted — D-90) — [test report](docs/test-reports/phase-6.md) |
 | 7 | Settings and themes | ⚪ Not started |
 | 8 | Testing and fixes | ⚪ Not started |
 | 9 | Release and delivery | ⚪ Not started |

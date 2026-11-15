@@ -1,6 +1,7 @@
 import {
   activeFilterChips,
   DEFAULT_HISTORY_FILTERS,
+  filtersForCategoryPeriod,
   groupHistory,
   isValidCustomRange,
   keepCategoriesOfType,
@@ -218,5 +219,38 @@ describe('groupHistory (FR-HIS-01, D-66)', () => {
 
   it('leaves the net empty if SQL has none for a date', () => {
     expect(groupHistory([row(1, '2026-11-12')], [], 'oldest')[0]?.netMinor).toBeNull();
+  });
+});
+
+describe('filtersForCategoryPeriod (TC-REP-08, D-89)', () => {
+  it('filters by the category and the period, everything else at the defaults', () => {
+    expect(
+      filtersForCategoryPeriod({ categoryId: '5', start: '2026-11-01', end: '2026-11-15' }),
+    ).toEqual({
+      ...DEFAULT_HISTORY_FILTERS,
+      categoryIds: [5],
+      range: { start: '2026-11-01', end: '2026-11-15' },
+    });
+  });
+
+  it('accepts a single-day period', () => {
+    expect(
+      filtersForCategoryPeriod({ categoryId: '1', start: '2026-11-09', end: '2026-11-09' })?.range,
+    ).toEqual({ start: '2026-11-09', end: '2026-11-09' });
+  });
+
+  it.each([
+    [{}],
+    [{ categoryId: '5', start: '2026-11-01' }],
+    [{ categoryId: '0', start: '2026-11-01', end: '2026-11-15' }],
+    [{ categoryId: '-3', start: '2026-11-01', end: '2026-11-15' }],
+    [{ categoryId: '2.5', start: '2026-11-01', end: '2026-11-15' }],
+    [{ categoryId: 'food', start: '2026-11-01', end: '2026-11-15' }],
+    [{ categoryId: '99999999999999999999', start: '2026-11-01', end: '2026-11-15' }],
+    [{ categoryId: '5', start: '2026-02-30', end: '2026-03-15' }],
+    [{ categoryId: '5', start: '2026-11-15', end: '2026-11-01' }],
+    [{ categoryId: ['5', '6'], start: '2026-11-01', end: '2026-11-15' }],
+  ])('ignores %o', (params) => {
+    expect(filtersForCategoryPeriod(params)).toBeNull();
   });
 });

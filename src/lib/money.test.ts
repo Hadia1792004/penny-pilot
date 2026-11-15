@@ -9,6 +9,7 @@ import {
   formatTransactionAmountForSpeech,
   MINUS_SIGN,
   mulDiv,
+  mulDivRound,
   parseAmountToMinor,
 } from './money';
 
@@ -258,5 +259,31 @@ describe('formatSignedMinor', () => {
     [0, 'Rs 0'],
   ])('formats %d as %p', (minor, text) => {
     expect(formatSignedMinor(minor)).toBe(text);
+  });
+});
+
+describe('mulDivRound (§6.4 category share, D-86)', () => {
+  it.each([
+    [500000, 1000, 1000000, 500], // TC-REP-05: 50.0 %
+    [300000, 1000, 1000000, 300],
+    [1, 1000, 3, 333], // 333.33 → 333
+    [2, 1000, 3, 667], // 666.67 → 667
+    [1, 1, 2, 1], // half rounds up
+    [1, 1, 4, 0], // a quarter rounds down
+    [3, 1, 4, 1], // three quarters round up
+    [0, 1000, 7, 0],
+  ])('round(%p × %p / %p) = %p', (a, b, c, expected) => {
+    expect(mulDivRound(a, b, c)).toBe(expected);
+  });
+
+  it('is exact beyond the safe integer range', () => {
+    const a = Number.MAX_SAFE_INTEGER;
+    const exact = (BigInt(a) * 1000n * 2n + 7n) / 14n; // round half up of a × 1000 / 7
+    expect(mulDivRound(a, 1000, 7)).toBe(Number(exact));
+  });
+
+  it('rejects what mulDiv rejects', () => {
+    expect(() => mulDivRound(1, 1000, 0)).toThrow(RangeError);
+    expect(() => mulDivRound(-1, 1000, 3)).toThrow(RangeError);
   });
 });

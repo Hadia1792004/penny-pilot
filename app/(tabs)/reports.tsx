@@ -1,114 +1,168 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CategoryIcon, SampleDataNote, SectionHeader } from '@/components/common';
-import { AppText, Card, EmptyState, IconButton, Screen, SegmentedControl } from '@/components/ui';
+import { CategoryIcon, SectionHeader } from '@/components/common';
 import {
-  SAMPLE_TRANSACTIONS,
-  SAMPLE_WEEK_LABEL,
-  sampleCategory,
-  sampleCategoryShares,
-  sampleTotals,
-  type CategoryShare,
-} from '@/constants/sampleData';
-import { formatMonthYear } from '@/lib/dates';
+  AppText,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  IconButton,
+  Screen,
+  SegmentedControl,
+  Skeleton,
+} from '@/components/ui';
+import { toCategoryVisual } from '@/features/categories/categoryVisual';
+import { formatShareTenths } from '@/features/reports/chartSummaries';
+import { CategoryDonut, DailyBarChart, MonthBarChart } from '@/features/reports/components';
+import { useReport } from '@/features/reports/hooks/useReport';
+import {
+  currentPeriod,
+  EARLIEST_REPORT_MONTH,
+  EARLIEST_REPORT_WEEK,
+  periodDateRange,
+  type Report,
+  type ReportCategory,
+  type ReportPeriod,
+} from '@/features/reports/services/reportService';
+import { addMonths, addWeeks, formatMonthKey, formatWeekRange } from '@/lib/dates';
 import { formatMinor, formatMinorForSpeech, formatSignedMinor } from '@/lib/money';
-import { useToast } from '@/providers/ToastProvider';
-import { radius, size, spacing, tabularNums, useTheme, type ColorName } from '@/theme';
-
-type Period = 'week' | 'month';
+import { opacity, radius, size, spacing, tabularNums, useTheme, type ColorName } from '@/theme';
 
 const PERIOD_OPTIONS = [
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
 ] as const;
 
-// Placeholder area where the Phase 6 charts will be drawn.
-const CHART_HEIGHT = spacing.xxxl * 3;
 const SHARE_BAR_HEIGHT = spacing.xs;
+const SKELETON_CARDS = 2;
 
-/** Reports — UI_UX_AND_BRANDING.md §5.7, with Phase 2 sample data and chart placeholders. */
+/** "November 2026" or "9–15 Nov 2026" (§5.7, D-86). */
+function periodLabel(period: ReportPeriod): string {
+  return period.kind === 'week' ? formatWeekRange(period.monday) : formatMonthKey(period.month);
+}
+
+/** The period before or after `period` (`step` −1 or 1). */
+function movePeriod(period: ReportPeriod, step: -1 | 1): ReportPeriod {
+  return period.kind === 'week'
+    ? { kind: 'week', monday: addWeeks(period.monday, step) }
+    : { kind: 'month', month: addMonths(period.month, step) };
+}
+
+function isSamePeriod(a: ReportPeriod, b: ReportPeriod): boolean {
+  if (a.kind === 'week') return b.kind === 'week' && a.monday === b.monday;
+  return b.kind === 'month' && a.month === b.month;
+}
+
+function isEarliest(period: ReportPeriod): boolean {
+  return period.kind === 'week'
+    ? period.monday <= EARLIEST_REPORT_WEEK
+    : period.month <= EARLIEST_REPORT_MONTH;
+}
+
+/**
+ * Reports — UI_UX_AND_BRANDING.md §5.7, FR-REP-01–07, on the real database (D-86 – D-88). Opens on
+ * the current month; switching Week/Month starts again at the current week or month.
+ */
 export default function ReportsScreen() {
-  const { showToast } = useToast();
-  const [period, setPeriod] = useState<Period>('month');
-  const transactions = SAMPLE_TRANSACTIONS.filter(
-    (transaction) => period === 'month' || transaction.inCurrentWeek,
-  );
-  const totals = sampleTotals(transactions);
-  const shares = sampleCategoryShares(transactions);
-  const periodLabel = period === 'month' ? formatMonthYear(new Date()) : SAMPLE_WEEK_LABEL;
+  const [period, setPeriod] = useState<ReportPeriod>(() => currentPeriod('month'));
+  const report = useReport(period);
+  const isCurrent = isSamePeriod(period, currentPeriod(period.kind));
+  const unit = period.kind === 'week' ? 'week' : 'month';
 
   return (
-    <Screen title="Reports">
+    <Screen
+      title="Reports"
+      onRefresh={report.refresh}
+      refreshing={report.status === 'ready' && report.refreshing === true}
+    >
       <SegmentedControl
         options={PERIOD_OPTIONS}
-        value={period}
-        onChange={setPeriod}
+        value={period.kind}
+        onChange={(kind) => setPeriod(currentPeriod(kind))}
         accessibilityLabel="Report period"
       />
       <View style={styles.periodSwitcher}>
         <IconButton
           icon="chevron-back"
-          accessibilityLabel={period === 'month' ? 'Previous month' : 'Previous week'}
-          onPress={() => showToast('Earlier periods arrive in Phase 6.')}
+          accessibilityLabel={`Previous ${unit}`}
+          onPress={() => setPeriod(movePeriod(period, -1))}
+          disabled={isEarliest(period)}
         />
         <AppText variant="title" accessibilityRole="header">
-          {periodLabel}
+          {periodLabel(period)}
         </AppText>
         {/* The current period is the latest one (TC-REP-07). */}
         <IconButton
           icon="chevron-forward"
-          accessibilityLabel={period === 'month' ? 'Next month' : 'Next week'}
-          onPress={() => {}}
-          disabled
+          accessibilityLabel={`Next ${unit}`}
+          onPress={() => setPeriod(movePeriod(period, 1))}
+          disabled={isCurrent}
         />
       </View>
 
-      {totals.count === 0 ? (
-        <EmptyState
-          icon="bar-chart-outline"
-          title="No transactions in this period"
-          message="Weekly and monthly charts of your income and spending will appear here."
-        />
-      ) : (
-        <>
-          <Card style={styles.summary}>
-            <SummaryItem label="Income" minor={totals.incomeMinor} color="income" />
-            <SummaryItem label="Expenses" minor={totals.expenseMinor} color="expense" />
-            <SummaryItem label="Net" minor={totals.netMinor} color="textPrimary" signed />
-          </Card>
-
-          <ChartPlaceholder
-            title={period === 'month' ? 'Income vs. expenses' : 'Daily expenses'}
-            summary={`${periodLabel}: income ${formatMinor(totals.incomeMinor)}, expenses ${formatMinor(
-              totals.expenseMinor,
-            )}`}
-          />
-
-          <Card style={styles.card}>
-            <AppText variant="title">Spending by category</AppText>
-            {shares.length === 0 ? (
-              <AppText color="textSecondary">No expenses in this period</AppText>
-            ) : (
-              <>
-                <ChartPlaceholder
-                  embedded
-                  title="Spending by category"
-                  summary={`Total expenses ${formatMinor(totals.expenseMinor)}`}
-                />
-                <SectionHeader title="Categories" />
-                {shares.map((share) => (
-                  <CategoryShareRow key={share.categoryName} share={share} />
-                ))}
-              </>
-            )}
-          </Card>
-          <SampleDataNote>
-            Sample data. Charts and earlier periods arrive in Phase 6.
-          </SampleDataNote>
-        </>
-      )}
+      {report.status === 'error' ? (
+        <ErrorBanner message="Couldn't load your reports." onRetry={report.retry} />
+      ) : null}
+      {report.status !== 'ready' ? <ReportPlaceholders /> : null}
+      {report.status === 'ready' ? <ReportContent data={report.data} /> : null}
     </Screen>
+  );
+}
+
+/** Summary, charts and the ranked categories of a loaded report; one empty state without data. */
+function ReportContent({ data }: { data: Report }) {
+  const { totals, period, categories } = data;
+  if (!data.hasTransactions) {
+    return (
+      <EmptyState
+        icon="bar-chart-outline"
+        title="No transactions in this period"
+        message="Weekly and monthly charts of your income and spending will appear here."
+      />
+    );
+  }
+
+  return (
+    <>
+      <Card style={styles.summary}>
+        <SummaryItem label="Income" minor={totals.incomeMinor} color="income" />
+        <SummaryItem label="Expenses" minor={totals.expenseMinor} color="expense" />
+        <SummaryItem label="Net" minor={totals.netMinor} color="textPrimary" signed />
+      </Card>
+
+      <Card style={styles.card}>
+        <AppText variant="title">
+          {period.kind === 'month' ? 'Income vs. expenses' : 'Daily expenses'}
+        </AppText>
+        {period.kind === 'month' && data.monthSeries ? (
+          <MonthBarChart series={data.monthSeries} />
+        ) : null}
+        {period.kind === 'week' && data.dailySeries ? (
+          <DailyBarChart monday={period.monday} series={data.dailySeries} />
+        ) : null}
+      </Card>
+
+      <Card style={styles.card}>
+        <AppText variant="title">Spending by category</AppText>
+        {categories.length === 0 ? (
+          <AppText color="textSecondary">No expenses in this period</AppText>
+        ) : (
+          <>
+            <CategoryDonut expenseMinor={totals.expenseMinor} categories={categories} />
+            <SectionHeader title="Categories" />
+            {categories.map((category) => (
+              <CategoryShareRow
+                key={category.categoryId}
+                category={category}
+                onPress={() => openTransactions(category.categoryId, period)}
+              />
+            ))}
+          </>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -145,74 +199,73 @@ function SummaryItem({
   );
 }
 
-/**
- * Where the Phase 6 chart will be drawn. Its text summary is what TalkBack reads for the chart
- * (§5.7 accessibility), and it is also shown on screen.
- */
-function ChartPlaceholder({
-  title,
-  summary,
-  embedded = false,
-}: {
-  title: string;
-  summary: string;
-  embedded?: boolean;
-}) {
-  const { colors } = useTheme();
-  const content = (
-    <>
-      {embedded ? null : <AppText variant="title">{title}</AppText>}
-      <View
-        accessible
-        accessibilityLabel={`${title} chart. ${summary}`}
-        style={[styles.chart, { backgroundColor: colors.surfaceAlt }]}
-      >
-        <AppText color="textSecondary" style={styles.centered}>
-          {summary}
-        </AppText>
-        <AppText variant="caption" color="textMuted">
-          The chart arrives in Phase 6.
-        </AppText>
-      </View>
-    </>
-  );
-  return embedded ? content : <Card style={styles.card}>{content}</Card>;
+/** Transactions filtered by the category and the period's days (§5.7, TC-REP-08, D-89). */
+function openTransactions(categoryId: number, period: ReportPeriod) {
+  const { start, end } = periodDateRange(period);
+  router.navigate({
+    pathname: '/transactions',
+    params: { categoryId: String(categoryId), start, end },
+  });
 }
 
-/** Ranked list row (§5.7): tile, name, amount, % of expenses and a thin bar. */
-function CategoryShareRow({ share }: { share: CategoryShare }) {
+/**
+ * Ranked list row (§5.7): tile, name, amount, % of expenses (D-87) and a thin bar; a tap opens
+ * the category's transactions in the period (D-89).
+ */
+function CategoryShareRow({
+  category,
+  onPress,
+}: {
+  category: ReportCategory;
+  onPress: () => void;
+}) {
   const { colors, categoryColors } = useTheme();
-  const category = sampleCategory(share.categoryName);
+  const visual = toCategoryVisual(category);
+  const share = formatShareTenths(category.shareTenths);
   return (
-    <View
-      style={styles.shareRow}
-      accessible
-      accessibilityLabel={`${share.categoryName}, ${formatMinorForSpeech(share.amountMinor)}, ${share.percent} percent of expenses`}
+    <Pressable
+      style={({ pressed }) => [styles.shareRow, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${category.name}, ${formatMinorForSpeech(category.amountMinor)}, ${share} percent of expenses`}
+      accessibilityHint="Shows these transactions"
+      onPress={onPress}
     >
-      <CategoryIcon icon={category.icon} color={category.color} />
+      <CategoryIcon icon={visual.icon} color={visual.color} />
       <View style={styles.shareText}>
         <View style={styles.shareLine}>
           <AppText style={styles.grow} numberOfLines={1}>
-            {share.categoryName}
+            {category.name}
           </AppText>
           <AppText variant="bodyStrong" style={tabularNums}>
-            {formatMinor(share.amountMinor)}
+            {formatMinor(category.amountMinor)}
           </AppText>
         </View>
         <View style={styles.shareLine}>
           <View style={[styles.shareTrack, { backgroundColor: colors.surfaceAlt }]}>
+            {/* The formatted share is the bar width, so the screen does no arithmetic. */}
             <View
               style={[
                 styles.shareFill,
-                { width: `${share.percent}%`, backgroundColor: categoryColors[category.color] },
+                { width: `${share}%`, backgroundColor: categoryColors[visual.color] },
               ]}
             />
           </View>
           <AppText variant="caption" color="textSecondary" style={tabularNums}>
-            {`${share.percent}%`}
+            {`${share} %`}
           </AppText>
         </View>
       </View>
+    </Pressable>
+  );
+}
+
+function ReportPlaceholders() {
+  return (
+    <View accessible accessibilityLabel="Loading" style={styles.placeholders}>
+      <Skeleton height={size.listRowMinHeight} />
+      {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+        <Skeleton key={index} height={size.listRowMinHeight * 3} />
+      ))}
     </View>
   );
 }
@@ -222,15 +275,6 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', gap: spacing.md },
   summaryItem: { flex: 1, gap: spacing.xxs },
   card: { gap: spacing.md },
-  chart: {
-    minHeight: CHART_HEIGHT,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    padding: spacing.lg,
-  },
-  centered: { textAlign: 'center' },
   shareRow: {
     minHeight: size.listRowMinHeight,
     flexDirection: 'row',
@@ -242,4 +286,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   shareTrack: { flex: 1, height: SHARE_BAR_HEIGHT, borderRadius: radius.full, overflow: 'hidden' },
   shareFill: { height: '100%', borderRadius: radius.full },
+  placeholders: { gap: spacing.md },
+  pressed: { opacity: opacity.pressed },
 });

@@ -347,7 +347,7 @@ JavaScript numbers represent integers exactly only up to `Number.MAX_SAFE_INTEGE
 - Storing the **local date as text** avoids time-zone bugs (for example, a 1 a.m. expense in Pakistan appearing on the previous day if stored as UTC midnight).
 - Text dates in `YYYY-MM-DD` sort and compare correctly as strings, so range queries use `date >= :start AND date < :endExclusive`.
 - **Valid range:** `2000-01-01` to today (D-17). The database checks the format, the calendar validity (e.g. rejects `2026-02-30`) and the lower bound; the app checks "not in the future".
-- **Week:** Monday–Sunday (D-25), computed with `date-fns` (`weekStartsOn: 1`). *(Phase 3 needs no week calculation; `date-fns` is evaluated with Reports in Phase 6, D-59. Day and month helpers are in `src/lib/dates.ts`.)*
+- **Week:** Monday–Sunday (D-25), computed by `weekStart` and the other week helpers in `src/lib/dates.ts`; `date-fns` is not used (D-85). A week is identified by the date of its Monday. Day and month helpers are in the same file.
 - **Display:** "Today", "Yesterday", otherwise `Tue, 3 Nov` (current year) or `3 Nov 2025` (other years).
 - If the user changes the phone's date or time zone, existing transactions keep their stored dates.
 
