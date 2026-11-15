@@ -87,23 +87,23 @@ Start with `npm start -- --clear` on branch `phase-6/reports`. **No result is re
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-REP-01 | Reports → **Week** | Title is this week's Monday–Sunday (e.g. "9–15 Nov 2026"); "Daily expenses" chart with Mon … Sun | **Not run** |
-| TC-REP-02 | Reports → **Month** | Income, Expenses and Net equal this month's figures on Home; Net = income − expenses | **Not run** |
-| TC-REP-03 | Month view chart | Six months, oldest first; tapping a bar shows "{Month}: income Rs …, expenses Rs …" under the chart, matching that month; months without data show no bars | **Not run** |
-| TC-REP-04 | Week view chart | Seven bars Mon–Sun; days without expenses have no bar but keep their label; tapping a day shows "{Weekday} Rs …" | **Not run** |
-| TC-REP-05 | "Spending by category" card | Donut with the total in the centre; ranked list largest first, each row with amount and `N %`; the amounts add up to the total expenses | **Not run** |
-| TC-REP-06 | ‹ to a month or week without transactions; a period with income only (if available) | "No transactions in this period"; with income only, the category card says "No expenses in this period" | **Not run** |
-| TC-REP-07 | On the current month and week, look at › | › disabled; ‹ moves back and › returns | **Not run** |
-| TC-REP-08 | Tap a category in the ranked list (month view, then week view); press Android Back | Transactions opens with that category's chip and a date-range chip for the period, showing only those rows; Back goes to Home and stays in the app (D-89) | **Not run** |
-| TC-REP-09 | TalkBack: each chart, a ranked row, the summary row | Charts read as their text summaries (e.g. "Income vs. expenses, … November: income Rs …, expenses Rs …"); a row reads "{Category}, … rupees, N percent of expenses", with the hint "Shows these transactions" | **Not run** |
+| TC-REP-01 | Reports → **Week** | Title is this week's Monday–Sunday (e.g. "9–15 Nov 2026"); "Daily expenses" chart with Mon … Sun | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-02 | Reports → **Month** | Income, Expenses and Net equal this month's figures on Home; Net = income − expenses | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-03 | Month view chart | Six months, oldest first; tapping a bar shows "{Month}: income Rs …, expenses Rs …" under the chart, matching that month; months without data show no bars | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-04 | Week view chart | Seven bars Mon–Sun; days without expenses have no bar but keep their label; tapping a day shows "{Weekday} Rs …" | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-05 | "Spending by category" card | Donut with the total in the centre; ranked list largest first, each row with amount and `N %`; the amounts add up to the total expenses | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-06 | ‹ to a month or week without transactions; a period with income only (if available) | "No transactions in this period"; with income only, the category card says "No expenses in this period" | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-07 | On the current month and week, look at › | › disabled; ‹ moves back and › returns | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-08 | Tap a category in the ranked list (month view, then week view); press Android Back | Transactions opens with that category's chip and a date-range chip for the period, showing only those rows; Back goes to Home and stays in the app (D-89) | **Pass** — reported by the student on 15 November 2026. |
+| TC-REP-09 | TalkBack: each chart, a ranked row, the summary row | Charts read as their text summaries (e.g. "Income vs. expenses, … November: income Rs …, expenses Rs …"); a row reads "{Category}, … rupees, N percent of expenses", with the hint "Shows these transactions" | **Pass** — reported by the student on 15 November 2026. |
 | TC-REP-10 | Trend line (FR-REP-08, *Could*) | Not done in Phase 6; remains available as Phase 7 task 6 (D-90) | **Not applicable** |
 
 ### Themes and accessibility (Reports)
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| P6-02 | Light and dark theme (Android display settings): Reports in both views, with data and empty | Charts, labels, readout, donut centre and ranked list readable in both themes | **Not run** |
-| P6-03 | Largest Android font size: Reports in both views | Nothing cut off or overlapping; summary row, chart labels and ranked rows usable; buttons reachable | **Not run** |
+| P6-02 | Light and dark theme (Android display settings): Reports in both views, with data and empty | Charts, labels, readout, donut centre and ranked list readable in both themes | **Pass** — reported by the student on 15 November 2026. |
+| P6-03 | Largest Android font size: Reports in both views | Nothing cut off or overlapping; summary row, chart labels and ranked rows usable; buttons reachable | **Pass** — reported by the student on 15 November 2026. |
 
 ## Defects found
 
@@ -122,8 +122,12 @@ Start with `npm start -- --clear` on branch `phase-6/reports`. **No result is re
 
 ## Conclusion
 
-Acceptance criteria met: **Not yet** — the automated checks pass (A1–A5, T1–T5), and P6-00 (Diagnostics 28/28) was reported Pass, but the other device tests (TC-REP-01 to 09, P6-02, P6-03) have not been run.
+Acceptance criteria met: **Yes** (15 November 2026, recorded from the student's reports) — the automated checks pass (A1–A5, T1–T5); P6-00 (Diagnostics 28/28), TC-REP-01 to 09, P6-02 and P6-03 were reported Pass on the phone. TC-REP-10 is not applicable (trend line not done, D-90). No defects are open; the bar tap-target width is an accepted known gap (D-90).
 
 - [x] Every chart value and list total equals the corresponding SQL total in tests (T2-4, T3-2, T3-3).
-- [x] Week view uses Monday–Sunday; month view uses calendar months (T2-1, T2-4, T4-1, T4-3).
-- [ ] All TC-REP cases pass on the phone — not run yet.
+- [x] Week view uses Monday–Sunday; month view uses calendar months (T2-1, T2-4, T4-1, T4-3; TC-REP-01, TC-REP-04 on the phone).
+- [x] All TC-REP cases pass on the phone (TC-REP-01 to 09; TC-REP-10 not applicable, D-90).
+
+Notes for review:
+- TC-REP-01 to 09, P6-02 and P6-03 were reported as passed together; the individual observations (for example the TC-REP-02 figures and the TalkBack announcements in TC-REP-09) were not reported.
+- The device (phone model, Android version, Expo Go version) and whether the P6-00 deletion warning appeared were not reported; the Device line above is still blank.
