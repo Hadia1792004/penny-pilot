@@ -3,7 +3,7 @@
 Date: 15 November 2026 | Tester: Claude Code (automated checks); device tests not yet run | Branch: `phase-6/reports` | Commit: `fab055b` | App version: 0.1.0
 Device: _to be filled in when the student runs the device tests_ | Expo Go / SDK: _to be filled in_ / SDK 58
 
-Scope: reports and analytics — [DEVELOPMENT_PHASES.md — Phase 6](../DEVELOPMENT_PHASES.md#phase-6--reports-and-analytics), tasks 1–5 in order. Task 6 (trend line, FR-REP-08 *Could*, TC-REP-10) is not implemented. Decisions: D-85 (chart libraries), D-86 (report service), D-87 (chart components), D-88 (Reports screen), D-89 (category → Transactions).
+Scope: reports and analytics — [DEVELOPMENT_PHASES.md — Phase 6](../DEVELOPMENT_PHASES.md#phase-6--reports-and-analytics), tasks 1–5 in order. Task 6 (trend line, FR-REP-08 *Could*, TC-REP-10) is not done in Phase 6 and remains available as Phase 7 task 6 (D-90). Decisions: D-85 (chart libraries), D-86 (report service), D-87 (chart components), D-88 (Reports screen), D-89 (category → Transactions), D-90 (scope close-out).
 
 ## Task 1 — Chart libraries (`6990db8`, D-85)
 
@@ -96,7 +96,7 @@ Start with `npm start -- --clear` on branch `phase-6/reports`. **No result is re
 | TC-REP-07 | On the current month and week, look at › | › disabled; ‹ moves back and › returns | **Not run** |
 | TC-REP-08 | Tap a category in the ranked list (month view, then week view); press Android Back | Transactions opens with that category's chip and a date-range chip for the period, showing only those rows; Back goes to Home and stays in the app (D-89) | **Not run** |
 | TC-REP-09 | TalkBack: each chart, a ranked row, the summary row | Charts read as their text summaries (e.g. "Income vs. expenses, … November: income Rs …, expenses Rs …"); a row reads "{Category}, … rupees, N percent of expenses", with the hint "Shows these transactions" | **Not run** |
-| TC-REP-10 | Trend line (FR-REP-08, *Could*) | Not implemented in Phase 6 (task 6 not done) | **Not applicable** |
+| TC-REP-10 | Trend line (FR-REP-08, *Could*) | Not done in Phase 6; remains available as Phase 7 task 6 (D-90) | **Not applicable** |
 
 ### Themes and accessibility (Reports)
 
@@ -113,9 +113,9 @@ Start with `npm start -- --clear` on branch `phase-6/reports`. **No result is re
 
 ## Known limitations
 
-- **Bar tap targets are narrower than 48 dp** (about 17 dp per bar in the month view at phone width). Tapping a bar is a sighted-user extra: TalkBack reads every amount from the chart summary (D-87). The student has not yet decided whether to record this as an accepted gap.
+- **Accepted gap: bar tap targets are narrower than 48 dp** (about 17 dp per bar in the month view at phone width; §6 asks for ≥ 48 × 48 dp). Tapping a bar only shows its amounts in the readout line; every amount is also in the chart's text summary, which TalkBack reads (D-87). Accepted by the student on 15 November 2026 (D-90); to be revisited in Phase 8 if needed.
 - Android Back from Transactions opened from Reports goes to Home, the existing tab behaviour, not back to Reports (D-89).
-- The trend line (FR-REP-08, *Could*) is not implemented.
+- The trend line (FR-REP-08, *Could*) is not done in Phase 6; it remains available as Phase 7 task 6 (D-90).
 - The chart library draws the donut's centre twice in the same place (library behaviour, invisible on screen).
 - Expo Go's floating developer-tools button can cover header actions; it is absent from release builds (see the Phase 4 report).
 - Performance and cold start are measured on the release build in Phases 8–9 (NFR-02, TC-PER-06).
