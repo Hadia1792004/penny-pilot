@@ -85,6 +85,28 @@ export function toHistoryQuery(filters: HistoryFilters, now: Date): HistoryQuery
   };
 }
 
+/** What a Reports category tap passes to Transactions as route parameters (TC-REP-08, D-89). */
+export type CategoryPeriodParams = {
+  categoryId?: string | string[];
+  start?: string | string[];
+  end?: string | string[];
+};
+
+/**
+ * The filters for a Reports category tap: that category and the period's days, everything else
+ * at the defaults (D-89). `null` unless the category is a positive whole number and the dates
+ * form a valid custom range, so a malformed link changes nothing.
+ */
+export function filtersForCategoryPeriod(params: CategoryPeriodParams): HistoryFilters | null {
+  const { categoryId, start, end } = params;
+  if (typeof categoryId !== 'string' || typeof start !== 'string' || typeof end !== 'string') {
+    return null;
+  }
+  const id = /^[1-9]\d*$/.test(categoryId) ? Number(categoryId) : NaN;
+  if (!Number.isSafeInteger(id) || !isValidCustomRange({ start, end })) return null;
+  return { ...DEFAULT_HISTORY_FILTERS, categoryIds: [id], range: { start, end } };
+}
+
 /** Labels of the preset ranges and the sorts, as shown in the filter sheet (§5.5). */
 export const RANGE_LABELS = {
   thisMonth: 'This month',

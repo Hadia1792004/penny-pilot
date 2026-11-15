@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CategoryIcon, SectionHeader } from '@/components/common';
 import {
@@ -20,13 +21,14 @@ import {
   currentPeriod,
   EARLIEST_REPORT_MONTH,
   EARLIEST_REPORT_WEEK,
+  periodDateRange,
   type Report,
   type ReportCategory,
   type ReportPeriod,
 } from '@/features/reports/services/reportService';
 import { addMonths, addWeeks, formatMonthKey, formatWeekRange } from '@/lib/dates';
 import { formatMinor, formatMinorForSpeech, formatSignedMinor } from '@/lib/money';
-import { radius, size, spacing, tabularNums, useTheme, type ColorName } from '@/theme';
+import { opacity, radius, size, spacing, tabularNums, useTheme, type ColorName } from '@/theme';
 
 const PERIOD_OPTIONS = [
   { value: 'week', label: 'Week' },
@@ -151,7 +153,11 @@ function ReportContent({ data }: { data: Report }) {
             <CategoryDonut expenseMinor={totals.expenseMinor} categories={categories} />
             <SectionHeader title="Categories" />
             {categories.map((category) => (
-              <CategoryShareRow key={category.categoryId} category={category} />
+              <CategoryShareRow
+                key={category.categoryId}
+                category={category}
+                onPress={() => openTransactions(category.categoryId, period)}
+              />
             ))}
           </>
         )}
@@ -193,16 +199,36 @@ function SummaryItem({
   );
 }
 
-/** Ranked list row (§5.7): tile, name, amount, % of expenses (D-87) and a thin bar. */
-function CategoryShareRow({ category }: { category: ReportCategory }) {
+/** Transactions filtered by the category and the period's days (§5.7, TC-REP-08, D-89). */
+function openTransactions(categoryId: number, period: ReportPeriod) {
+  const { start, end } = periodDateRange(period);
+  router.navigate({
+    pathname: '/transactions',
+    params: { categoryId: String(categoryId), start, end },
+  });
+}
+
+/**
+ * Ranked list row (§5.7): tile, name, amount, % of expenses (D-87) and a thin bar; a tap opens
+ * the category's transactions in the period (D-89).
+ */
+function CategoryShareRow({
+  category,
+  onPress,
+}: {
+  category: ReportCategory;
+  onPress: () => void;
+}) {
   const { colors, categoryColors } = useTheme();
   const visual = toCategoryVisual(category);
   const share = formatShareTenths(category.shareTenths);
   return (
-    <View
-      style={styles.shareRow}
-      accessible
+    <Pressable
+      style={({ pressed }) => [styles.shareRow, pressed && styles.pressed]}
+      accessibilityRole="button"
       accessibilityLabel={`${category.name}, ${formatMinorForSpeech(category.amountMinor)}, ${share} percent of expenses`}
+      accessibilityHint="Shows these transactions"
+      onPress={onPress}
     >
       <CategoryIcon icon={visual.icon} color={visual.color} />
       <View style={styles.shareText}>
@@ -229,7 +255,7 @@ function CategoryShareRow({ category }: { category: ReportCategory }) {
           </AppText>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -261,4 +287,5 @@ const styles = StyleSheet.create({
   shareTrack: { flex: 1, height: SHARE_BAR_HEIGHT, borderRadius: radius.full, overflow: 'hidden' },
   shareFill: { height: '100%', borderRadius: radius.full },
   placeholders: { gap: spacing.md },
+  pressed: { opacity: opacity.pressed },
 });

@@ -2,6 +2,7 @@ import { setCategoryArchived } from '@/db/repositories/categoryRepository';
 import {
   currentPeriod,
   loadReport,
+  periodDateRange,
   ReportError,
   type Report,
 } from '@/features/reports/services/reportService';
@@ -302,5 +303,52 @@ describe('empty periods (FR-REP-07)', () => {
     await income(5000000, '2026-11-10');
 
     expect(await report(WEEK)).toMatchObject({ hasTransactions: true, categories: [] });
+  });
+});
+
+describe('periodDateRange (TC-REP-08, D-89)', () => {
+  it.each([
+    // [period, expected] with today = Wednesday 11 November 2026 (NOW)
+    [
+      { kind: 'month', month: '2026-10' },
+      { start: '2026-10-01', end: '2026-10-31' },
+    ],
+    [
+      { kind: 'month', month: '2026-11' },
+      { start: '2026-11-01', end: '2026-11-11' },
+    ],
+    [
+      { kind: 'month', month: '2024-02' },
+      { start: '2024-02-01', end: '2024-02-29' },
+    ],
+    [
+      { kind: 'week', monday: '2026-11-02' },
+      { start: '2026-11-02', end: '2026-11-08' },
+    ],
+    [
+      { kind: 'week', monday: '2026-11-09' },
+      { start: '2026-11-09', end: '2026-11-11' },
+    ],
+    [
+      { kind: 'week', monday: '2026-09-28' },
+      { start: '2026-09-28', end: '2026-10-04' },
+    ],
+    [
+      { kind: 'week', monday: '1999-12-27' },
+      { start: '2000-01-01', end: '2000-01-02' },
+    ],
+  ] as const)('%o → %o', (period, expected) => {
+    expect(periodDateRange(period, NOW)).toEqual(expected);
+  });
+
+  it('ends the current period on a Monday or the 1st on that same day', () => {
+    expect(periodDateRange({ kind: 'week', monday: '2026-11-09' }, new Date(2026, 10, 9))).toEqual({
+      start: '2026-11-09',
+      end: '2026-11-09',
+    });
+    expect(periodDateRange({ kind: 'month', month: '2026-12' }, new Date(2026, 11, 1))).toEqual({
+      start: '2026-12-01',
+      end: '2026-12-01',
+    });
   });
 });

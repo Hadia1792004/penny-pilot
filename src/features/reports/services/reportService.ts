@@ -1,3 +1,4 @@
+import { EARLIEST_TRANSACTION_DATE } from '@/constants/limits';
 import type { DbClient } from '@/db/client';
 import {
   listExpenseTotalsByCategory,
@@ -6,6 +7,7 @@ import {
   sumExpensesByDay,
 } from '@/db/repositories/transactionRepository';
 import {
+  addDays,
   addMonths,
   isValidDateKey,
   isValidMonthKey,
@@ -80,6 +82,24 @@ export function currentPeriod(kind: ReportPeriod['kind'], now: Date = new Date()
   return kind === 'week'
     ? { kind: 'week', monday: weekStart(todayKey(now)) }
     : { kind: 'month', month: monthKey(now) };
+}
+
+/**
+ * The first and last day of `period` for the Transactions date filter (TC-REP-08, D-89), both
+ * included and kept within 1 January 2000 … today, the dates the range picker allows (D-17): the
+ * current period ends today and the week of 27 December 1999 starts on 1 January 2000.
+ */
+export function periodDateRange(
+  period: ReportPeriod,
+  now: Date = new Date(),
+): { start: DateKey; end: DateKey } {
+  const range = period.kind === 'week' ? weekRange(period.monday) : monthKeyRange(period.month);
+  const last = addDays(range.endExclusive, -1);
+  const today = todayKey(now);
+  return {
+    start: range.start < EARLIEST_TRANSACTION_DATE ? EARLIEST_TRANSACTION_DATE : range.start,
+    end: last > today ? today : last,
+  };
 }
 
 /** Whether `period` is a valid week or month from the earliest period up to the current one. */

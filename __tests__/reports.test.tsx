@@ -9,8 +9,10 @@ import {
   formatMonthKey,
   formatMonthName,
   formatWeekday,
+  formatShortDate,
   formatWeekRange,
   monthKey,
+  monthKeyRange,
   todayKey,
   weekStart,
 } from '@/lib/dates';
@@ -41,12 +43,13 @@ async function add(
   category: string,
   amountMinor: number,
   date = TODAY,
+  note: string | null = null,
 ) {
   await createTransaction(db, {
     type,
     amountMinor,
     date,
-    note: null,
+    note,
     categoryId: await categoryId(db, category),
   });
 }
@@ -184,6 +187,72 @@ describe('Reports', () => {
       screen.getByRole('header', { name: formatWeekRange(addDays(MONDAY, -7)) }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Next week' })).toBeEnabled();
+  });
+
+  it('a category opens Transactions filtered by it and the period (TC-REP-08)', async () => {
+    const monthStart = monthKeyRange(CURRENT).start;
+    await openReports(async (db) => {
+      await add(db, 'expense', 'Food & Groceries', 500000, TODAY, 'this month');
+      await add(db, 'expense', 'Transportation', 300000, TODAY, 'bus');
+      // The day before this month: same category, outside the period.
+      await add(db, 'expense', 'Food & Groceries', 70000, addDays(monthStart, -1), 'last month');
+    });
+
+    await press(/^Food & Groceries, 5,000 rupees/);
+
+    expect(screen).toHavePathname('/transactions');
+    expect(
+      await screen.findByRole('button', { name: 'Remove filter: Food & Groceries' }),
+    ).toBeOnTheScreen();
+    const range = `${formatShortDate(monthStart)} – ${formatShortDate(TODAY)}`;
+    expect(screen.getByRole('button', { name: `Remove filter: ${range}` })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: /^Expense, 5,000 rupees/ })).toBeOnTheScreen();
+    expect(screen.queryAllByRole('button', { name: /^Expense, / })).toHaveLength(1);
+
+    // Back on Reports, another category replaces the filters again.
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText(/^Reports, tab/));
+    });
+    await press(/^Transportation, 3,000 rupees/);
+
+    expect(
+      await screen.findByRole('button', { name: 'Remove filter: Transportation' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove filter: Food & Groceries' })).toBeNull();
+    expect(await screen.findByRole('button', { name: /^Expense, 3,000 rupees/ })).toBeOnTheScreen();
+  });
+
+  it('the same category applies again after Clear all', async () => {
+    await openReports(threeCategories);
+
+    await press(/^Food & Groceries, 5,000 rupees/);
+    await screen.findByRole('button', { name: 'Remove filter: Food & Groceries' });
+    await press('Clear all');
+    expect(screen.queryByRole('button', { name: /^Remove filter/ })).toBeNull();
+
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText(/^Reports, tab/));
+    });
+    await press(/^Food & Groceries, 5,000 rupees/);
+
+    expect(
+      await screen.findByRole('button', { name: 'Remove filter: Food & Groceries' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('a category in a week view filters by that week (TC-REP-08)', async () => {
+    await openReports(threeCategories);
+
+    await pressTab('Week');
+    await press(/^Bills & Utilities, 2,000 rupees/);
+
+    const range = `${formatShortDate(MONDAY)} – ${formatShortDate(TODAY)}`;
+    expect(
+      await screen.findByRole('button', { name: `Remove filter: ${range}` }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Remove filter: Bills & Utilities' }),
+    ).toBeOnTheScreen();
   });
 
   it('shows a banner with Try again when the report cannot be loaded', async () => {
