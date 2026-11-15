@@ -266,9 +266,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 **Testing:** Real-SQLite tests comparing service outputs to hand-calculated fixtures (including month/week boundaries, empty periods, single category); manual TC-REP; visual check in both themes.
 
 **Acceptance criteria:**
-- [ ] Every chart value and list total equals the corresponding SQL total in tests.
-- [ ] Week view uses Monday–Sunday; month view uses calendar months.
-- [ ] All TC-REP cases pass on the phone.
+- [x] Every chart value and list total equals the corresponding SQL total in tests.
+- [x] Week view uses Monday–Sunday; month view uses calendar months.
+- [x] All TC-REP cases pass on the phone.
+
+**Status (15 November 2026):** tasks 1–5 implemented on `phase-6/reports`; task 6 (trend line, *Could*) not done and remains available as Phase 7 task 6 (D-90); automated checks pass; all Phase 6 device tests and the on-phone Diagnostics run (28/28) reported Pass by the student ([test report](test-reports/phase-6.md)). **Complete (15 November 2026):** merged into `main` through PR #11 (merge commit `6f79c5f`), post-merge smoke test reported Pass by the student, and tagged `phase-6-complete` on the merge commit.
 
 **Git milestone:** `feat: add reports and analytics charts` → tag `phase-6-complete`.
 
