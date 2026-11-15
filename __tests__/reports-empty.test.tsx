@@ -1,43 +1,41 @@
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { screen } from 'expo-router/testing-library';
 
+import type { DbClient } from '@/db/client';
+import { createTransaction } from '@/features/transactions/services/transactionService';
+import { todayKey } from '@/lib/dates';
 import { renderApp } from '@/test/renderApp';
 
-/** Reports empty states (§5.7, TC-REP-06): a period with no data, and income without expenses. */
-
-jest.mock('@/constants/sampleData', () => ({
-  ...jest.requireActual('@/constants/sampleData'),
-  // One income transaction last week: the month has income only, this week has nothing.
-  SAMPLE_TRANSACTIONS: [
-    {
-      id: '7',
-      type: 'income',
-      amountMinor: 1200000,
-      categoryName: 'Freelancing',
-      dateLabel: 'Sun, 8 Nov',
-      inCurrentWeek: false,
-    },
-  ],
-}));
+/** Reports empty states (§5.7, TC-REP-06, FR-REP-07): no data, and income without expenses. */
 
 // Rendering the full router is slow on a cold Jest cache.
 jest.setTimeout(30_000);
 
+async function salaryToday(db: DbClient) {
+  const row = await db.getFirst<{ id: number }>("SELECT id FROM categories WHERE name = 'Salary'");
+  if (!row) throw new Error('No Salary category');
+  await createTransaction(db, {
+    type: 'income',
+    amountMinor: 1200000,
+    date: todayKey(),
+    note: null,
+    categoryId: row.id,
+  });
+}
+
 describe('Reports empty states', () => {
-  it('says "No expenses in this period" when there is only income', async () => {
+  it('says "No transactions in this period" for a period without data', async () => {
     await renderApp({ initialUrl: '/reports' });
 
-    expect(screen.getByLabelText('Income, 12,000 rupees')).toBeOnTheScreen();
-    expect(screen.getByText('No expenses in this period')).toBeOnTheScreen();
+    expect(await screen.findByText('No transactions in this period')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Income, /)).toBeNull();
+    expect(screen.queryByRole('image')).toBeNull();
   });
 
-  it('says "No transactions in this period" for an empty period', async () => {
-    await renderApp({ initialUrl: '/reports' });
+  it('says "No expenses in this period" when there is only income', async () => {
+    await renderApp({ initialUrl: '/reports', setup: salaryToday });
 
-    await act(async () => {
-      await fireEvent.press(screen.getByRole('tab', { name: 'Week' }));
-    });
-
-    expect(screen.getByText('No transactions in this period')).toBeOnTheScreen();
-    expect(screen.queryByLabelText(/^Income, /)).toBeNull();
+    expect(await screen.findByLabelText('Income, 12,000 rupees')).toBeOnTheScreen();
+    expect(screen.getByText('No expenses in this period')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/percent of expenses$/)).toBeNull();
   });
 });
