@@ -166,7 +166,7 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 | FR-SET-01 | Choose theme: Light, Dark, or System (default System). The choice applies immediately and persists. | Must |
 | FR-SET-02 | Open Manage Categories. | Must |
 | FR-SET-03 | **Reset all data**: after two confirmations, delete all transactions, budgets, and custom categories and restore default categories to their original state; theme is kept. | Must |
-| FR-SET-04 | About screen: app name, version, purpose, technology summary, developer and supervisor acknowledgement, data-storage notice (not encrypted; uninstalling can delete data). | Must |
+| FR-SET-04 | About screen: app name, version, purpose, technology summary, developer acknowledgement, data-storage notice (not encrypted; uninstalling can delete data). *(The supervisor acknowledgement was removed by D-96, pending supervisor review.)* | Must |
 | FR-SET-05 | Export all transactions to a CSV file and open the Android share sheet. | Could |
 
 ---

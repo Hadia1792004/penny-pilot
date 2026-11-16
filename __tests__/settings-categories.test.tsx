@@ -492,7 +492,7 @@ describe('Edit Category', () => {
 });
 
 describe('About', () => {
-  it('shows the data notice, credit placeholders (D-42) and the licences note', async () => {
+  it('shows the data notice, the confirmed credits (D-42) and the licences note', async () => {
     await renderApp({ initialUrl: '/about' });
 
     expect(
@@ -502,9 +502,12 @@ describe('About', () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Developed by [Student Name], [Programme, University], supervised by [Supervisor Name]',
+        'Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad',
       ),
     ).toBeOnTheScreen();
+    // No supervisor line and no placeholder remains.
+    expect(screen.queryByText(/supervis/i)).toBeNull();
+    expect(screen.queryByText(/\[.*\]/)).toBeNull();
     expect(screen.getByText(/Inter typeface \(SIL Open Font License 1\.1\)/)).toBeOnTheScreen();
   });
 });

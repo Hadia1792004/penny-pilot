@@ -29,7 +29,9 @@ Full run after the task: 83 suites, 1,460 passed, 0 failed, 0 skipped.
 
 ## Tasks 3 and 4 — About and Diagnostics (D-93)
 
-No code change. The existing tests still pass: About shows the version, the exact data-storage notice, the credit placeholders (D-42) and the licences note (`navigation.test.tsx` P1-07, `settings-categories.test.tsx`); Diagnostics is hidden in Settings and `/diagnostics` redirects to Home when `__DEV__` is false (`diagnostics.test.tsx`). TC-SET-07 (a real release build) moves to Phase 9 (D-93).
+No code change in the Phase 7 commits. The existing tests still pass: About shows the version, the exact data-storage notice, the credit placeholders (D-42) and the licences note (`navigation.test.tsx` P1-07, `settings-categories.test.tsx`); Diagnostics is hidden in Settings and `/diagnostics` redirects to Home when `__DEV__` is false (`diagnostics.test.tsx`). TC-SET-07 (a real release build) moves to Phase 9 (D-93).
+
+**Correction after commit `3310808` — About credits (D-96).** The credits now read "Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad", with no supervisor line (`app/about.tsx`). The About test in `settings-categories.test.tsx` checks that exact line and that no supervisor text or bracketed placeholder remains. Run on 16 November 2026: `settings-categories`, `navigation` and `darkTheme` — 3 suites, 53 passed, 0 failed; typecheck, lint and Prettier pass. Committed separately after `3310808`.
 
 ## Task 5 — CSV export (D-94)
 
@@ -90,7 +92,7 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 | TC-SET-03 | Reset all data → **Cancel**; again → Continue → **Cancel**; again, and press Android Back on each dialog | Nothing is deleted (Home and Transactions unchanged) | **Not run** |
 | TC-SET-04 | With a custom category, a budget and transactions, and the theme on Dark: Reset all data → Continue → **Reset** | Toast "All data reset"; no transactions or budgets; Manage Categories shows exactly the 13 defaults; theme still Dark; Home, Budgets and Reports show their empty states | **Not run** |
 | TC-SET-05 | Rename Transportation to "Commute", then Shopping to "Transportation"; archive Healthcare; change a default's icon → Reset | All 13 defaults back with their original names, icons and colours, none archived | **Not run** |
-| TC-SET-06 | Settings → About Hisaab | Version 0.1.0 and the data-storage notice shown; credits still placeholders (D-42) | **Not run** |
+| TC-SET-06 | Settings → About Hisaab | Version 0.1.0 and the data-storage notice shown; credits read "Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad", with no supervisor line (D-96) | **Not run** |
 | TC-SET-07 | Release build: Diagnostics entry not visible | Deferred to Phase 9 (D-93) | **Not applicable in Phase 7** |
 | TC-SET-08 | Settings → Manage categories → Back | Manage Categories opens; Back returns to Settings | **Not run** |
 | TC-SET-09 / P7-05 | Add an expense with the note `=1+1` and one with Urdu text; Settings → **Export CSV** → save or open the file (e.g. Google Drive / Sheets, or a file manager) | The Android share sheet opens with `hisaab-transactions-YYYY-MM-DD.csv`; columns Date, Type, Category, Amount (Rs), Note; amounts like `1250.00`; the note shows as `'=1+1` (text, not 2); Urdu text readable | **Not run** |
@@ -118,7 +120,7 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 - **Unverified on the phone:** forcing the theme on Android's own screens (P7-01), writing and sharing the CSV file (P7-05), the BOM's effect in spreadsheet apps, and every manual case above.
 - **Process deviation (task 5):** the decision review recommended building CSV export only after a phone check of the packages; it was built first and P7-05 now decides its acceptance — if P7-05 fails, the export and both packages are removed.
 - **NFR-08 wording (D-94 point 6)** is flagged for supervisor review.
-- The About credits remain placeholders until the student confirms them (D-42, by Phase 9 at the latest).
+- The About credits were confirmed by the student and the supervisor line removed (D-96); because this changes FR-SET-04, supervisor review is recommended.
 - The exported CSV file is not encrypted; once shared it is outside the app's control.
 - The bar tap targets remain narrower than 48 dp (accepted gap, D-90); the trend line adds no touch targets.
 - Expo Go's floating developer-tools button can cover header actions; it is absent from release builds.

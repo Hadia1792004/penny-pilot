@@ -383,7 +383,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Implementation (Phase 5, D-83):** with a budget in effect this month the archive dialog reads "Archive 'Shopping'?" · "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · **Cancel** / **Archive**; archiving and ending the budget happen in one transaction, earlier months keep the budget, and Restore does not bring it back.
 
 ### 5.11 About
-- **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Developed by `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]` · Open-source licences note.
+- **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Credits: *"Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad"* (confirmed by the student; no supervisor line — D-96, replacing the earlier placeholders `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]`) · Open-source licences note.
 
 ### 5.12 Diagnostics (development only)
 - **Purpose:** Run database self-tests on the phone (see [TESTING_STRATEGY.md §4.4](TESTING_STRATEGY.md#44-on-device-database-self-tests-diagnostics-screen)).
