@@ -100,14 +100,15 @@ describe('Settings', () => {
     expect(screen.getByLabelText(/^Version, /)).toBeOnTheScreen();
   });
 
-  it('shows Reset all data as destructive text and explains Phase 7', async () => {
+  it('shows Reset all data as destructive text that asks for confirmation first', async () => {
     await renderApp({ initialUrl: '/settings' });
 
     expect(StyleSheet.flatten(screen.getByText('Reset all data').props.style).color).toBe(
       lightColors.error,
     );
     await press('Reset all data');
-    expect(screen.getByText('Reset all data arrives in Phase 7.')).toBeOnTheScreen();
+    // The full flow is tested in settings-reset.test.tsx.
+    expect(screen.getByText('Reset all data?')).toBeOnTheScreen();
   });
 });
 

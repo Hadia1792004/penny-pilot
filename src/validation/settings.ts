@@ -7,8 +7,10 @@ import { z } from 'zod';
 
 export const onboardingCompleteSchema = z.enum(['0', '1']);
 
-/** Theme choice; selected in Settings from Phase 7, until then always `system`. */
+/** Theme choice, selected in Settings (FR-SET-01, D-11). */
 export const themeSchema = z.enum(['system', 'light', 'dark']);
+
+export type ThemeSetting = z.infer<typeof themeSchema>;
 
 export const SETTING_SCHEMAS = {
   onboarding_complete: onboardingCompleteSchema,

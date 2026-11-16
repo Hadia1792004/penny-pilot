@@ -515,6 +515,8 @@ GROUP BY category_id;
 
 If any step fails, the whole transaction is rolled back and no data is lost (NFR-05).
 
+**Implementation (Phase 7, D-92):** `resetAllData` in `src/features/settings/services/resetService.ts`, using the repository functions `deleteAllTransactions`, `deleteAllBudgets`, `deleteCustomCategories`, `moveDefaultNamesAside` and `restoreDefaultCategory`. As an extra safeguard it fails (and rolls back) if a default is not found by its key or if any number other than 13 categories would remain. Tested on real SQLite in `__tests__/db/resetService.test.ts` and on the phone by DEV-15.
+
 ---
 
 ## 9. Migrations

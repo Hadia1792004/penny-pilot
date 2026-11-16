@@ -1,24 +1,89 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 
-import { AppText, Card, ListRow, Screen } from '@/components/ui';
+import { AppText, Card, Dialog, ErrorBanner, ListRow, Screen } from '@/components/ui';
 import { APP_VERSION } from '@/constants/app';
+import { THEME_LABELS, ThemeSheet } from '@/features/settings/components/ThemeSheet';
+import { useExportCsv } from '@/features/settings/hooks/useExportCsv';
+import { useResetAllData } from '@/features/settings/hooks/useResetAllData';
+import { useThemeSetting } from '@/features/settings/hooks/useThemeSetting';
+import { ShareUnavailableError } from '@/features/settings/services/shareFile';
 import { useToast } from '@/providers/ToastProvider';
+import type { ThemePreference } from '@/theme';
+
+type ResetStep = 'closed' | 'first' | 'second';
 
 /**
- * Settings — UI_UX_AND_BRANDING.md §5.8. Theme selection and Reset all data arrive in Phase 7;
- * Export CSV (stretch) stays hidden until implemented. Developer → Diagnostics shows only in
- * development builds (§5.8, §5.12).
+ * Settings — UI_UX_AND_BRANDING.md §5.8. Developer → Diagnostics shows only in development builds
+ * (§5.8, §5.12).
  */
 export default function SettingsScreen() {
   const { showToast } = useToast();
+  const { preference, choose } = useThemeSetting();
+  const [themeOpen, setThemeOpen] = useState(false);
+  const resetAllData = useResetAllData();
+  const [resetStep, setResetStep] = useState<ResetStep>('closed');
+  const [resetting, setResetting] = useState(false);
+  const [resetFailed, setResetFailed] = useState(false);
+  const exportCsv = useExportCsv();
+  const [exporting, setExporting] = useState(false);
+
+  const selectTheme = async (next: ThemePreference) => {
+    if (next === preference) return;
+    if (!(await choose(next))) showToast("Couldn't save your theme. Try again.");
+  };
+
+  // Export CSV (FR-SET-05, D-94): the share sheet opens; only problems are reported.
+  const startExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      if ((await exportCsv()) === 'empty') showToast('No transactions to export.');
+    } catch (error) {
+      if (error instanceof ShareUnavailableError) {
+        showToast("Sharing isn't available on this phone.");
+      } else {
+        if (__DEV__) console.error('Export CSV failed.', error);
+        showToast("Couldn't export your transactions. Try again.");
+      }
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Two confirmations (§5.8, D-26); the reset itself is one transaction that rolls back on failure.
+  const confirmReset = async () => {
+    setResetStep('closed');
+    if (resetting) return;
+    setResetting(true);
+    setResetFailed(false);
+    try {
+      await resetAllData();
+      showToast('All data reset');
+    } catch (error) {
+      if (__DEV__) console.error('Reset all data failed; nothing was deleted.', error);
+      setResetFailed(true);
+    } finally {
+      setResetting(false);
+    }
+  };
 
   return (
     <Screen title="Settings">
+      {resetFailed ? (
+        <ErrorBanner message="Couldn't reset your data. Nothing was deleted." />
+      ) : null}
+
       <AppText variant="label" color="textSecondary">
         Appearance
       </AppText>
       <Card>
-        <ListRow icon="contrast-outline" label="Theme" value="System" />
+        <ListRow
+          icon="contrast-outline"
+          label="Theme"
+          value={THEME_LABELS[preference]}
+          onPress={() => setThemeOpen(true)}
+        />
       </Card>
 
       <AppText variant="label" color="textSecondary">
@@ -31,10 +96,19 @@ export default function SettingsScreen() {
           onPress={() => router.push('/categories')}
         />
         <ListRow
+          icon="share-outline"
+          label="Export CSV"
+          value={exporting ? 'Exporting…' : undefined}
+          onPress={() => void startExport()}
+        />
+        <ListRow
           icon="trash-outline"
           label="Reset all data"
           destructive
-          onPress={() => showToast('Reset all data arrives in Phase 7.')}
+          value={resetting ? 'Resetting…' : undefined}
+          onPress={() => {
+            if (!resetting) setResetStep('first');
+          }}
         />
       </Card>
 
@@ -64,6 +138,33 @@ export default function SettingsScreen() {
           </Card>
         </>
       ) : null}
+
+      <Dialog
+        visible={resetStep === 'first'}
+        title="Reset all data?"
+        message="This deletes all transactions, budgets and custom categories."
+        actions={[
+          { label: 'Cancel', onPress: () => setResetStep('closed') },
+          { label: 'Continue', onPress: () => setResetStep('second'), variant: 'primary' },
+        ]}
+        onDismiss={() => setResetStep('closed')}
+      />
+      <Dialog
+        visible={resetStep === 'second'}
+        title="Are you absolutely sure?"
+        message="This can't be undone."
+        actions={[
+          { label: 'Cancel', onPress: () => setResetStep('closed') },
+          { label: 'Reset', onPress: () => void confirmReset(), variant: 'destructive' },
+        ]}
+        onDismiss={() => setResetStep('closed')}
+      />
+      <ThemeSheet
+        visible={themeOpen}
+        selected={preference}
+        onSelect={(next) => void selectTheme(next)}
+        onClose={() => setThemeOpen(false)}
+      />
     </Screen>
   );
 }

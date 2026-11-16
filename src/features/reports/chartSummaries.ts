@@ -56,6 +56,19 @@ export function monthChartSummary(series: MonthSeries): string {
   return `Income vs. expenses, ${monthSpan(series)}. ${series.map(monthBarText).join('; ')}.`;
 }
 
+/** One month of the spending trend: "November Rs 32,450" (D-95). */
+export function monthExpenseText(item: MonthSeries[number]): string {
+  return `${formatMonthName(item.month)} ${formatMinor(item.expenseMinor)}`;
+}
+
+/**
+ * "Spending trend, June to November 2026. June Rs 0; July Rs 12,400; … November Rs 32,450."
+ * The trend line has no tap readout, so this summary carries every amount (D-95).
+ */
+export function trendChartSummary(series: MonthSeries): string {
+  return `Spending trend, ${monthSpan(series)}. ${series.map(monthExpenseText).join('; ')}.`;
+}
+
 /** "Daily expenses, 9–15 Nov 2026. Monday Rs 1,500; Tuesday Rs 0; … Sunday Rs 0." */
 export function dailyChartSummary(monday: string, series: DailySeries): string {
   return `Daily expenses, ${formatWeekRange(monday)}. ${series.map(dayBarText).join('; ')}.`;

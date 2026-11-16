@@ -266,3 +266,72 @@ describe('Reports', () => {
     expect(screen.queryByText("Couldn't load your reports.")).toBeNull();
   });
 });
+
+describe('Spending trend (FR-REP-08, TC-REP-10, D-95)', () => {
+  const PREVIOUS = addMonths(CURRENT, -1);
+
+  /** Rs 2,500 on the 15th of last month, plus TC-REP-05's Rs 10,000 today. */
+  const twoMonths = async (db: DbClient) => {
+    await add(db, 'expense', 'Shopping', 250000, `${PREVIOUS}-15`);
+    await threeCategories(db);
+  };
+
+  const chartOrder = () =>
+    screen
+      .getAllByRole('image')
+      .map((chart) => String(chart.props.accessibilityLabel).split(',')[0]);
+
+  it('shows a Spending trend card between Income vs. expenses and Spending by category', async () => {
+    await openReports(twoMonths);
+
+    expect(await screen.findByText('Spending trend')).toBeOnTheScreen();
+    expect(chartOrder()).toEqual(['Income vs. expenses', 'Spending trend', 'Spending by category']);
+  });
+
+  it("reads the six months' expenses, ending with the selected month", async () => {
+    await openReports(twoMonths);
+
+    expect(
+      await screen.findByRole('image', {
+        name: new RegExp(
+          `^Spending trend, .*; ${formatMonthName(PREVIOUS)} Rs 2,500; ${formatMonthName(
+            CURRENT,
+          )} Rs 10,000\.$`,
+        ),
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('follows the selected month', async () => {
+    await openReports(twoMonths);
+    await screen.findByText('Spending trend');
+
+    await press('Previous month');
+
+    expect(
+      await screen.findByRole('image', {
+        name: new RegExp(`^Spending trend, .*; ${formatMonthName(PREVIOUS)} Rs 2,500\.$`),
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('is not shown in the Week view', async () => {
+    await openReports(twoMonths);
+    await screen.findByText('Spending trend');
+
+    await pressTab('Week');
+
+    await screen.findByLabelText('Expenses, 10,000 rupees');
+    expect(screen.queryByText('Spending trend')).toBeNull();
+    expect(screen.queryByRole('image', { name: /^Spending trend/ })).toBeNull();
+  });
+
+  it('is hidden with the rest when the selected month has no transactions (N2)', async () => {
+    await openReports(async (db) => {
+      await add(db, 'expense', 'Shopping', 250000, `${PREVIOUS}-15`);
+    });
+
+    expect(await screen.findByText('No transactions in this period')).toBeOnTheScreen();
+    expect(screen.queryByText('Spending trend')).toBeNull();
+  });
+});

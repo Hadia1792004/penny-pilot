@@ -117,9 +117,6 @@ function Diagnostics() {
               </View>
             ))}
           </Card>
-          <AppText variant="caption" color="textSecondary">
-            DEV-15 (reset) arrives with Reset all data in Phase 7.
-          </AppText>
         </>
       ) : null}
 

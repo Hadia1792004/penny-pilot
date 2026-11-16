@@ -42,14 +42,12 @@ describe('Diagnostics', () => {
 
     await press('Run database self-tests');
 
-    expect(await screen.findByText('28/28 passed')).toBeOnTheScreen();
+    expect(await screen.findByText('29/29 passed')).toBeOnTheScreen();
     expect(screen.getByText(/^SQLite version: 3\.\d+\.\d+$/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^DEV-01 .*, passed$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^DEV-15 .*, passed$/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^AC-13 .*, passed$/)).toBeOnTheScreen();
     expect(screen.queryByText(/^Failed/)).toBeNull();
-    expect(
-      screen.getByText('DEV-15 (reset) arrives with Reset all data in Phase 7.'),
-    ).toBeOnTheScreen();
     // The temporary file is removed afterwards (and before, in case one was left over).
     expect(deleteDatabase).toHaveBeenLastCalledWith(SELF_TEST_DATABASE_NAME);
     expect(screen.queryByText('The temporary self-test file could not be deleted.')).toBeNull();
@@ -78,7 +76,7 @@ describe('Diagnostics', () => {
     await screen.findByText('Schema version: 1');
 
     await press('Run database self-tests');
-    await screen.findByText('28/28 passed');
+    await screen.findByText('29/29 passed');
 
     expect(new Set(opened)).toEqual(new Set([SELF_TEST_DATABASE_NAME]));
     await expect(db.getAll('SELECT note FROM transactions')).resolves.toEqual([

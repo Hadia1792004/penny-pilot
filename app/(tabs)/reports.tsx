@@ -15,7 +15,12 @@ import {
 } from '@/components/ui';
 import { toCategoryVisual } from '@/features/categories/categoryVisual';
 import { formatShareTenths } from '@/features/reports/chartSummaries';
-import { CategoryDonut, DailyBarChart, MonthBarChart } from '@/features/reports/components';
+import {
+  CategoryDonut,
+  DailyBarChart,
+  MonthBarChart,
+  TrendLineChart,
+} from '@/features/reports/components';
 import { useReport } from '@/features/reports/hooks/useReport';
 import {
   currentPeriod,
@@ -143,6 +148,14 @@ function ReportContent({ data }: { data: Report }) {
           <DailyBarChart monday={period.monday} series={data.dailySeries} />
         ) : null}
       </Card>
+
+      {/* Month view only: the six months ending with the selected one (D-95). */}
+      {period.kind === 'month' && data.monthSeries ? (
+        <Card style={styles.card}>
+          <AppText variant="title">Spending trend</AppText>
+          <TrendLineChart series={data.monthSeries} />
+        </Card>
+      ) : null}
 
       <Card style={styles.card}>
         <AppText variant="title">Spending by category</AppText>

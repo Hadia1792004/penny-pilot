@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { DatabaseProvider } from '@/providers/DatabaseProvider';
 import { DataVersionProvider } from '@/providers/DataVersionProvider';
 import { OnboardingProvider, useOnboarding } from '@/providers/OnboardingProvider';
+import { ThemeSettingProvider } from '@/providers/ThemeSettingProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
 
@@ -28,8 +29,8 @@ function hideSplashOnDatabaseError(status: 'ready' | 'error') {
 }
 
 /**
- * Root layout: loads the fonts, opens the database and reads the onboarding flag
- * (APP_ARCHITECTURE.md §3.1), then provides the theme, database and toasts to the whole app.
+ * Root layout: loads the fonts, opens the database and reads the saved theme and the onboarding
+ * flag (APP_ARCHITECTURE.md §3.1), then provides the theme, database and toasts to the whole app.
  */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -49,13 +50,15 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <DatabaseProvider onSettled={hideSplashOnDatabaseError}>
-        <OnboardingProvider onReady={hideSplash}>
-          <DataVersionProvider>
-            <ToastProvider>
-              <RootStack />
-            </ToastProvider>
-          </DataVersionProvider>
-        </OnboardingProvider>
+        <ThemeSettingProvider>
+          <OnboardingProvider onReady={hideSplash}>
+            <DataVersionProvider>
+              <ToastProvider>
+                <RootStack />
+              </ToastProvider>
+            </DataVersionProvider>
+          </OnboardingProvider>
+        </ThemeSettingProvider>
       </DatabaseProvider>
     </ThemeProvider>
   );
