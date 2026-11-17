@@ -11,10 +11,13 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-59):
+Hard constraints (Decision Log D-01 … D-99):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
-- No backend, accounts, cloud sync, analytics, or network use (D-05, D-12).
+- No analytics, ads or crash reporting. Accounts, authentication, cloud sync and backup are approved
+  for Phase 8 (D-97, superseding D-05 and authentication in D-12), but the provider and the offline
+  and privacy rules are open decisions (`PROJECT_CONTEXT.md` §5.2c, Q-P8-01 … 11): write no network
+  or auth code until the relevant decision is recorded. App lock stays out of scope.
 - Five bottom tabs — Home · Transactions · Budgets · Reports · Settings — plus a floating Add
   button that opens Add Transaction as a **modal** (D-04, D-35). Do not add an "Add" tab.
 - Version 1 scope is fixed in `docs/FEATURES.md` and `docs/SCOPE_AND_REQUIREMENTS.md`. Never add
@@ -56,9 +59,14 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   (PR #13); tasks 1–6 (theme selection, Reset all data, About, Diagnostics hiding, CSV export,
   trend line) are done, `npm run check` passes (88 suites, 1,522 tests) and all device tests and
   the on-phone Diagnostics run (29/29) passed on 16 November 2026, with TC-SET-07 deferred to
-  Phase 9 (D-93). Tagged `phase-7-complete` on merge commit `f48c681` (17 November 2026).
+  Phase 10, the release phase (D-93, D-98). Tagged `phase-7-complete` on merge commit `f48c681` (17 November 2026).
   Decisions D-91 … D-96; D-94 point 6 (NFR-08 wording) and D-96 (About credits) are flagged
   for supervisor review.
+- **Phase 8** (accounts, cloud sync, backup and Home improvements) scope was approved by the
+  supervisor in a meeting on 17 November 2026 (D-97). Student decisions, not supervisor-approved:
+  phases renumbered so QA is Phase 9 and release Phase 10 (D-98); CR-01 superseded (D-99). Open decisions Q-P8-01 … Q-P8-11 are pending;
+  no Phase 8 code exists yet. Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
+  is **not** approved — Q-P8-01).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
@@ -85,6 +93,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | 3     | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` |
 | 6     | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient`                                             |
 | 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only) — installed 16 Nov 2026 (D-94)                         |
+| 8     | Auth, sync, secure storage and file-picker libraries — none chosen; each depends on Q-P8-01 / Q-P8-06 / Q-P8-09      |
 
 Rules for dependencies:
 
@@ -250,7 +259,8 @@ navigation (§4) and every screen (§5).
 
 ## 8. Security and privacy
 
-- No network requests, analytics, crash reporting, or third-party SDKs that send data.
+- No analytics, crash reporting, or third-party SDKs that send data. Network requests only to the
+  auth/sync provider once Q-P8-01 and Q-P8-02 are decided (D-97); none before that.
 - No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). V1 needs none.
 - SQL uses **bound parameters only** — never concatenate user input into SQL (Phase 3+).
 - Validate all input with Zod in forms **and** in services; the database constraints are the
@@ -324,7 +334,7 @@ Rules:
 
 Phases are defined in `docs/DEVELOPMENT_PHASES.md` (0 Planning · 1 Setup · 2 Design system ·
 3 Database & transactions · 4 Categories & history · 5 Budgets · 6 Reports · 7 Settings &
-themes · 8 QA · 9 Release).
+themes · 8 Accounts, sync & Home · 9 QA · 10 Release — D-98).
 
 1. A phase starts only when the previous phase meets its acceptance criteria **and** the user
    approves starting it.

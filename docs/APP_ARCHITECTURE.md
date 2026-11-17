@@ -280,7 +280,7 @@ The app never shows raw SQL errors or stack traces to the user.
 - Totals and groupings are calculated in SQL (`SUM`, `GROUP BY`) rather than loading all rows into JavaScript.
 - Indexes on `date`, `(category_id, date)` and `(type, date)` support the main queries.
 - Search is debounced (~300 ms).
-- Verified in Phase 8 with 1,000+ seeded transactions (NFR-03).
+- Verified in Phase 9 (D-98) with 1,000+ seeded transactions (NFR-03).
 
 ## 10. Security and privacy
 

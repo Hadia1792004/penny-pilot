@@ -24,7 +24,7 @@ Testing is mandatory in every **implementation phase (Phases 1–9)**. A phase i
 
 ## 2. Test levels
 
-The levels below apply to the **implementation phases (1–9)** only. "Every phase" and "each phase" in this table mean every implementation phase.
+The levels below apply to the **implementation phases (1–10)** only. "Every phase" and "each phase" in this table mean every implementation phase.
 
 | Level | What is tested | Tool | Runs on | When |
 |---|---|---|---|---|
@@ -33,12 +33,12 @@ The levels below apply to the **implementation phases (1–9)** only. "Every pha
 | **Database (real SQLite)** | Migrations, constraints, triggers, repositories, queries — using the app's **actual SQL** | Jest + `node:sqlite` adapter | PC | Phases 3–7 |
 | **On-device database self-tests** | The same critical database checks using the **real `expo-sqlite`** on the phone | Diagnostics screen (development only) | Phone | Phases 3–8 |
 | **Integration** | Service + repository + database together (e.g. archive category ends budget) | Jest + `node:sqlite` | PC | Phases 3–7 |
-| **Functional (manual)** | End-to-end user flows from the test cases in §7 | Manual checklist | Phone (Expo Go) | Each phase; full run in Phase 8 |
+| **Functional (manual)** | End-to-end user flows from the test cases in §7 | Manual checklist | Phone (Expo Go) | Each phase; full run in Phase 9 (D-98) |
 | **UI / accessibility** | Design conformance, both themes, contrast, large fonts, touch targets | Manual checklist | Phone | Phases 2, 8 |
 | **Validation** | Boundary and invalid input for every field | Unit + component + manual | PC + phone | Phases 3–5 |
 | **Persistence** | Data after app close, force stop, reload, phone restart | Manual | Phone | Phases 3, 5, 7, 8, 9 |
 | **Regression** | Full automated suite + smoke checklist | Jest + manual | PC + phone | End of every phase |
-| **Release** | Smoke + persistence on the release APK | Manual | Phone | Phase 9 |
+| **Release** | Smoke + persistence on the release APK | Manual | Phone | Phase 10 (D-98) |
 
 **Not used in Version 1:** emulator-based end-to-end tools (Detox, Maestro) — they need an emulator or extra infrastructure (constraint CON-1). Structured manual device testing replaces them.
 
@@ -136,7 +136,7 @@ Recorded in each test report: phone model, Android version, Expo Go version and 
 |---|---|---|---|
 | Critical | Data loss/corruption, crash, wrong money calculation | Balance wrong after edit | Fix before the phase closes |
 | High | Core feature unusable, no workaround | Cannot save expense | Fix before the phase closes |
-| Medium | Feature works with a workaround or partly | Filter chip doesn't clear | Fix by Phase 8 |
+| Medium | Feature works with a workaround or partly | Filter chip doesn't clear | Fix by Phase 9 |
 | Low | Cosmetic | Misaligned icon | Fix if time allows |
 
 Defects are logged as GitHub Issues (`bug` label + severity label) with steps to reproduce, expected vs. actual result, device details, and screenshot. Every fixed bug gets a regression test where automation is possible.
@@ -296,7 +296,7 @@ Fixture: 30 transactions across 3 months, both types, 6 categories, notes includ
 | TC-PER-03 | Same → restart the phone → reopen | All data present |
 | TC-PER-04 | Edit and delete transactions → reopen | Edits and deletions persisted |
 | TC-PER-05 | Reload the app from the Expo developer menu | Data present |
-| TC-PER-06 | Repeat TC-PER-01…04 on the release APK (Phase 9) | Data present |
+| TC-PER-06 | Repeat TC-PER-01…04 on the release APK (Phase 10) | Data present |
 | TC-PER-07 | Real-SQLite automated: write → close file database → reopen → read (A) | Identical data |
 
 ### 7.11 UI and non-functional (TC-UI, TC-NFR)

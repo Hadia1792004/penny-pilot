@@ -31,8 +31,9 @@
 | 5 | Budget management | 3 (4 for category UI) | M |
 | 6 | Reports and analytics | 3, 4 | M |
 | 7 | Settings, themes, About, stretch features | 2, 3 | S–M |
-| 8 | Testing, bug fixing, performance | 1–7 | M |
-| 9 | Release build, final documentation, delivery | 8 | S |
+| 8 | Accounts, cloud sync, backup and Home improvements (D-97, D-98) | 1–7 | L–XL (to be estimated) |
+| 9 | Testing, bug fixing, performance | 1–8 | M |
+| 10 | Release build, final documentation, delivery | 9 | S |
 
 ```mermaid
 flowchart LR
@@ -44,10 +45,11 @@ flowchart LR
     P4 --> P5
     P4 --> P6[6 Reports]
     P3 --> P7[7 Settings]
-    P5 --> P8[8 QA]
+    P5 --> P8[8 Accounts, sync, Home]
     P6 --> P8
     P7 --> P8
-    P8 --> P9[9 Delivery]
+    P8 --> P9[9 QA]
+    P9 --> P10[10 Delivery]
 ```
 
 Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended order is 5 → 6 → 7.
@@ -301,13 +303,40 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 - [x] Theme persists after closing and reopening the app.
 - [x] Reset leaves exactly the 13 default categories and keeps the theme.
 
-**Status (17 November 2026):** tasks 1–6 implemented on `phase-7/settings-themes-optional-features` (D-91 … D-96); automated checks pass; all Phase 7 device tests and the on-phone Diagnostics run (29/29) reported Pass by the student; TC-SET-07 deferred to Phase 9 (D-93) ([test report](test-reports/phase-7.md)). **Complete (17 November 2026):** merged into `main` through PR #13 (merge commit `f48c681`), smoke test reported Pass by the student, and tagged `phase-7-complete` on the merge commit.
+**Status (17 November 2026):** tasks 1–6 implemented on `phase-7/settings-themes-optional-features` (D-91 … D-96); automated checks pass; all Phase 7 device tests and the on-phone Diagnostics run (29/29) reported Pass by the student; TC-SET-07 deferred to Phase 10, the release phase (D-93, D-98) ([test report](test-reports/phase-7.md)). **Complete (17 November 2026):** merged into `main` through PR #13 (merge commit `f48c681`), smoke test reported Pass by the student, and tagged `phase-7-complete` on the merge commit.
 
 **Git milestone:** `feat: add settings, theme selection, reset and about` → tag `phase-7-complete`.
 
 ---
 
-## Phase 8 — Testing, bug fixing, performance improvements
+## Phase 8 — Accounts, cloud sync, backup and Home improvements
+
+Scope added by D-97 (approved by the supervisor, 17 November 2026); phase numbering by D-98 (a student decision).
+
+**Objectives:** Deliver the supervisor's Phase 8 requirements — FR-AUTH-01 … 06, FR-SYNC-01 … 04, FR-BAK-01, FR-DSH-08, FR-DSH-09, FR-UIX-01, FR-SET-05 (data export) and NFR-17 ([SCOPE_AND_REQUIREMENTS.md §3.9 – §3.12](SCOPE_AND_REQUIREMENTS.md)).
+
+**Open decisions:** Q-P8-01 … Q-P8-11 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). A task that depends on an open decision does not start until the decision is recorded as a new Decision Log row.
+
+**Proposed task order** (from the Phase 8 audit; **not approved by the supervisor**; each stage is presented and confirmed by the student before it starts, CLAUDE.md §11):
+1. **Home and local features** (no provider needed): selected-month Home figures (FR-DSH-09, after Q-P8-07); month switcher and swipe (FR-DSH-08); loading performance (NFR-17); backup file and restore if required (FR-BAK-01, after Q-P8-06); UI/UX refresh, specification first in UI_UX_AND_BRANDING.md (FR-UIX-01, after Q-P8-10).
+2. **Sync groundwork** (technical prerequisite): migration 2 with global ids and deletion markers; soft deletes in the repositories; sync state (after Q-P8-02 and Q-P8-04).
+3. **Accounts** (after Q-P8-01 and Q-P8-09): backend tables and per-user access rules; auth service and secure session storage; sign-in guard; email sign-up, sign-in and verification; password recovery; logout; Google sign-in; Apple sign-in.
+4. **Sync and account lifecycle:** push and pull; conflict rule; first sign-in merge, reinstall and second-phone restore (after Q-P8-03); sync status; account deletion (after Q-P8-05); privacy notice, About text and documentation.
+
+**Dependencies:** Phases 1–7 (Phase 7 complete, tag `phase-7-complete`).
+
+**Testing:** Real-SQLite tests for every migration, query and service; tests against a fake backend for auth and sync; on-phone Diagnostics; new manual test cases (added to TESTING_STRATEGY.md §7 in Phase 8) including airplane mode, reinstall and a second phone.
+
+**Acceptance criteria** (detailed per stage when the open decisions are recorded):
+- [ ] Every Phase 8 requirement is implemented as decided, or its exclusion is approved by the supervisor.
+- [ ] No data loss in migration, sync, restore, logout or account deletion tests.
+- [ ] `npm run check` passes; device tests pass and are recorded in `docs/test-reports/phase-8.md`.
+
+**Git milestone:** tag `phase-8-complete`.
+
+---
+
+## Phase 9 — Testing, bug fixing, performance improvements
 
 **Objectives:** Confirm the whole app meets its requirements and is stable.
 
@@ -319,20 +348,20 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 5. Accessibility review (contrast, labels, touch targets).
 6. Code clean-up: remove dead code and stray `console` output; final lint and typecheck.
 
-**Dependencies:** Phases 1–7.
+**Dependencies:** Phases 1–8.
 
-**Expected output:** Test report `docs/test-reports/phase-8-final.md` with actual results; no open Critical/High defects.
+**Expected output:** Test report `docs/test-reports/phase-9-final.md` with actual results; no open Critical/High defects.
 
 **Acceptance criteria:**
 - [ ] 100 % of Must test cases executed; all pass (or failures documented and accepted by the supervisor).
-- [ ] NFR-01 to NFR-16 verified and results recorded.
+- [ ] NFR-01 to NFR-17 verified and results recorded.
 - [ ] No open Critical/High issues.
 
-**Git milestone:** `test: complete system testing and fixes` → tag `phase-8-complete`.
+**Git milestone:** `test: complete system testing and fixes` → tag `phase-9-complete`.
 
 ---
 
-## Phase 9 — Final build, documentation, project delivery
+## Phase 10 — Final build, documentation, project delivery
 
 **Objectives:** Deliver an installable app and complete, honest documentation.
 
@@ -345,7 +374,7 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 6. Prepare supervisor deliverables (repository link, APK, test reports, any required report/presentation).
 7. Create GitHub release `v1.0.0` with the APK attached (if allowed by the supervisor).
 
-**Dependencies:** Phase 8.
+**Dependencies:** Phase 9.
 
 **Expected output:** Signed release APK, final documentation, GitHub release.
 

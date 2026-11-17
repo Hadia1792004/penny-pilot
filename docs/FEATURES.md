@@ -30,14 +30,16 @@ This catalogue explains every proposed feature: its purpose, complexity, depende
 | 13 | CSV export and share | 🟡 | Low–Medium | FR-SET-05 |
 | 14 | Spending trend line chart | 🟡 | Low | FR-REP-08 |
 | 15 | PDF report export | ⏭️ | Medium–High | — |
-| 16 | Backup and restore | ⏭️ | High | — |
+| 16 | Backup and restore | ✅ Phase 8 (D-97) | High | FR-BAK-01 |
 | 17 | Recurring transactions | ⏭️ | High | — |
 | 18 | App lock (PIN / biometrics) and database encryption | ⏭️ | Medium | — |
 | 19 | Local notifications (budget alerts, reminders) | ⏭️ | Medium | — |
 | 20 | Multiple currencies / conversion | ❌ for V1 | High | — |
-| 21 | Cloud sync, accounts, backend | ❌ for V1 | High | — |
+| 21 | Cloud sync, accounts, backend (email, Google and Apple sign-in) | ✅ Phase 8 (D-97) | High | FR-AUTH-*, FR-SYNC-* |
 | 22 | Multi-slide onboarding carousel | ❌ | Low | Replaced by #1 |
 | 23 | Separate Transaction Details screen | ❌ | Low | Merged into Edit Transaction |
+| 24 | Home month navigation (swipe) with the selected month's figures | ✅ Phase 8 (D-97) | Medium | FR-DSH-08, FR-DSH-09 |
+| 25 | UI/UX refresh (original design inspired by professional finance apps) | ✅ Phase 8 (D-97) | To be estimated (Q-P8-10) | FR-UIX-01 |
 
 ---
 
@@ -140,9 +142,8 @@ Notes:
 | Feature | Why later |
 |---|---|
 | PDF export | Layout and generation effort is high relative to value. |
-| Backup and restore | Restore must validate files and handle conflicts; risk of data corruption. |
 | Recurring transactions | Needs scheduling, catch-up for missed dates, and editing rules for a series. |
 | App lock + encryption | Encryption (SQLCipher) requires a development build instead of Expo Go; app lock without encryption gives limited real protection. |
 | Notifications | In-app warnings cover the need for Version 1. |
 | Multiple currencies | Would require per-transaction currency and exchange rates to avoid misrepresenting values. |
-| Cloud sync | Requires a backend, authentication, and conflict resolution. |
+

@@ -26,7 +26,7 @@
 | Package manager | npm (bundled with Node) | One tool, no extra installation. |
 | Editor | VS Code with ESLint, Prettier, and Expo Tools extensions | — |
 | Linting/formatting | ESLint via `npx expo lint` (Expo's config) + Prettier | Configured in Phase 1. |
-| Device runtime | **Expo Go** (Android) | Release APK planned with **EAS Build** in Phase 9. Free-plan availability and quotas must be re-checked at that time (§6.1). |
+| Device runtime | **Expo Go** (Android) | Release APK planned with **EAS Build** in Phase 10 (D-98). Free-plan availability and quotas must be re-checked at that time (§6.1). |
 
 ## 3. Libraries
 
@@ -154,11 +154,11 @@ If step 3 fails, no SDK is selected; the cause is investigated and the options a
 
 ### 6.1 EAS Build for the final APK
 
-EAS Build is the **planned** way to produce the release APK in Phase 9, because it builds in the cloud and needs no Android Studio on Windows. Expo's documentation currently describes the Free plan as including a limited number of lower-priority builds that reset monthly; queue times can be long. These terms can change. Therefore:
+EAS Build is the **planned** way to produce the release APK in Phase 10 (D-98), because it builds in the cloud and needs no Android Studio on Windows. Expo's documentation currently describes the Free plan as including a limited number of lower-priority builds that reset monthly; queue times can be long. These terms can change. Therefore:
 
-- At the **start of Phase 9**, re-check on Expo's official pricing and billing pages: whether the Free plan is still available, how many Android builds it includes, and typical queue times. Record the result in the Phase 9 test report.
+- At the **start of Phase 10**, re-check on Expo's official pricing and billing pages: whether the Free plan is still available, how many Android builds it includes, and typical queue times. Record the result in the Phase 10 test report.
 - Keep a margin: avoid spending the monthly quota on trial builds; plan at least one spare build for fixes.
-- If EAS Build is not available on suitable terms, the alternatives (for example a local Android build using Android Studio on Windows) are evaluated and approved as a change before Phase 9 continues. No paid service is used without approval (constraint CON-5).
+- If EAS Build is not available on suitable terms, the alternatives (for example a local Android build using Android Studio on Windows) are evaluated and approved as a change before Phase 10 continues. No paid service is used without approval (constraint CON-5).
 
 ## 7. Installation plan and version record
 

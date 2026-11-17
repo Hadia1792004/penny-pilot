@@ -74,8 +74,8 @@ Guidelines:
 | Tag | When |
 |---|---|
 | `phase-0-approved` | Supervisor approves the documentation |
-| `phase-1-complete` … `phase-8-complete` | Phase acceptance criteria met and merged |
-| `v1.0.0` | Final release (Phase 9) |
+| `phase-1-complete` … `phase-9-complete` | Phase acceptance criteria met and merged |
+| `v1.0.0` | Final release (Phase 10, D-98) |
 
 Each phase pull request includes: summary, requirement IDs covered, test results (actual), screenshots for UI changes, libraries added with verification notes.
 

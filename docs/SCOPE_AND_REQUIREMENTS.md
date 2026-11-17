@@ -39,6 +39,7 @@ Each requirement has an ID that is referenced by test cases in [TESTING_STRATEGY
 - Settings: theme (Light/Dark/System), manage categories, reset all data, About.
 - Local, offline storage in SQLite.
 - Automated tests and manual testing on a physical Android phone.
+- **Added by D-97 (Phase 8):** user accounts (email, Google and Apple sign-in, logout, account deletion), cloud-backed storage and synchronisation across reinstalls and devices, backup and restore, Home month navigation, a UI/UX refresh and performance-conscious loading (§3.9 – §3.12).
 
 ### 2.2 Stretch (only if time allows after all Must/Should items pass)
 
@@ -47,7 +48,7 @@ Each requirement has an ID that is referenced by test cases in [TESTING_STRATEGY
 
 ### 2.3 Out of scope (Version 1)
 
-Cloud sync or backend · user accounts · authentication / app lock / biometrics · database encryption · multiple currencies or currency conversion · recurring or scheduled transactions · future-dated transactions · push or local notifications · PDF export · backup and restore · iOS testing and release · Urdu or other languages · shared/household budgets · receipt photos · bank/SMS import · Play Store publication.
+App lock / biometrics · database encryption · multiple currencies or currency conversion · recurring or scheduled transactions · future-dated transactions · push or local notifications · PDF export · iOS testing and release · Urdu or other languages · shared/household budgets · receipt photos · bank/SMS import · Play Store publication.
 
 ### 2.4 Constraints
 
@@ -167,7 +168,43 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 | FR-SET-02 | Open Manage Categories. | Must |
 | FR-SET-03 | **Reset all data**: after two confirmations, delete all transactions, budgets, and custom categories and restore default categories to their original state; theme is kept. | Must |
 | FR-SET-04 | About screen: app name, version, purpose, technology summary, developer acknowledgement, data-storage notice (not encrypted; uninstalling can delete data). *(The supervisor acknowledgement was removed by D-96, pending supervisor review.)* | Must |
-| FR-SET-05 | Export all transactions to a CSV file and open the Android share sheet. | Could |
+| FR-SET-05 | Export all transactions to a CSV file and open the Android share sheet. Also meets D-97 requirement 11 (user-accessible data export) unless the supervisor asks for more (Q-P8-08). | Could |
+
+### 3.9 Accounts and authentication (AUTH) — added by D-97
+
+Requirements as given by the supervisor. How each is met depends on the open decisions Q-P8-01, 02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)).
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-AUTH-01 | Create an account and sign in with email and password. | Must |
+| FR-AUTH-02 | Sign in with Google. | Must (feasibility: Q-P8-09) |
+| FR-AUTH-03 | Sign in with Apple. | Must (feasibility: Q-P8-09) |
+| FR-AUTH-04 | Email verification and password recovery, where specified. | Must (extent: Q-P8-09) |
+| FR-AUTH-05 | Log out. | Must (local data: Q-P8-05) |
+| FR-AUTH-06 | Delete the account. | Must (local and cloud data: Q-P8-05) |
+
+### 3.10 Cloud storage and synchronisation (SYNC) — added by D-97
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Q-P8-01; offline: Q-P8-02) |
+| FR-SYNC-02 | Changes made on different phones are combined by a documented conflict rule. | Must (rule: Q-P8-04) |
+| FR-SYNC-03 | After uninstalling and reinstalling, the user's data returns when they sign in again. | Must (existing data: Q-P8-03) |
+| FR-SYNC-04 | After signing in on another phone, the user's data is available there. | Must |
+
+### 3.11 Backup and restore (BAK) — added by D-97
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-BAK-01 | Back up the user's data and restore it. | Must (form: Q-P8-06) |
+
+### 3.12 Home month navigation and UI/UX (DSH, UIX) — added by D-97
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-DSH-08 | Home can move between months by swiping; the same action is also available without a swipe gesture for TalkBack users (NFR-10). | Must |
+| FR-DSH-09 | Home shows the available balance, income and expenses for the selected month. | Must (balance definition: Q-P8-07) |
+| FR-UIX-01 | Improve the UI/UX with an original design inspired by professional finance apps such as Spendee, without copying their name, artwork or layout. | Must (screens and criteria: Q-P8-10) |
 
 ---
 
@@ -176,13 +213,13 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 | ID | Category | Requirement | Verification |
 |---|---|---|---|
 | NFR-01 | Usability | A new transaction can be saved within 15 seconds and ≤ 5 taps after opening the app (excluding typing). | Timed manual test |
-| NFR-02 | Performance | Cold start to interactive Home in ≤ 3 seconds on the test phone (release build). | Manual timing, Phase 8 |
+| NFR-02 | Performance | Cold start to interactive Home in ≤ 3 seconds on the test phone (release build). | Manual timing, Phase 9 (D-98) |
 | NFR-03 | Performance | Screens with 1,000 seeded transactions scroll without visible stutter; filters update within 500 ms. | Manual test with seed data |
 | NFR-04 | Reliability | No data loss after closing, force-stopping, or restarting the app/phone. | TC-PER-* |
 | NFR-05 | Reliability | Multi-step database writes (e.g. reset, archive + end budget) run inside a transaction: all succeed or none do. | DB tests |
 | NFR-06 | Accuracy | All money calculations use integer paisa; no floating-point arithmetic on amounts. | Unit tests, code review |
-| NFR-07 | Offline | Every feature works with no internet connection. | Airplane-mode test |
-| NFR-08 | Privacy | No data leaves the device; no analytics, ads, or network calls in the app. | Code review |
+| NFR-07 | Offline | Every feature works with no internet connection. *To be revised for FR-AUTH and FR-SYNC (D-97); new wording pending Q-P8-02.* | Airplane-mode test |
+| NFR-08 | Privacy | No data leaves the device; no analytics, ads, or network calls in the app. *To be revised for FR-AUTH and FR-SYNC (D-97); new wording pending Q-P8-02. No analytics or ads in any case.* | Code review |
 | NFR-09 | Security | No secrets in the repository; database not described as encrypted. | Repository review |
 | NFR-10 | Accessibility | Text contrast ≥ 4.5:1 (body) and ≥ 3:1 (large text, icons); touch targets ≥ 48 dp; status never conveyed by colour alone; screen-reader labels on icon-only buttons. | Design checklist |
 | NFR-11 | Accessibility | Layouts remain usable with Android font size set to the largest standard step. | Manual test |
@@ -191,6 +228,7 @@ Cloud sync or backend · user accounts · authentication / app lock / biometrics
 | NFR-14 | Testability | Business logic (money, dates, budgets, aggregation) lives in pure functions with unit tests. | Coverage report |
 | NFR-15 | Compatibility | Runs on the student's Android phone via Expo Go during development and as a release APK at delivery. | Device testing |
 | NFR-16 | Error handling | Database errors show a friendly message and never crash the app; technical details are logged in development only. | Fault-injection tests |
+| NFR-17 | Performance | Data is loaded in a performance-conscious way (D-97 requirement 15). Measurable targets are proposed in Phase 8 and approved before they are verified. | Diagnostics timing, manual test |
 
 ---
 
@@ -222,4 +260,5 @@ Each functional requirement maps to at least one test case in [TESTING_STRATEGY.
 | FR-BUD | 5 | TC-BUD |
 | FR-REP | 6 | TC-REP |
 | FR-SET | 7 | TC-SET |
-| NFR | 8 (verified), throughout (followed) | TC-NFR, TC-PER, TC-UI |
+| FR-AUTH, FR-SYNC, FR-BAK, FR-DSH-08/09, FR-UIX | 8 (D-97, D-98) | To be added to TESTING_STRATEGY.md §7 in Phase 8 |
+| NFR | 9 (verified, D-98), throughout (followed) | TC-NFR, TC-PER, TC-UI |
