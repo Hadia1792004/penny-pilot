@@ -297,9 +297,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 **Testing:** Theme persistence after restart; real-SQLite test for reset (including the renamed-default edge case); manual TC-SET.
 
 **Acceptance criteria:**
-- [ ] All TC-SET cases pass.
-- [ ] Theme persists after closing and reopening the app.
-- [ ] Reset leaves exactly the 13 default categories and keeps the theme.
+- [x] All TC-SET cases pass.
+- [x] Theme persists after closing and reopening the app.
+- [x] Reset leaves exactly the 13 default categories and keeps the theme.
+
+**Status (17 November 2026):** tasks 1–6 implemented on `phase-7/settings-themes-optional-features` (D-91 … D-96); automated checks pass; all Phase 7 device tests and the on-phone Diagnostics run (29/29) reported Pass by the student; TC-SET-07 deferred to Phase 9 (D-93) ([test report](test-reports/phase-7.md)). **Complete (17 November 2026):** merged into `main` through PR #13 (merge commit `f48c681`), smoke test reported Pass by the student, and tagged `phase-7-complete` on the merge commit.
 
 **Git milestone:** `feat: add settings, theme selection, reset and about` → tag `phase-7-complete`.
 

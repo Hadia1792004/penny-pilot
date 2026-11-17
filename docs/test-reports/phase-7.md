@@ -135,4 +135,4 @@ Acceptance criteria met: **Yes** (recorded 17 November 2026 from the student's r
 - [x] Theme persists after closing and reopening the app — automated (T1-4) and TC-SET-01 on the phone pass.
 - [x] Reset leaves exactly the 13 default categories and keeps the theme — automated (T2-1, T2-3, DEV-15) and TC-SET-04 on the phone pass.
 
-Remaining steps to close the phase: commit this report on the Phase 7 branch, review by pull request into `main` (Git steps need the student's approval), and create the tag `phase-7-complete` on the merge commit after the student confirms.
+PR #13 was merged into `main` on 17 November 2026 (merge commit `f48c681`, merged with `gh pr merge --merge` at the student's request) after CI passed on `bf1bcfd` (88 suites, 1,522 tests). The merge commit's files are identical to `bf1bcfd` (same tree). The smoke test (TESTING_STRATEGY.md §8) was reported Pass by the student on 17 November 2026; the individual steps and the commit it was run on were not reported. Tagged `phase-7-complete` on the merge commit `f48c681` on 17 November 2026, with the student's confirmation.
