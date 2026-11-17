@@ -1,7 +1,7 @@
 # Test Report — Phase 7
 
-Date: 16 November 2026 | Tester: Claude Code (automated checks); the student (device tests, not yet run) | Branch: `phase-7/settings-themes-optional-features` | Commit: `134aefc` (code, tests and specifications; this report and the status files follow in a separate docs commit) | App version: 0.1.0
-Device: _to be filled in when the student runs the device tests_ | Expo Go / SDK: _to be filled in_ / SDK 58
+Date: 16 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 16 November 2026) | Branch: `phase-7/settings-themes-optional-features` | Commit: `134aefc` (code, tests and specifications; this report and the status files follow in a separate docs commit); final check on `0a3767c` (A6) | App version: 0.1.0
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
 Scope: settings, themes and optional features — [DEVELOPMENT_PHASES.md — Phase 7](../DEVELOPMENT_PHASES.md#phase-7--settings-themes-and-optional-features), tasks 1–6 in order, with the agreed go/no-go checkpoint after task 5 (the student gave the go-ahead for task 6 on 16 November 2026). Decisions: D-91 (theme), D-92 (reset), D-93 (TC-SET-07 deferral; tasks 3 and 4 need no code change), D-94 (CSV export), D-95 (trend line, interpretation of FR-REP-08). Not in scope: every CR-01 proposal and the additional requirements under review (D-68 … D-78 stay reserved and unapproved).
 
@@ -68,6 +68,7 @@ Full run after the task: 88 suites, 1,522 passed, 0 failed, 0 skipped.
 | A3 | `npx expo install --check` | **Pass** — "Dependencies are up to date" (run after task 5; task 6 added no package) |
 | A4 | `npx expo-doctor@1.21.8` | **Pass** — 20/20 checks (run after task 5; task 6 added no package) |
 | A5 | `npx expo export --platform android` (into a temporary folder outside the project) | **Pass** — 1,611 modules, 4.6 MB Hermes bundle (4,595,827 bytes; JS bundle export, not an APK); Phase 6 was 1,579 modules, 4.5 MB |
+| A6 | `npm run check` on the final Phase 7 commit `0a3767c` (after the D-96 correction), 17 November 2026 | **Pass** — exit 0; typecheck, lint and Prettier clean; 88 suites, **1,522 passed, 0 failed, 0 skipped**; 99.4 % lines, 92.14 % branches overall; every coverage threshold met (`src/lib/`, `src/db/` and every `src/features/*/services/` folder at 100 % lines) |
 
 Libraries added in Phase 7: see Task 5 (D-94, TECH_STACK_AND_LIBRARIES.md §7.5).
 
@@ -75,7 +76,7 @@ Libraries added in Phase 7: see Task 5 (D-94, TECH_STACK_AND_LIBRARIES.md §7.5)
 
 | ID | Test | Result |
 |---|---|---|
-| P7-00 | Diagnostics → **Run database self-tests**: **29/29** expected (DEV-15 added, D-92) | **Not run** |
+| P7-00 | Diagnostics → **Run database self-tests**: **29/29** expected (DEV-15 added, D-92) | **Pass** — reported by the student on 16 November 2026. |
 
 ## Manual test cases on the phone
 
@@ -87,27 +88,27 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-SET-01 | Settings → Theme → **Dark** → swipe the app away and reopen; then Force stop Expo Go and reopen | Dark applies at once and is still Dark after both restarts; the Theme row says Dark | **Not run** |
-| TC-SET-02 | Theme → **System**; change the phone's dark theme on and off | The app follows the phone each time | **Not run** |
-| TC-SET-03 | Reset all data → **Cancel**; again → Continue → **Cancel**; again, and press Android Back on each dialog | Nothing is deleted (Home and Transactions unchanged) | **Not run** |
-| TC-SET-04 | With a custom category, a budget and transactions, and the theme on Dark: Reset all data → Continue → **Reset** | Toast "All data reset"; no transactions or budgets; Manage Categories shows exactly the 13 defaults; theme still Dark; Home, Budgets and Reports show their empty states | **Not run** |
-| TC-SET-05 | Rename Transportation to "Commute", then Shopping to "Transportation"; archive Healthcare; change a default's icon → Reset | All 13 defaults back with their original names, icons and colours, none archived | **Not run** |
-| TC-SET-06 | Settings → About Hisaab | Version 0.1.0 and the data-storage notice shown; credits read "Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad", with no supervisor line (D-96) | **Not run** |
+| TC-SET-01 | Settings → Theme → **Dark** → swipe the app away and reopen; then Force stop Expo Go and reopen | Dark applies at once and is still Dark after both restarts; the Theme row says Dark | **Pass** — reported by the student on 16 November 2026. |
+| TC-SET-02 | Theme → **System**; change the phone's dark theme on and off | The app follows the phone each time | **Pass** — reported by the student on 16 November 2026. |
+| TC-SET-03 | Reset all data → **Cancel**; again → Continue → **Cancel**; again, and press Android Back on each dialog | Nothing is deleted (Home and Transactions unchanged) | **Pass** — reported by the student on 16 November 2026. |
+| TC-SET-04 | With a custom category, a budget and transactions, and the theme on Dark: Reset all data → Continue → **Reset** | Toast "All data reset"; no transactions or budgets; Manage Categories shows exactly the 13 defaults; theme still Dark; Home, Budgets and Reports show their empty states | **Pass** — reported by the student on 16 November 2026. |
+| TC-SET-05 | Rename Transportation to "Commute", then Shopping to "Transportation"; archive Healthcare; change a default's icon → Reset | All 13 defaults back with their original names, icons and colours, none archived | **Pass** — reported by the student on 16 November 2026. |
+| TC-SET-06 | Settings → About Hisaab | Version 0.1.0 and the data-storage notice shown; credits read "Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad", with no supervisor line (D-96) | **Pass** — reported by the student on 16 November 2026. |
 | TC-SET-07 | Release build: Diagnostics entry not visible | Deferred to Phase 9 (D-93) | **Not applicable in Phase 7** |
-| TC-SET-08 | Settings → Manage categories → Back | Manage Categories opens; Back returns to Settings | **Not run** |
-| TC-SET-09 / P7-05 | Add an expense with the note `=1+1` and one with Urdu text; Settings → **Export CSV** → save or open the file (e.g. Google Drive / Sheets, or a file manager) | The Android share sheet opens with `hisaab-transactions-YYYY-MM-DD.csv`; columns Date, Type, Category, Amount (Rs), Note; amounts like `1250.00`; the note shows as `'=1+1` (text, not 2); Urdu text readable | **Not run** |
-| P7-06 | Airplane mode on → Export CSV | The share sheet still opens (NFR-07) | **Not run** |
-| TC-ONB-03 | After TC-SET-04: swipe the app away and reopen | Home opens; Welcome is not shown | **Not run** |
+| TC-SET-08 | Settings → Manage categories → Back | Manage Categories opens; Back returns to Settings | **Pass** — reported by the student on 16 November 2026. |
+| TC-SET-09 / P7-05 | Add an expense with the note `=1+1` and one with Urdu text; Settings → **Export CSV** → save or open the file (e.g. Google Drive / Sheets, or a file manager) | The Android share sheet opens with `hisaab-transactions-YYYY-MM-DD.csv`; columns Date, Type, Category, Amount (Rs), Note; amounts like `1250.00`; the note shows as `'=1+1` (text, not 2); Urdu text readable | **Pass** — reported by the student on 16 November 2026. |
+| P7-06 | Airplane mode on → Export CSV | The share sheet still opens (NFR-07) | **Pass** — reported by the student on 16 November 2026. |
+| TC-ONB-03 | After TC-SET-04: swipe the app away and reopen | Home opens; Welcome is not shown | **Pass** — reported by the student on 16 November 2026. |
 
 ### Theme behaviour, Reports and accessibility
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| P7-01 | Phone in light mode, Theme → Dark → Add transaction → open the date picker | The date picker is dark too (D-91 point 4); if not, report it — `Appearance.setColorScheme` is then removed | **Not run** |
-| P7-02 | Theme Dark, phone light: close and reopen the app several times | No flash of the light theme after the splash | **Not run** |
-| TC-REP-10 | Reports → Month: compare the "Spending trend" line with the six months' expenses (the Income vs. expenses bars); ‹ to an earlier month; Week | One point per month at that month's expenses; the line follows the selected month; no trend card in the Week view; tapping the line does nothing | **Not run** |
-| P7-03 | Light and dark theme, and the largest Android font size: Settings, the theme sheet, both reset dialogs, the error banner (if seen), Reports with the trend card | Everything readable, nothing cut off or overlapping, buttons reachable | **Not run** |
-| P7-04 | TalkBack: Theme row, the three theme options, both reset dialogs, Export CSV row, the trend chart | Theme options read as radio buttons with checked state ("System, Follows your phone"); dialogs read title, message and buttons; the trend chart reads "Spending trend, … Rs …" | **Not run** |
+| P7-01 | Phone in light mode, Theme → Dark → Add transaction → open the date picker | The date picker is dark too (D-91 point 4); if not, report it — `Appearance.setColorScheme` is then removed | **Pass** — reported by the student on 16 November 2026. |
+| P7-02 | Theme Dark, phone light: close and reopen the app several times | No flash of the light theme after the splash | **Pass** — reported by the student on 16 November 2026. |
+| TC-REP-10 | Reports → Month: compare the "Spending trend" line with the six months' expenses (the Income vs. expenses bars); ‹ to an earlier month; Week | One point per month at that month's expenses; the line follows the selected month; no trend card in the Week view; tapping the line does nothing | **Pass** — reported by the student on 16 November 2026. |
+| P7-03 | Light and dark theme, and the largest Android font size: Settings, the theme sheet, both reset dialogs, the error banner (if seen), Reports with the trend card | Everything readable, nothing cut off or overlapping, buttons reachable | **Pass** — reported by the student on 16 November 2026. |
+| P7-04 | TalkBack: Theme row, the three theme options, both reset dialogs, Export CSV row, the trend chart | Theme options read as radio buttons with checked state ("System, Follows your phone"); dialogs read title, message and buttons; the trend chart reads "Spending trend, … Rs …" | **Pass** — reported by the student on 16 November 2026. |
 
 ## Defects found
 
@@ -117,8 +118,8 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 
 ## Known limitations and open items
 
-- **Unverified on the phone:** forcing the theme on Android's own screens (P7-01), writing and sharing the CSV file (P7-05), the BOM's effect in spreadsheet apps, and every manual case above.
-- **Process deviation (task 5):** the decision review recommended building CSV export only after a phone check of the packages; it was built first and P7-05 now decides its acceptance — if P7-05 fails, the export and both packages are removed.
+- **Verified on the phone (16 November 2026):** forcing the theme on Android's own screens (P7-01) and writing and sharing the CSV file (P7-05) passed, with every other manual case above.
+- **Process deviation (task 5):** the decision review recommended building CSV export only after a phone check of the packages; it was built first and P7-05 decided its acceptance. P7-05 passed, so the export and both packages are kept.
 - **NFR-08 wording (D-94 point 6)** is flagged for supervisor review.
 - The About credits were confirmed by the student and the supervisor line removed (D-96); because this changes FR-SET-04, supervisor review is recommended.
 - The exported CSV file is not encrypted; once shared it is outside the app's control.
@@ -128,10 +129,10 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 
 ## Conclusion
 
-Acceptance criteria met: **Not yet** — all six tasks are implemented and every automated check passes (A0–A5, T1–T6), but no device test has been run.
+Acceptance criteria met: **Yes** (recorded 17 November 2026 from the student's reports) — all six tasks are implemented; every automated check passes (A0–A6, T1–T6), including the final `npm run check` on `0a3767c`; P7-00 (Diagnostics 29/29), TC-SET-01 to 06, 08 and 09, TC-ONB-03, TC-REP-10 and P7-01 to P7-06 were reported Pass on the phone on 16 November 2026. TC-SET-07 is deferred to Phase 9 (D-93). No defects recorded.
 
-- [ ] All TC-SET cases pass (TC-SET-07 deferred to Phase 9, D-93) — automated parts pass; device runs pending.
-- [ ] Theme persists after closing and reopening the app — automated (T1-4) passes; TC-SET-01 on the phone pending.
-- [ ] Reset leaves exactly the 13 default categories and keeps the theme — automated (T2-1, T2-3, DEV-15); TC-SET-04 on the phone pending.
+- [x] All TC-SET cases pass (TC-SET-07 deferred to Phase 9, D-93) — automated parts and device runs pass.
+- [x] Theme persists after closing and reopening the app — automated (T1-4) and TC-SET-01 on the phone pass.
+- [x] Reset leaves exactly the 13 default categories and keeps the theme — automated (T2-1, T2-3, DEV-15) and TC-SET-04 on the phone pass.
 
-Before the phase can close: the student runs and reports the device tests above; the work is committed on a Phase 7 branch and reviewed by pull request (Git steps need the student's approval); the tag `phase-7-complete` is created only after the criteria are met and the student confirms.
+Remaining steps to close the phase: commit this report on the Phase 7 branch, review by pull request into `main` (Git steps need the student's approval), and create the tag `phase-7-complete` on the merge commit after the student confirms.

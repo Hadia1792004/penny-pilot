@@ -52,12 +52,14 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   are an accepted gap (D-90). Tagged `phase-6-complete` on merge commit `6f79c5f` (15 November
   2026). Decisions D-85 … D-90. Every screen uses the real database; the Phase 2 sample data is
   removed (D-88).
-- **Phase 7** (settings, themes and optional features) is **implemented but not complete**: tasks 1–6
-  (theme selection, Reset all data, About, Diagnostics hiding, CSV export, trend line) are done
-  and `npm run check` passes, but the device tests have not been run; the work is on branch
-  `phase-7/settings-themes-optional-features` (not yet pushed or merged; see
-  `docs/test-reports/phase-7.md`). Decisions D-91 … D-95; D-94 point 6 (NFR-08 wording) is
-  flagged for supervisor review.
+- **Phase 7** (settings, themes and optional features) **meets its acceptance criteria but is not
+  yet merged**: tasks 1–6 (theme selection, Reset all data, About, Diagnostics hiding, CSV
+  export, trend line) are done, `npm run check` passes (88 suites, 1,522 tests) and all device
+  tests and the on-phone Diagnostics run (29/29) passed on 16 November 2026, with TC-SET-07
+  deferred to Phase 9 (D-93). The work is on branch `phase-7/settings-themes-optional-features`
+  (pushed; pull request, merge and the `phase-7-complete` tag still to do; see
+  `docs/test-reports/phase-7.md`). Decisions D-91 … D-96; D-94 point 6 (NFR-08 wording) and
+  D-96 (About credits) are flagged for supervisor review.
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
