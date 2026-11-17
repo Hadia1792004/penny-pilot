@@ -1,7 +1,7 @@
 # Test Report — Phase 8
 
-Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, not yet run) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: uncommitted working tree on `9a10b9d` | App version: 0.1.0
-Device: _to be filled in when the student runs the device tests_ | Expo Go / SDK: _to be filled in_ / SDK 58
+Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521` | App version: 0.1.0
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
 Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100). Not started: every other Phase 8 requirement.
 
@@ -17,7 +17,7 @@ Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPM
 | T1-6 | `__tests__/home-month.test.tsx` (whole app, real database): opens on the current month with › disabled; ‹ shows last month's income, expenses, "Balance at end of …" and only that month's transactions; › and "Back to this month" return; an empty past month shows zeros and "No transactions in …" without the first-transaction tip; a past month's budget note; a swipe right/left changes month, a swipe left in the current month and a short drag do nothing | **Pass** |
 | T1-7 | Existing Home tests (`home.test.tsx`, `home-empty.test.tsx`, navigation, dark theme) unchanged and passing | **Pass** |
 
-## Automated checks (executed on the PC, 17 November 2026, uncommitted working tree on `9a10b9d`)
+## Automated checks (executed on the PC, 17 November 2026, on the code committed unchanged as `f0ebeb3`)
 
 | # | Command | Result |
 |---|---|---|
@@ -33,13 +33,13 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| P8-01 | Open Home | The month card shows this month with "This month"; › is disabled; the balance reads "Available balance" and equals the balance before this change | **Not run** |
-| P8-02 | Tap ‹ several times, then › | Each month's income and expenses match the Transactions tab filtered to that month; the balance reads "Balance at end of …"; the list is "Latest in …" with only that month's transactions | **Not run** |
-| P8-03 | Swipe right across the cards, then left; also start a swipe on a transaction row | Right = previous month, left = next; no transaction opens during a swipe; vertical scrolling and pull to refresh still work | **Not run** |
-| P8-04 | In a past month: "Back to this month"; then add a transaction with + while a past month is shown | Returns to this month; after saving, the figures of the month shown update | **Not run** |
-| P8-05 | Go back to a month with no transactions, and to one with no budget | "No transactions in …" and zeros; "No monthly budget — None was set for …", no button | **Not run** |
-| P8-06 | Light and dark theme, largest font size, TalkBack on the month card | Readable, nothing cut off; TalkBack reads "Previous month" / "Next month" buttons, the month as a header and "Back to this month" | **Not run** |
-| P8-07 | Diagnostics → Run database self-tests | 29/29 (task 1 changes no schema) | **Not run** |
+| P8-01 | Open Home | The month card shows this month with "This month"; › is disabled; the balance reads "Available balance" and equals the balance before this change | **Pass** — reported by the student on 17 November 2026. |
+| P8-02 | Tap ‹ several times, then › | Each month's income and expenses match the Transactions tab filtered to that month; the balance reads "Balance at end of …"; the list is "Latest in …" with only that month's transactions | **Pass** — reported by the student on 17 November 2026. |
+| P8-03 | Swipe right across the cards, then left; also start a swipe on a transaction row | Right = previous month, left = next; no transaction opens during a swipe; vertical scrolling and pull to refresh still work | **Pass** — reported by the student on 17 November 2026. |
+| P8-04 | In a past month: "Back to this month"; then add a transaction with + while a past month is shown | Returns to this month; after saving, the figures of the month shown update | **Pass** — reported by the student on 17 November 2026. |
+| P8-05 | Go back to a month with no transactions, and to one with no budget | "No transactions in …" and zeros; "No monthly budget — None was set for …", no button | **Pass** — reported by the student on 17 November 2026. |
+| P8-06 | Light and dark theme, largest font size, TalkBack on the month card | Readable, nothing cut off; TalkBack reads "Previous month" / "Next month" buttons, the month as a header and "Back to this month" | **Pass** — reported by the student on 17 November 2026. |
+| P8-07 | Diagnostics → Run database self-tests | 29/29 (task 1 changes no schema) | **Pass** — reported by the student on 17 November 2026. |
 
 ## Known limitations and open items
 
@@ -50,4 +50,4 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 
 ## Conclusion
 
-Task 1 is implemented and its automated checks pass; its device tests have not been run. Phase 8 is in progress.
+Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
