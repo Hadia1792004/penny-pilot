@@ -202,8 +202,8 @@ Requirements as given by the supervisor. How each is met depends on the open dec
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-DSH-08 | Home can move between months by swiping; the same action is also available without a swipe gesture for TalkBack users (NFR-10). | Must |
-| FR-DSH-09 | Home shows the available balance, income and expenses for the selected month. | Must (balance definition: Q-P8-07) |
+| FR-DSH-08 | Home can move between months by swiping; the same action is also available without a swipe gesture for TalkBack users (NFR-10). Implemented in Phase 8 task 1 (D-100). | Must |
+| FR-DSH-09 | Home shows the available balance, income and expenses for the selected month. Implemented in Phase 8 task 1: the current month keeps the all-time balance (BR-01); a past month shows its end-of-month balance (D-100). | Must (Q-P8-07 provisionally answered by D-100) |
 | FR-UIX-01 | Improve the UI/UX with an original design inspired by professional finance apps such as Spendee, without copying their name, artwork or layout. | Must (screens and criteria: Q-P8-10) |
 
 ---

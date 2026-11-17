@@ -302,6 +302,15 @@ describe('BalanceCard', () => {
     expect(textColor('Rs 45,749.50')).toBe(lightColors.onPrimary);
   });
 
+  it('shows a given label instead, also to TalkBack (D-100)', async () => {
+    await render(<BalanceCard balanceMinor={120000} label="Balance at end of October 2026" />, {
+      wrapper: AppProviders,
+    });
+
+    expect(screen.getByText('Balance at end of October 2026')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Balance at end of October 2026, 1,200 rupees')).toBeOnTheScreen();
+  });
+
   it.each([
     ['light', lightColors],
     ['dark', darkColors],

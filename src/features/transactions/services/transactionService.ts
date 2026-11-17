@@ -1,3 +1,4 @@
+import { EARLIEST_TRANSACTION_DATE } from '@/constants/limits';
 import type { DbClient } from '@/db/client';
 import { getOverallLimit } from '@/db/repositories/budgetRepository';
 import { getCategoryById } from '@/db/repositories/categoryRepository';
@@ -19,7 +20,14 @@ import {
   type TransactionRecord,
 } from '@/db/repositories/transactionRepository';
 import { budgetFigures, type BudgetFigures } from '@/lib/budgetStatus';
-import { monthKey, monthRange, todayKey, type DateKey } from '@/lib/dates';
+import {
+  isValidMonthKey,
+  monthKey,
+  monthKeyRange,
+  todayKey,
+  type DateKey,
+  type MonthKey,
+} from '@/lib/dates';
 import { transactionInputSchema, type TransactionInput } from '@/validation/transaction';
 
 import { isValidCustomRange, toHistoryQuery, type HistoryFilters } from './query';
@@ -128,38 +136,71 @@ export function getTransaction(db: DbClient, id: number): Promise<TransactionRec
 /** Number of recent transactions on Home (FR-DSH-03). */
 export const RECENT_TRANSACTION_COUNT = 5;
 
+/** The earliest month Home can show: transactions start on 1 Jan 2000 (D-17, D-100). */
+export const EARLIEST_DASHBOARD_MONTH: MonthKey = EARLIEST_TRANSACTION_DATE.slice(0, 7);
+
 export type Dashboard = {
-  /** All-time income − all-time expenses (FR-DSH-01); may be negative. */
+  /** The month the figures are for (FR-DSH-09, D-100). */
+  month: MonthKey;
+  /** Whether `month` is the current calendar month. */
+  isCurrentMonth: boolean;
+  /**
+   * Income − expenses (FR-DSH-01, D-100), may be negative: all time for the current month
+   * (BR-01); for a past month, everything dated up to the end of that month.
+   */
   balanceMinor: number;
-  /** Totals for the current calendar month (FR-DSH-02). */
+  /** Totals for `month` (FR-DSH-02, FR-DSH-09). */
   monthIncomeMinor: number;
   monthExpenseMinor: number;
+  /**
+   * The most recent transactions overall for the current month (FR-DSH-03); for a past month, the
+   * latest ones dated in that month (D-100).
+   */
   recent: TransactionListItem[];
   /**
-   * The overall budget this month (FR-DSH-04), spent = this month's expenses (FR-BUD-07);
-   * `null` when none is set, so Home shows the prompt.
+   * The overall budget in `month` (FR-DSH-04), spent = that month's expenses (FR-BUD-07);
+   * `null` when none applies, so Home shows the prompt (or, in a past month, says so).
    */
   budget: BudgetFigures | null;
 };
 
 /**
- * Everything Home shows (FR-DSH-01–04), read in one transaction so the figures belong together.
- * `today` decides the current month on the device's local calendar.
+ * Everything Home shows for `month` (FR-DSH-01–04, FR-DSH-09), read in one transaction so the
+ * figures belong together. `today` decides the current month on the device's local calendar;
+ * `month` defaults to it and may be any month from January 2000 to the current one (D-100).
  */
-export function loadDashboard(db: DbClient, today: Date = new Date()): Promise<Dashboard> {
-  const month = monthRange(today);
+export function loadDashboard(
+  db: DbClient,
+  today: Date = new Date(),
+  month: MonthKey = monthKey(today),
+): Promise<Dashboard> {
+  const currentMonth = monthKey(today);
+  if (!isValidMonthKey(month) || month < EARLIEST_DASHBOARD_MONTH || month > currentMonth) {
+    return Promise.reject(
+      new TransactionError('INVALID_INPUT', `Home cannot show the month "${month}".`),
+    );
+  }
+  const isCurrentMonth = month === currentMonth;
+  const range = monthKeyRange(month);
   return db.withTransaction(async (tx) => {
-    const all = await sumAllByType(tx);
-    const thisMonth = await sumByTypeInRange(tx, month.start, month.endExclusive);
-    const recent = await listRecentTransactions(tx, RECENT_TRANSACTION_COUNT);
-    const limit = await getOverallLimit(tx, monthKey(today));
+    // The current month keeps the all-time balance (BR-01); a past month ends at its last day.
+    const upToMonthEnd = isCurrentMonth
+      ? await sumAllByType(tx)
+      : await sumByTypeInRange(tx, EARLIEST_TRANSACTION_DATE, range.endExclusive);
+    const inMonth = await sumByTypeInRange(tx, range.start, range.endExclusive);
+    const recent = isCurrentMonth
+      ? await listRecentTransactions(tx, RECENT_TRANSACTION_COUNT)
+      : await listRecentTransactions(tx, RECENT_TRANSACTION_COUNT, range);
+    const limit = await getOverallLimit(tx, month);
     return {
+      month,
+      isCurrentMonth,
       // Both totals are checked safe integers ≥ 0, so the difference is exact (§6.5).
-      balanceMinor: all.incomeMinor - all.expenseMinor,
-      monthIncomeMinor: thisMonth.incomeMinor,
-      monthExpenseMinor: thisMonth.expenseMinor,
+      balanceMinor: upToMonthEnd.incomeMinor - upToMonthEnd.expenseMinor,
+      monthIncomeMinor: inMonth.incomeMinor,
+      monthExpenseMinor: inMonth.expenseMinor,
       recent,
-      budget: limit === null ? null : budgetFigures(thisMonth.expenseMinor, limit),
+      budget: limit === null ? null : budgetFigures(inMonth.expenseMinor, limit),
     };
   });
 }

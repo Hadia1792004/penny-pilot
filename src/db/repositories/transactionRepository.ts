@@ -146,16 +146,22 @@ export async function getTransactionById(
   return row ? toRecord(row) : null;
 }
 
-/** The `limit` most recent transactions with their category's name, icon and colour. */
+/**
+ * The `limit` most recent transactions with their category's name, icon and colour; with `range`,
+ * only those dated in `[start, endExclusive)` (a past month on Home, D-100).
+ */
 export async function listRecentTransactions(
   db: DbClient,
   limit: number,
+  range?: { start: DateKey; endExclusive: DateKey },
 ): Promise<TransactionListItem[]> {
+  const where = range ? 'WHERE t.date >= ? AND t.date < ?' : '';
+  const params: SqlValue[] = range ? [range.start, range.endExclusive, limit] : [limit];
   const rows = await db.getAll<TransactionListRow>(
     `SELECT ${COLUMNS}, c.name AS category_name, c.icon AS category_icon, c.color AS category_color
      FROM transactions t JOIN categories c ON c.id = t.category_id
-     ${NEWEST_FIRST} LIMIT ?`,
-    [limit],
+     ${where} ${NEWEST_FIRST} LIMIT ?`,
+    params,
   );
   return rows.map(toListItem);
 }

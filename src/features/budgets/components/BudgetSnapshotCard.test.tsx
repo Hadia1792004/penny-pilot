@@ -76,3 +76,37 @@ describe('BudgetSnapshotCard', () => {
     expect(screen.getByText('Warning')).toHaveStyle({ color: colors.warning });
   });
 });
+
+describe('BudgetSnapshotCard in a past month (D-100)', () => {
+  it('says no budget was set, without a button', async () => {
+    await render(
+      <BudgetSnapshotCard budget={null} onOpenBudgets={jest.fn()} pastMonthLabel="October 2026" />,
+      { wrapper: AppProviders },
+    );
+
+    expect(screen.getByText('No monthly budget')).toBeOnTheScreen();
+    expect(screen.getByText('None was set for October 2026.')).toBeOnTheScreen();
+    expect(screen.queryByText('Set a monthly budget')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it("shows that month's figures read-only, naming the month to TalkBack", async () => {
+    const onOpen = jest.fn();
+    await render(
+      <BudgetSnapshotCard
+        budget={budgetFigures(850000, 1000000)}
+        onOpenBudgets={onOpen}
+        pastMonthLabel="October 2026"
+      />,
+      { wrapper: AppProviders },
+    );
+
+    expect(screen.getByText('Rs 8,500 of Rs 10,000')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'Monthly budget, October 2026, 8,500 rupees of 10,000 rupees, 85 percent, Warning',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

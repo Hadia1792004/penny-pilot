@@ -166,6 +166,33 @@ describe('listRecentTransactions (FR-DSH-03)', () => {
   it('returns an empty list when there are no transactions', async () => {
     await expect(listRecentTransactions(db.client, 5)).resolves.toEqual([]);
   });
+
+  it('with a range, returns only that half-open range, newest first (D-100)', async () => {
+    for (const date of ['2026-09-30', '2026-10-01', '2026-10-15', '2026-10-31', '2026-11-01']) {
+      await insertTransaction(db.client, expense({ date }), FIXED_NOW);
+    }
+
+    const october = await listRecentTransactions(db.client, 5, {
+      start: '2026-10-01',
+      endExclusive: '2026-11-01',
+    });
+
+    expect(october.map((item) => item.date)).toEqual(['2026-10-31', '2026-10-15', '2026-10-01']);
+  });
+
+  it('with a range, still returns at most the requested number', async () => {
+    for (let day = 1; day <= 7; day += 1) {
+      await insertTransaction(db.client, expense({ date: `2026-10-0${day}` }), FIXED_NOW);
+    }
+
+    const recent = await listRecentTransactions(db.client, 5, {
+      start: '2026-10-01',
+      endExclusive: '2026-11-01',
+    });
+
+    expect(recent).toHaveLength(5);
+    expect(recent[0]?.date).toBe('2026-10-07');
+  });
 });
 
 describe('sumExpensesByCategoryInRange (DATABASE_DESIGN.md §8.1)', () => {
