@@ -64,8 +64,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   for supervisor review.
 - **Phase 8** (accounts, cloud sync, backup and Home improvements) scope was approved by the
   supervisor in a meeting on 17 November 2026 (D-97). Student decisions, not supervisor-approved:
-  phases renumbered so QA is Phase 9 and release Phase 10 (D-98); CR-01 superseded (D-99). Open decisions Q-P8-01 … Q-P8-11 are pending;
-  no Phase 8 code exists yet. Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
+  phases renumbered so QA is Phase 9 and release Phase 10 (D-98); CR-01 superseded (D-99). Open decisions
+  Q-P8-01 … Q-P8-11 are pending (Q-P8-07 provisionally answered by D-100). Task 1 (Home month
+  navigation and selected-month figures, D-100) is implemented and `npm run check` passes; device
+  tests not run, not committed (`docs/test-reports/phase-8.md`). Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
   is **not** approved — Q-P8-01).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -138,7 +140,7 @@ src/components/ui/       Design system: AppText, Button, IconButton, Icon, Card,
                          EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, Screen,
                          FloatingAddButton (+ index.ts)
 src/components/common/   CategoryIcon, CategoryTile, CategoryRow, TransactionRow, BudgetRow,
-                         SectionHeader, StatCard, BalanceCard, DatabaseErrorView
+                         SectionHeader, StatCard, BalanceCard, DatabaseErrorView, MonthSwitcher
                          (+ index.ts)
 src/features/            transactions/components (TransactionForm, FilterSheet),
                          budgets/components (BudgetSnapshotCard, SetBudgetSheet),
@@ -166,7 +168,8 @@ src/validation/          settings.ts, transaction.ts (form and service schemas)
 src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46);
                          the Phase 2 sample data was removed in Phase 6 (D-88)
 src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text, plain),
-                         csv.ts (RFC 4180 + formula-injection guard — D-94)
+                         csv.ts (RFC 4180 + formula-injection guard — D-94), swipe.ts (Home month
+                         swipe rules — D-100)
 src/theme/               colors.ts (semantic + category), tokens.ts (spacing, radius, size,
                          elevation, opacity, duration, typography), fonts.ts, useTheme.ts,
                          ThemeProvider.tsx, navigationTheme.ts (+ index.ts)
