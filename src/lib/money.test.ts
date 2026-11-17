@@ -4,6 +4,7 @@ import {
   formatAmountInputText,
   formatMinor,
   formatMinorForSpeech,
+  formatMinorPlain,
   formatSignedMinor,
   formatTransactionAmount,
   formatTransactionAmountForSpeech,
@@ -183,6 +184,28 @@ describe('formatMinor', () => {
       if (!parsed.ok) throw new Error(`expected ${text} to parse`);
       expect(formatMinor(parsed.minor)).toBe(`Rs ${text}`);
     }
+  });
+});
+
+describe('formatMinorPlain (CSV export amounts, D-94)', () => {
+  it.each([
+    [0, '0.00'],
+    [5, '0.05'],
+    [50, '0.50'],
+    [125000, '1250.00'],
+    [125050, '1250.50'],
+    [MAX_AMOUNT_MINOR, '99999999.99'],
+    [-125050, '-1250.50'],
+  ])('formats %d as %p: two decimals, no currency, no grouping', (minor, text) => {
+    expect(formatMinorPlain(minor)).toBe(text);
+  });
+
+  it('uses the ASCII hyphen-minus for a negative amount, so spreadsheets read a number', () => {
+    expect(formatMinorPlain(-1).charCodeAt(0)).toBe(0x2d);
+  });
+
+  it.each([1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])('rejects %p', (value) => {
+    expect(() => formatMinorPlain(value)).toThrow(RangeError);
   });
 });
 

@@ -132,8 +132,8 @@ Notes:
 
 | Feature | Plan | Libraries |
 |---|---|---|
-| CSV export | Settings → Export CSV → generates `hisaab-transactions-YYYY-MM-DD.csv` (date, type, category, amount in rupees, note) → Android share sheet. Values are escaped to prevent spreadsheet formula injection. | `expo-file-system`, `expo-sharing` (both included in Expo Go; verified in Phase 7) |
-| Trend line | 6-month line of total expenses on the Reports tab. | Same chart library |
+| CSV export | Settings → Export CSV → generates `hisaab-transactions-YYYY-MM-DD.csv` (date, type, category, amount in rupees, note) → Android share sheet. Values are escaped to prevent spreadsheet formula injection. Implemented in Phase 7 (D-94): UTF-8 with BOM, RFC 4180, amounts as plain decimals (`1250.50`). | `expo-file-system`, `expo-sharing` (both included in Expo Go for SDK 58; phone check P7-05 in Phase 7) |
+| Trend line | 6-month line of total expenses on the Reports tab. Implemented in Phase 7 (D-95): Month view, the six months ending with the selected month; not interactive. | Same chart library |
 
 ## 5. Future versions (not in Version 1)
 

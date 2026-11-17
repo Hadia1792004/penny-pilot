@@ -62,11 +62,9 @@ describe('runSelfTests', () => {
     expect(report.cleanedUp).toBe(true);
   });
 
-  it('defines DEV-01 to DEV-16 in order, except DEV-15 (reset, Phase 7)', () => {
+  it('defines DEV-01 to DEV-16 in order, DEV-15 (reset) included since Phase 7', () => {
     expect(SELF_TESTS.map((test) => test.id)).toEqual(
-      Array.from({ length: 16 }, (_, i) => `DEV-${String(i + 1).padStart(2, '0')}`).filter(
-        (id) => id !== 'DEV-15',
-      ),
+      Array.from({ length: 16 }, (_, i) => `DEV-${String(i + 1).padStart(2, '0')}`),
     );
   });
 

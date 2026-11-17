@@ -6,9 +6,14 @@ import { runMigrations } from '@/db/migrate';
 import { MIGRATIONS } from '@/db/migrations';
 import { getSetting, setSetting } from '@/db/repositories/settingsRepository';
 
-import { completeOnboarding, isOnboardingComplete } from './settingsService';
+import {
+  completeOnboarding,
+  getThemeSetting,
+  isOnboardingComplete,
+  saveThemeSetting,
+} from './settingsService';
 
-/** Onboarding flag (FR-ONB-02, D-58) on a real migrated test database. */
+/** Onboarding flag (FR-ONB-02, D-58) and theme (FR-SET-01, D-91) on a real migrated test database. */
 
 let db: DbClient;
 
@@ -56,5 +61,43 @@ describe('settingsService — onboarding', () => {
     await expect(isOnboardingComplete(db)).resolves.toBe(false);
     await completeOnboarding(db);
     await expect(getSetting(db, 'onboarding_complete')).resolves.toBe('1');
+  });
+});
+
+describe('settingsService — theme', () => {
+  it('is System on a fresh database (D-11)', async () => {
+    await expect(getThemeSetting(db)).resolves.toBe('system');
+  });
+
+  it.each(['light', 'dark', 'system'] as const)('saves and reads back %s', async (theme) => {
+    await saveThemeSetting(db, theme, '2026-11-16T10:00:00.000Z');
+
+    await expect(getThemeSetting(db)).resolves.toBe(theme);
+    await expect(
+      db.getFirst("SELECT value, updated_at FROM settings WHERE key = 'theme'"),
+    ).resolves.toEqual({ value: theme, updated_at: '2026-11-16T10:00:00.000Z' });
+  });
+
+  it.each(['Dark', 'auto', ' light', ''])(
+    'treats the invalid stored value %p as System',
+    async (value) => {
+      await setSetting(db, 'theme', value, '2026-11-16T10:00:00.000Z');
+
+      await expect(getThemeSetting(db)).resolves.toBe('system');
+    },
+  );
+
+  it('treats a missing row as System and can save it again', async () => {
+    await db.run("DELETE FROM settings WHERE key = 'theme'");
+
+    await expect(getThemeSetting(db)).resolves.toBe('system');
+    await saveThemeSetting(db, 'dark');
+    await expect(getSetting(db, 'theme')).resolves.toBe('dark');
+  });
+
+  it('rejects a value that is not a theme and writes nothing', async () => {
+    await expect(saveThemeSetting(db, 'sepia' as 'dark')).rejects.toThrow();
+
+    await expect(getSetting(db, 'theme')).resolves.toBe('system');
   });
 });

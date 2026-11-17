@@ -170,7 +170,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 | 2 | `@expo-google-fonts/inter` (`expo-font` from template) | Recorded 11 Nov 2026 — see §7.2 |
 | 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | Recorded 12 Nov 2026 — see §7.3 (`date-fns` not installed yet, D-59) |
 | 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | Recorded 14 Nov 2026 — see §7.4 (`date-fns` not installed, D-85) |
-| 7 (stretch) | `expo-file-system`, `expo-sharing` | _to be recorded_ |
+| 7 (stretch) | `expo-file-system`, `expo-sharing` | Recorded 16 Nov 2026 — see §7.5 (D-94) |
 | 9 | `eas-cli` (run with `npx`) — only after the EAS Free-plan re-check in §6.1 | _to be recorded_ |
 
 Before each installation: check the library's current documentation, latest release date, open critical issues, and Expo SDK compatibility; note the result in the phase's commit or pull request description.
@@ -233,6 +233,15 @@ Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are im
 | date-fns | **Not installed** (D-85) | Re-evaluated as planned (D-59): the Monday–Sunday week ranges and period labels Reports needs are small pure helpers in `src/lib/dates.ts`, with unit tests. |
 
 `npx expo install` added no config plugin to `app.json`. Checks after installing: `npx expo install --check` — *Dependencies are up to date*; `npx expo-doctor@1.21.6` — *20/20 checks passed* (both needed a second run after network errors reaching the Expo API); `npm audit` — the same 28 findings as before (1 low, 27 moderate, all in Expo, Jest and ESLint tooling; none in the new packages; no automatic fix applied). Android bundle with a chart on screen: 1,405 → 1,573 modules, 3.9 → 4.5 MB. Device check P6-01 (a temporary bar chart and donut in Diagnostics, removed before the commit) reported Pass by the student on 14 November 2026.
+
+### 7.5 Phase 7 installed versions (16 November 2026)
+
+| Package | Installed | How |
+|---|---|---|
+| expo-file-system | 58.0.13 (licence MIT; maintained by Expo; released 28 October 2026) | `npx expo install expo-file-system` — the version Expo SDK 58 expects (`bundledNativeModules.json`); included in Expo Go. It was already in `node_modules` as a dependency of `expo`; it is now a direct dependency because the app imports it. Uses the SDK 58 `File` / `Directory` / `Paths` API (no legacy API). |
+| expo-sharing | 58.0.23 (licence MIT; maintained by Expo; released 11 November 2026) | `npx expo install expo-sharing` — the version Expo SDK 58 expects; included in Expo Go. An SDK 58 patch release five days old at install time, accepted like `expo-linear-gradient` in §7.4. |
+
+`npx expo install` added the `"expo-sharing"` config plugin to `app.json`; it was **not kept** (as for `expo-sqlite`, D-59): without options it only sets up receiving shares from other apps, which is disabled by default and not used. Checks after installing: `npx expo install --check` — *Dependencies are up to date*; the installer's `npm audit` summary — the same 28 findings as before (1 low, 27 moderate; no automatic fix applied); `npx expo-doctor@1.21.8` — *20/20 checks passed*. Device check P7-05 (export and share on the phone) is to be run by the student.
 
 **TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
 

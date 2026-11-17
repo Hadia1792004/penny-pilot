@@ -110,6 +110,31 @@ export async function deleteTransaction(db: DbClient, id: number): Promise<numbe
   return result.changes;
 }
 
+/** A transaction as the CSV export lists it (FR-SET-05). */
+export type ExportRow = {
+  date: string;
+  type: TransactionType;
+  /** The category's current name; archived categories keep their name. */
+  categoryName: string;
+  amountMinor: number;
+  note: string | null;
+};
+
+/** Every transaction with its category name, newest first like the history (FR-SET-05, D-94). */
+export async function listTransactionsForExport(db: DbClient): Promise<ExportRow[]> {
+  return db.getAll<ExportRow>(
+    `SELECT t.date, t.type, c.name AS categoryName, t.amount_minor AS amountMinor, t.note
+     FROM transactions t JOIN categories c ON c.id = t.category_id
+     ${NEWEST_FIRST}`,
+  );
+}
+
+/** Deletes every transaction (Reset all data, DATABASE_DESIGN.md §8.2 step 1). */
+export async function deleteAllTransactions(db: DbClient): Promise<number> {
+  const result = await db.run('DELETE FROM transactions');
+  return result.changes;
+}
+
 export async function getTransactionById(
   db: DbClient,
   id: number,

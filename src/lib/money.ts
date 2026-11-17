@@ -78,6 +78,21 @@ export function formatMinor(minor: number): string {
 }
 
 /**
+ * Formats paisa as a plain decimal for files such as the CSV export (D-94): always two decimals,
+ * no currency and no grouping — `125000` → `1250.00`, `5` → `0.05`, `-125000` → `-1250.00`
+ * (ASCII minus, so spreadsheets read it as a number). Throws like `formatMinor`.
+ */
+export function formatMinorPlain(minor: number): string {
+  if (!Number.isSafeInteger(minor)) {
+    throw new RangeError(`Amount must be a safe integer number of paisa, got ${minor}.`);
+  }
+  const absolute = Math.abs(minor);
+  const paisa = absolute % 100;
+  const rupees = (absolute - paisa) / 100;
+  return `${minor < 0 ? '-' : ''}${rupees}.${String(paisa).padStart(2, '0')}`;
+}
+
+/**
  * Net amount with an explicit sign, e.g. a daily net in Transactions (§5.5):
  * `4680000` → `+Rs 46,800`, `-170000` → `−Rs 1,700`, `0` → `Rs 0`.
  */

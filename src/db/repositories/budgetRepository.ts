@@ -62,6 +62,15 @@ export async function upsertBudgetRecord(
   }
 }
 
+/**
+ * Deletes every budget record, history included (Reset all data, §8.2 step 2). Runs before
+ * custom categories are deleted: `budgets.category_id` is `ON DELETE RESTRICT` (D-53).
+ */
+export async function deleteAllBudgets(db: DbClient): Promise<number> {
+  const result = await db.run('DELETE FROM budgets');
+  return result.changes;
+}
+
 /** The overall limit in effect for `month`; `null` when there is none (BR-04, §8.1). */
 export async function getOverallLimit(db: DbClient, month: MonthKey): Promise<number | null> {
   const row = await db.getFirst<{ amount_minor: number | null }>(

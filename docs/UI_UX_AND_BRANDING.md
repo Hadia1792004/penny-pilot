@@ -351,16 +351,20 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Accessibility:** Each chart has a text summary readable by screen readers (e.g. "November: income Rs 50,000, expenses Rs 32,450").
 - **Errors:** Load failure → error banner with Try again.
 - **Implementation (Phase 6, D-86 – D-89):** Reports opens on the current month; switching Week/Month starts again at the current week or month; ‹ stops at January 2000 or the week of 27 Dec 1999. Archived categories appear by name only. Tapping a category opens Transactions filtered by it and the period (hint "Shows these transactions", D-89); Android Back from there goes to Home, as for every tab. Load failure → "Couldn't load your reports." with **Try again**. Charts use existing colour tokens and show no y-axis numbers. Tapping a bar shows its exact amounts in a line under the chart ("November: income Rs 50,000, expenses Rs 32,450", "Monday Rs 1,500"; before a tap "Tap a bar to see its amounts."). Percentages have one decimal, dropped when it is 0 (`50 %`, `33.3 %`). Chart summaries for TalkBack: "Income vs. expenses, June to November 2026. June: income Rs 0, expenses Rs 0; …", "Daily expenses, 9–15 Nov 2026. Monday Rs 1,500; …", "Spending by category, total Rs 10,000. Food Rs 5,000, 50 percent; …".
+- **Implementation (Phase 7, D-95):** in the Month view a card "Spending trend" below "Income vs. expenses" shows a line of monthly expense totals for the six months ending with the selected month (`expense` colour, no y-axis numbers). It is not interactive; TalkBack reads it as one element: "Spending trend, June to November 2026. June Rs 0; … November Rs 32,450.". The Week view does not show it.
 
 ### 5.8 Settings
 - **Purpose:** Preferences and data management.
 - **Components (grouped list):**
   - *Appearance:* Theme → Light / Dark / System (radio list in a sheet).
-  - *Data:* Manage categories › · Export CSV › (stretch, hidden until implemented) · Reset all data (destructive text).
+  - *Data:* Manage categories › · Export CSV › (stretch; shown since Phase 7, D-94) · Reset all data (destructive text).
   - *About:* About Hisaab › · Version (read-only).
   - *Developer* (development builds only): Diagnostics ›.
 - **Reset flow:** Dialog 1: "Reset all data? This deletes all transactions, budgets and custom categories." → Continue → Dialog 2: "Are you absolutely sure? This can't be undone." → **Reset** (destructive). Toast "All data reset".
 - **Errors:** Reset failure → nothing is deleted (transaction rolled back); error banner.
+- **Implementation (Phase 7, D-91):** the Theme row shows the current choice and opens a sheet titled "Theme" with the radio options System (hint "Follows your phone"), Light and Dark. The choice is saved first and applied when the save succeeds; otherwise the theme stays and the toast "Couldn't save your theme. Try again." appears. The saved theme is applied before the splash hides.
+- **Implementation (Phase 7, D-92):** the dialogs are "Reset all data?" · "This deletes all transactions, budgets and custom categories." · **Cancel** / **Continue**, then "Are you absolutely sure?" · "This can't be undone." · **Cancel** / **Reset**. While the reset runs the row reads "Resetting…"; afterwards the user stays on Settings and every data screen reloads. A failure shows the banner "Couldn't reset your data. Nothing was deleted." at the top of Settings.
+- **Implementation (Phase 7, D-94):** Export CSV opens the Android share sheet ("Export transactions") with `hisaab-transactions-YYYY-MM-DD.csv`; while it runs the row reads "Exporting…". Toasts: "No transactions to export.", "Sharing isn't available on this phone.", "Couldn't export your transactions. Try again.".
 
 ### 5.9 Manage Categories
 - **Purpose:** Organise categories.
@@ -379,13 +383,13 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Implementation (Phase 5, D-83):** with a budget in effect this month the archive dialog reads "Archive 'Shopping'?" · "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · **Cancel** / **Archive**; archiving and ending the budget happen in one transaction, earlier months keep the budget, and Restore does not bring it back.
 
 ### 5.11 About
-- **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Developed by `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]` · Open-source licences note.
+- **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data."* · Built with: React Native, Expo, TypeScript, SQLite · Credits: *"Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad"* (confirmed by the student; no supervisor line — D-96, replacing the earlier placeholders `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]`) · Open-source licences note.
 
 ### 5.12 Diagnostics (development only)
 - **Purpose:** Run database self-tests on the phone (see [TESTING_STRATEGY.md §4.4](TESTING_STRATEGY.md#44-on-device-database-self-tests-diagnostics-screen)).
 - **Components:** "Run database self-tests" button · results list (test name, ✓/✗, message) · summary (e.g. "18/18 passed") · SQLite version and schema version.
 - **Behaviour:** Uses a separate temporary database file; never touches the user's data; deletes the temporary file afterwards.
-- **Implementation (Phase 3):** `app/diagnostics.tsx`, reached from Settings → Developer (shown only when `__DEV__`); in a release build the route redirects to Home. Runs DEV-01…DEV-16 except DEV-15 (Phase 7) and the adapter contract AC-01…AC-13 on `hisaab_selftest.db` — 28 checks; each result shows ✓/✗ **and** "Passed"/"Failed: …" (status is not shown by colour alone).
+- **Implementation (Phase 3):** `app/diagnostics.tsx`, reached from Settings → Developer (shown only when `__DEV__`); in a release build the route redirects to Home. Runs DEV-01…DEV-16 and the adapter contract AC-01…AC-13 on `hisaab_selftest.db` — 29 checks since Phase 7, when DEV-15 (reset) was added (D-92; 28 before); each result shows ✓/✗ **and** "Passed"/"Failed: …" (status is not shown by colour alone).
 - **Implementation (Phase 4, D-62, D-67):** a second section, "Performance data (TC-HIS-12)", **does change the user's data**: **Seed 1,000 test transactions** (refused while test transactions exist), **Time history queries** ("Slowest history query: 37 ms (18 runs)") and **Remove test transactions** (asks "Remove 1,000 test transactions?" · "Your own transactions are not touched."). It shows "Test transactions: N". The self-test sentence "Your data is never touched." applies to the self-test section only.
 
 ---

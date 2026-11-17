@@ -1,12 +1,15 @@
 import type { DbClient } from '@/db/client';
 import { getSchemaVersion, runMigrations } from '@/db/migrate';
 import { MIGRATIONS } from '@/db/migrations';
+import { upsertBudgetRecord } from '@/db/repositories/budgetRepository';
 import { getCategoryById } from '@/db/repositories/categoryRepository';
 import {
   getTransactionById,
   insertTransaction,
   type TransactionValues,
 } from '@/db/repositories/transactionRepository';
+import { DEFAULT_CATEGORY_SEED } from '@/db/seed';
+import { resetAllData } from '@/features/settings/services/resetService';
 
 import { ADAPTER_CONTRACT, check, rejectsWithCode, same } from './adapterContract';
 
@@ -14,7 +17,7 @@ import { ADAPTER_CONTRACT, check, rejectsWithCode, same } from './adapterContrac
  * On-device database self-tests (TESTING_STRATEGY.md §4.4, UI_UX_AND_BRANDING.md §5.12): the
  * migrations, constraints and triggers checked against the phone's real expo-sqlite, followed by
  * the adapter contract (APP_ARCHITECTURE.md §4.2). They run on a separate temporary database, never
- * on the user's data. DEV-15 (reset) arrives with Reset all data in Phase 7.
+ * on the user's data — including DEV-15, which resets that temporary database.
  */
 
 export type SelfTestContext = {
@@ -334,6 +337,56 @@ export const SELF_TESTS: readonly SelfTest[] = [
         await context.client.getFirst('PRAGMA foreign_keys'),
         { foreign_keys: 1 },
         'foreign keys after reopening',
+      );
+    },
+  },
+  {
+    id: 'DEV-15',
+    name: 'Reset restores the 13 defaults, including a renamed default',
+    run: async ({ client }) => {
+      // The renamed-default edge case (§8.2 step 4): Shopping takes Transportation's name.
+      const transportation = await categoryIdByKey(client, 'transportation');
+      const shopping = await categoryIdByKey(client, 'shopping');
+      await client.run('UPDATE categories SET name = ? WHERE id = ?', ['Commute', transportation]);
+      await client.run('UPDATE categories SET name = ? WHERE id = ?', ['Transportation', shopping]);
+      await client.run('UPDATE categories SET is_archived = 1 WHERE default_key = ?', [
+        'healthcare',
+      ]);
+      const gym = await addCategory(client, 'Reset gym');
+      await insertTransaction(client, expense(gym), NOW);
+      // A budget on the custom category: only deletable after the budgets (D-53).
+      await upsertBudgetRecord(
+        client,
+        { categoryId: gym, month: '2026-11', amountMinor: 500000 },
+        NOW,
+      );
+      await upsertBudgetRecord(
+        client,
+        { categoryId: null, month: '2026-11', amountMinor: 900000 },
+        NOW,
+      );
+      const settingsBefore = await client.getAll('SELECT key, value FROM settings ORDER BY key');
+
+      await resetAllData(client, NOW);
+
+      same(
+        await client.getFirst('SELECT COUNT(*) AS n FROM transactions'),
+        { n: 0 },
+        'transactions',
+      );
+      same(await client.getFirst('SELECT COUNT(*) AS n FROM budgets'), { n: 0 }, 'budgets');
+      same(
+        await client.getAll(
+          `SELECT default_key AS defaultKey, name, type, icon, color, sort_order AS sortOrder,
+                  is_archived AS archived FROM categories ORDER BY sort_order`,
+        ),
+        DEFAULT_CATEGORY_SEED.map((seed) => ({ ...seed, archived: 0 })),
+        'the 13 default categories',
+      );
+      same(
+        await client.getAll('SELECT key, value FROM settings ORDER BY key'),
+        settingsBefore,
+        'settings unchanged',
       );
     },
   },

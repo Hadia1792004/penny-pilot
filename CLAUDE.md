@@ -52,6 +52,14 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   are an accepted gap (D-90). Tagged `phase-6-complete` on merge commit `6f79c5f` (15 November
   2026). Decisions D-85 … D-90. Every screen uses the real database; the Phase 2 sample data is
   removed (D-88).
+- **Phase 7** (settings, themes and optional features) **meets its acceptance criteria but is not
+  yet merged**: tasks 1–6 (theme selection, Reset all data, About, Diagnostics hiding, CSV
+  export, trend line) are done, `npm run check` passes (88 suites, 1,522 tests) and all device
+  tests and the on-phone Diagnostics run (29/29) passed on 16 November 2026, with TC-SET-07
+  deferred to Phase 9 (D-93). The work is on branch `phase-7/settings-themes-optional-features`
+  (pushed; pull request, merge and the `phase-7-complete` tag still to do; see
+  `docs/test-reports/phase-7.md`). Decisions D-91 … D-96; D-94 point 6 (NFR-08 wording) and
+  D-96 (About credits) are flagged for supervisor review.
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
@@ -77,7 +85,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | ----- | -------------------------------------------------------------------------------------------------------------------- |
 | 3     | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` |
 | 6     | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient`                                             |
-| 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only)                                                        |
+| 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only) — installed 16 Nov 2026 (D-94)                         |
 
 Rules for dependencies:
 
@@ -128,24 +136,29 @@ src/features/            transactions/components (TransactionForm, FilterSheet),
                          budgets/components (BudgetSnapshotCard, SetBudgetSheet),
                          categories/components (CategoryForm)
 src/features/reports/    services/reportService.ts (loadReport — D-86), hooks/useReport.ts,
-                         components/ (MonthBarChart, DailyBarChart, CategoryDonut — D-87),
-                         chartSummaries.ts (TalkBack summaries, formatShareTenths)
+                         components/ (MonthBarChart, DailyBarChart, CategoryDonut — D-87;
+                         TrendLineChart — D-95), chartSummaries.ts (TalkBack summaries,
+                         formatShareTenths)
 src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
                          migrations/ (001_initial.ts, index.ts), seed.ts (frozen defaults — D-56),
                          repositories/ (settings, category, transaction), errors.ts (user messages)
-src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-16),
-                         expoSelfTestDatabase.ts — Diagnostics, development only
+src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-16, 29 checks
+                         with AC since Phase 7), expoSelfTestDatabase.ts — Diagnostics, development only
 src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
+                         ThemeSettingProvider (applies the saved theme — D-91),
                          OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion())
-src/features/settings/   services/settingsService.ts (onboarding flag)
+src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
+                         exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
+                         useExportCsv), components/ThemeSheet
 src/features/transactions/ services/transactionService.ts, hooks/ (useTransactionData — useAsyncData,
                          useDashboard), components/TransactionForm.tsx (React Hook Form + Zod)
 src/features/categories/ categoryVisual.ts (stored icon/colour → typed UI values)
 src/validation/          settings.ts, transaction.ts (form and service schemas)
 src/constants/           app.ts, limits.ts (shared limits), categories.ts (13 defaults, D-46);
                          the Phase 2 sample data was removed in Phase 6 (D-88)
-src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text)
+src/lib/                 dates.ts, money.ts (parse, format, signed, spoken, input text, plain),
+                         csv.ts (RFC 4180 + formula-injection guard — D-94)
 src/theme/               colors.ts (semantic + category), tokens.ts (spacing, radius, size,
                          elevation, opacity, duration, typography), fonts.ts, useTheme.ts,
                          ThemeProvider.tsx, navigationTheme.ts (+ index.ts)
@@ -221,7 +234,8 @@ Import rules:
 Follow `docs/UI_UX_AND_BRANDING.md` exactly — it specifies tokens (§2), components (§3),
 navigation (§4) and every screen (§5).
 
-- Every screen works in **light and dark** themes (theme follows the system until Phase 7).
+- Every screen works in **light and dark** themes (Light / Dark / System chosen in Settings since
+  Phase 7, D-91; tests mock the phone's scheme or store a theme setting).
 - Screens use the `Screen` component (safe area, background, padding). Tab screens pass `title`;
   stack screens rely on the navigation header and omit it.
 - Empty states use `EmptyState` (icon · title · one sentence). Placeholder screens keep their

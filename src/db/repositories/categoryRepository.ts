@@ -162,6 +162,53 @@ export async function deleteCategory(db: DbClient, id: number): Promise<number> 
   return result.changes;
 }
 
+/** Deletes every custom category (Reset all data, §8.2 step 3); defaults are never deleted. */
+export async function deleteCustomCategories(db: DbClient): Promise<number> {
+  const result = await db.run('DELETE FROM categories WHERE is_default = 0');
+  return result.changes;
+}
+
+/**
+ * Gives every default a temporary unique name (§8.2 step 4), so restoring the original names
+ * cannot collide when one default was renamed to another default's original name.
+ */
+export async function moveDefaultNamesAside(db: DbClient): Promise<void> {
+  await db.run("UPDATE categories SET name = '__reset_' || id WHERE is_default = 1");
+}
+
+/** The original values of a default category, found by its permanent key. */
+export type DefaultCategoryValues = {
+  defaultKey: string;
+  name: string;
+  icon: string;
+  color: string;
+  sortOrder: number;
+};
+
+/**
+ * Restores one default to its original name, icon, colour and position, not archived (§8.2
+ * step 5); returns the number of rows changed (0 = no default with this key).
+ */
+export async function restoreDefaultCategory(
+  db: DbClient,
+  values: DefaultCategoryValues,
+  now: string,
+): Promise<number> {
+  const result = await db.run(
+    `UPDATE categories
+     SET name = ?, icon = ?, color = ?, sort_order = ?, is_archived = 0, updated_at = ?
+     WHERE default_key = ?`,
+    [values.name, values.icon, values.color, values.sortOrder, now, values.defaultKey],
+  );
+  return result.changes;
+}
+
+/** Number of categories, archived ones included. */
+export async function countCategories(db: DbClient): Promise<number> {
+  const row = await db.getFirst<{ count: number }>('SELECT COUNT(*) AS count FROM categories');
+  return row?.count ?? 0;
+}
+
 /**
  * A category of `type` with the same name ignoring case (FR-CAT-03), archived ones included,
  * other than `exceptId`. Compared with `COLLATE NOCASE`, exactly like the unique index, so the

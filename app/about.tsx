@@ -46,9 +46,10 @@ export default function AboutScreen() {
 
       <Card style={styles.section}>
         <AppText variant="title">Credits</AppText>
-        {/* Placeholders until the student confirms the details (D-42). */}
+        {/* Details confirmed by the student (16 Nov 2026), completing D-42; no supervisor line. */}
         <AppText color="textSecondary">
-          Developed by [Student Name], [Programme, University], supervised by [Supervisor Name]
+          Developed by Hadia Hassan, Computer Engineering Technology, International Islamic
+          University Islamabad
         </AppText>
       </Card>
 

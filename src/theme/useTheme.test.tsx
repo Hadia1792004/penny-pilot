@@ -1,12 +1,12 @@
-import { render, renderHook, screen } from '@testing-library/react-native';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { act, render, renderHook, screen } from '@testing-library/react-native';
+import { Appearance, StyleSheet, useColorScheme } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 
 import { darkCategoryColors, darkColors, lightCategoryColors, lightColors } from './colors';
 import { ThemeProvider } from './ThemeProvider';
-import { getTheme, useTheme } from './useTheme';
+import { getTheme, useTheme, useThemePreference } from './useTheme';
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
@@ -92,5 +92,79 @@ describe('components in dark mode', () => {
     const style = StyleSheet.flatten(screen.getByTestId('card').props.style);
     expect(style.backgroundColor).toBe(darkColors.surface);
     expect(style.borderColor).toBe(darkColors.border);
+  });
+});
+
+describe('theme preference (FR-SET-01, D-91)', () => {
+  const useBoth = () => ({ theme: useTheme(), preference: useThemePreference() });
+
+  it('starts as System and follows the phone', async () => {
+    mockColorScheme.mockReturnValue('dark');
+    const { result } = await renderHook(useBoth, { wrapper: ThemeProvider });
+
+    expect(result.current.preference.preference).toBe('system');
+    expect(result.current.theme).toBe(getTheme('dark'));
+  });
+
+  it.each([
+    ['light', 'dark'],
+    ['dark', 'light'],
+  ] as const)('%s overrides the phone scheme %s', async (choice, phone) => {
+    mockColorScheme.mockReturnValue(phone);
+    const { result, rerender } = await renderHook(useBoth, { wrapper: ThemeProvider });
+
+    await act(async () => {
+      result.current.preference.applyPreference(choice);
+    });
+    expect(result.current.theme).toBe(getTheme(choice));
+
+    // A later change of the phone's scheme does not matter while Light or Dark is chosen.
+    mockColorScheme.mockReturnValue(choice);
+    await rerender({});
+    mockColorScheme.mockReturnValue(phone);
+    await rerender({});
+    expect(result.current.theme).toBe(getTheme(choice));
+  });
+
+  it('going back to System follows the phone again', async () => {
+    mockColorScheme.mockReturnValue('light');
+    const { result } = await renderHook(useBoth, { wrapper: ThemeProvider });
+
+    await act(async () => {
+      result.current.preference.applyPreference('dark');
+    });
+    await act(async () => {
+      result.current.preference.applyPreference('system');
+    });
+
+    expect(result.current.preference.preference).toBe('system');
+    expect(result.current.theme).toBe(getTheme('light'));
+  });
+
+  it("sets the app's native colour scheme too, and resets it for System", async () => {
+    const setColorScheme = jest.spyOn(Appearance, 'setColorScheme');
+    mockColorScheme.mockReturnValue('light');
+    const { result } = await renderHook(useBoth, { wrapper: ThemeProvider });
+    expect(setColorScheme).toHaveBeenLastCalledWith('auto');
+
+    await act(async () => {
+      result.current.preference.applyPreference('dark');
+    });
+    expect(setColorScheme).toHaveBeenLastCalledWith('dark');
+
+    await act(async () => {
+      result.current.preference.applyPreference('system');
+    });
+    expect(setColorScheme).toHaveBeenLastCalledWith('auto');
+    setColorScheme.mockRestore();
+  });
+
+  it('useThemePreference throws a clear error outside ThemeProvider', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(renderHook(() => useThemePreference())).rejects.toThrow(
+      'useThemePreference() must be used inside <ThemeProvider>.',
+    );
+    consoleError.mockRestore();
   });
 });

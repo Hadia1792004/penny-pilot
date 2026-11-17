@@ -27,7 +27,17 @@ export function getTheme(scheme: ColorScheme): Theme {
   return THEMES[scheme];
 }
 
+/** The user's choice (D-11): follow the phone, or always light or dark. */
+export type ThemePreference = 'system' | ColorScheme;
+
+export type ThemePreferenceValue = {
+  preference: ThemePreference;
+  /** Applies a preference at once; saving it is the settings feature's job. */
+  applyPreference: (preference: ThemePreference) => void;
+};
+
 export const ThemeContext = createContext<Theme | null>(null);
+export const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
 
 /** Active theme, provided by `ThemeProvider` at the root of the app. */
 export function useTheme(): Theme {
@@ -36,4 +46,13 @@ export function useTheme(): Theme {
     throw new Error('useTheme() must be used inside <ThemeProvider>.');
   }
   return theme;
+}
+
+/** The active theme preference and a way to apply another one. */
+export function useThemePreference(): ThemePreferenceValue {
+  const value = useContext(ThemePreferenceContext);
+  if (!value) {
+    throw new Error('useThemePreference() must be used inside <ThemeProvider>.');
+  }
+  return value;
 }

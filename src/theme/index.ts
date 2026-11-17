@@ -28,4 +28,11 @@ export {
   typography,
   type TypographyVariant,
 } from './tokens';
-export { getTheme, useTheme, type ColorScheme, type Theme } from './useTheme';
+export {
+  getTheme,
+  useTheme,
+  useThemePreference,
+  type ColorScheme,
+  type Theme,
+  type ThemePreference,
+} from './useTheme';

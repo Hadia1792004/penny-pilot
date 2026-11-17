@@ -1,14 +1,28 @@
-import type { ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Appearance, useColorScheme } from 'react-native';
 
-import { getTheme, ThemeContext } from './useTheme';
+import { getTheme, ThemeContext, ThemePreferenceContext, type ThemePreference } from './useTheme';
 
 /**
- * Provides the active theme to `useTheme()` (APP_ARCHITECTURE.md §8).
- * Follows the phone's colour scheme for now; the saved Light / Dark / System preference (D-11)
- * is added in Phase 7.
+ * Provides the active theme to `useTheme()` (APP_ARCHITECTURE.md §8). The preference starts as
+ * System (D-11) until the saved one is applied after the database opens (D-91); System follows
+ * the phone's colour scheme, Light and Dark override it.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const theme = getTheme(useColorScheme() === 'dark' ? 'dark' : 'light');
-  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+  const [preference, applyPreference] = useState<ThemePreference>('system');
+  const systemScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const theme = getTheme(preference === 'system' ? systemScheme : preference);
+
+  // Native screens such as the date picker follow the same choice (D-91).
+  useEffect(() => {
+    Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
+  }, [preference]);
+
+  const preferenceValue = useMemo(() => ({ preference, applyPreference }), [preference]);
+
+  return (
+    <ThemePreferenceContext.Provider value={preferenceValue}>
+      <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
+    </ThemePreferenceContext.Provider>
+  );
 }
