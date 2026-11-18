@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { SCHEMA_V1_SQL } from '@/db/migrations/001_initial';
+import {
+  SCHEMA_V2_COLUMNS_SQL,
+  SCHEMA_V2_SQL,
+  UUID_V4_SQL,
+} from '@/db/migrations/002_sync_groundwork';
 
 import {
   addCustomCategory,
@@ -43,6 +48,25 @@ describe('migration 1 SQL', () => {
     const normalise = (sql: string) => sql.replace(/\s+/g, ' ').trim();
 
     expect(normalise(SCHEMA_V1_SQL)).toBe(normalise(documented));
+  });
+});
+
+describe('migration 2 SQL', () => {
+  it('is the SQL documented in DATABASE_DESIGN.md §8.3', () => {
+    const doc = readFileSync(join(__dirname, '..', '..', 'docs', 'DATABASE_DESIGN.md'), 'utf8');
+    const section = doc.slice(doc.indexOf('### 8.3 Migration 2'), doc.indexOf('## 9. Migrations'));
+    const blocks = (fence: string) =>
+      section
+        .split(fence)
+        .slice(1)
+        .map((part) => part.slice(0, part.indexOf('```')));
+    const normalise = (sql: string) => sql.replace(/\s+/g, ' ').trim();
+    const [columns = '', body = ''] = blocks('```sql');
+    const [uuid = ''] = blocks('```text');
+
+    expect(normalise(UUID_V4_SQL)).toBe(normalise(uuid));
+    expect(normalise(SCHEMA_V2_COLUMNS_SQL)).toBe(normalise(columns));
+    expect(normalise(SCHEMA_V2_SQL)).toBe(normalise(body.replaceAll('uuid_v4()', UUID_V4_SQL)));
   });
 });
 

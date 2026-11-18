@@ -26,6 +26,8 @@ type Params = (string | number | null)[];
 export async function openDatabaseAsync(databaseName: string) {
   const db = new DatabaseSync(pathFor(databaseName), { enableForeignKeyConstraints: false });
   return {
+    /** Like expo-sqlite's absolute file path; `:memory:` for the in-memory app database. */
+    databasePath: pathFor(databaseName),
     runAsync: async (source: string, params: Params) => {
       const { changes, lastInsertRowid } = db.prepare(source).run(...params);
       return { changes: Number(changes), lastInsertRowId: Number(lastInsertRowid) };

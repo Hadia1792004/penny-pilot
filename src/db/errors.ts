@@ -30,6 +30,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   NOT_FOUND: 'This transaction no longer exists.',
   BUDGET_NOT_FOUND: 'This budget no longer exists.',
   CATEGORY_HAS_BUDGET_HISTORY: 'Has budget history — archive it instead.',
+  // A record's global id never changes (D-101); only a bug could hit this, so no specific advice.
+  UID_IMMUTABLE: GENERIC_ERROR_MESSAGE,
 };
 
 /** The stable code of a database or service error, or `null` for anything else. */

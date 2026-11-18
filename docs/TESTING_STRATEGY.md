@@ -78,13 +78,15 @@ Mocked repositories are useful for testing hooks and screens quickly, but they c
 | DBT-MIG-01 | Empty database → all migrations → `user_version` equals latest; all tables, indexes, and triggers exist. |
 | DBT-MIG-02 | 13 default categories and 2 settings are seeded exactly once; running the runner again changes nothing. |
 | DBT-MIG-03 | A failing migration rolls back completely and leaves `user_version` unchanged. |
-| DBT-MIG-04 | (From migration 2 onward) Previous version with sample data → upgrade → data preserved and valid. |
+| DBT-MIG-04 | (From migration 2 onward) Previous version with sample data → upgrade → data preserved and valid. Migration 2 (D-101): a populated version-1 database (renamed and archived defaults, custom categories, awkward notes, 1,000 test transactions, budget history with a removal marker, changed settings) keeps every version-1 column of every row, its totals, integrity and foreign keys; every row gets a unique UUID v4 and the defaults their fixed ids (`__tests__/db/migration002.test.ts`). |
 | DBT-MIG-05 | `PRAGMA foreign_keys` is `1` on every opened connection. |
 | DBT-MIG-06 | `PRAGMA integrity_check` returns `ok` and `PRAGMA foreign_key_check` returns no rows after migration and after reset. |
+| DBT-MIG-07 | (D-101) The copy before migrating an existing database: written next to it, holds the old version's data, an existing copy is kept, no migration runs when it cannot be made, Reset deletes it. |
+| DBT-DEL-01 | (D-101) Rows marked deleted are never read: every repository read and the main loaders return the same with and without such rows (`__tests__/db/softDelete.test.ts`); never-synced rows are removed for good, synced rows marked. |
 
 ### 4.4 On-device database self-tests (Diagnostics screen)
 
-Run from Settings → Developer → Diagnostics (development mode only). Uses a separate temporary database file `hisaab_selftest.db`, deleted after the run; the user's data is never touched.
+Run from Settings → Developer → Diagnostics (development mode only). Uses a separate temporary database file `hisaab_selftest.db` (and DEV-17's copy `hisaab_selftest_copy.db`), deleted after the run; the user's data is never touched. 31 checks since Phase 8 (DEV-01 … DEV-18, AC-01 … AC-13).
 
 | ID | Self-test |
 |---|---|
@@ -103,7 +105,9 @@ Run from Settings → Developer → Diagnostics (development mode only). Uses a 
 | DEV-13 | Transaction rollback: a failing multi-step write leaves no partial changes. |
 | DEV-14 | Close and reopen the temporary file; data still present. |
 | DEV-15 | Reset procedure restores defaults, including the renamed-default edge case. *(Added with Reset all data in Phase 7, D-59, D-92.)* |
-| DEV-16 | Integrity and foreign-key checks pass at the end. |
+| DEV-16 | Integrity and foreign-key checks pass. |
+| DEV-17 | Migration 2: fixed default ids, UUID v4 ids for new rows, and the pre-migration copy step (`VACUUM INTO ?`) on the phone's expo-sqlite, read back through `ATTACH`; an existing copy is kept. *(Phase 8, D-101.)* |
+| DEV-18 | Deleting: a never-synced transaction is removed for good; a synced one is marked deleted, waiting to upload, and no longer read or counted. *(Phase 8, D-101.)* |
 
 Results are displayed on screen and recorded (screenshot + summary) in the phase test report. The same definitions (`src/dev/selfTests.ts`, `src/dev/adapterContract.ts`) also run in Jest against `node:sqlite` (`__tests__/db/selfTests.test.ts`).
 

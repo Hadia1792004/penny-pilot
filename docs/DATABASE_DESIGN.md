@@ -519,6 +519,133 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 
 ---
 
+### 8.3 Migration 2 — sync groundwork (D-101)
+
+Migration 2 prepares the local database for cloud sync (Phase 8, FR-SYNC) **without rebuilding a table**: it only adds columns, indexes and triggers, so every existing column of every row keeps its value (DBT-MIG-04). It runs in one transaction with its version bump, like every migration (§9), after the pre-migration copy (§9).
+
+| Column (on `categories`, `transactions`, `budgets`) | Type | Rule | Meaning |
+|---|---|---|---|
+| `uid` | TEXT | Unique; filled in on insert when not given; never changes (`UID_IMMUTABLE`) | Global id (UUID v4 text), the same on every phone and in the cloud. The 13 defaults get fixed ids by `default_key` (`DEFAULT_CATEGORY_UIDS`), so they match across devices. |
+| `deleted_at` | TEXT | NULL = live; ISO UTC time otherwise | Deletion marker for rows already in the cloud |
+| `change_rev` | INTEGER | ≥ 1, default 1; raised by 1 on every change of the row (trigger) | Local revision |
+| `synced_rev` | INTEGER | ≥ 0, default 0 | The `change_rev` last confirmed by the cloud; 0 = never uploaded. A row needs uploading when `change_rev > synced_rev` — no device clock involved. |
+
+**Deleting (D-101).** A row with `synced_rev = 0` is removed for good, exactly as before migration 2; a synced row is marked (`deleted_at`, which raises `change_rev`) so the deletion can be uploaded. A category is removed for good only if, in addition, no row refers to it (not even one marked deleted), so a foreign key never points to a missing category. Defaults can be neither deleted nor marked (`trg_categories_default_not_deletable_marker`). Every read in the repositories returns live rows only (`deleted_at IS NULL`; checked by `__tests__/db/softDelete.test.ts`). The category name index counts live rows only, so a deleted category's name can be used again; setting a budget for a month brings back a record that Reset marked deleted. Until sync exists no row is ever uploaded, so nothing is marked and the app behaves as before.
+
+`settings` is not changed: theme and onboarding stay per phone (Q-P8-02). `uuid_v4()` below stands for this SQLite expression (`UUID_V4_SQL`), which makes a random UUID with version 4 and variant 8–b (checked on 100,000 values):
+
+```text
+(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
+  substr(lower(hex(randomblob(2))), 2) || '-' ||
+  substr('89ab', 1 + (abs(random()) % 4), 1) || substr(lower(hex(randomblob(2))), 2) || '-' ||
+  lower(hex(randomblob(6))))
+```
+
+Step 1 — the columns (existing rows get NULL, NULL, 1, 0):
+
+```sql
+ALTER TABLE categories ADD COLUMN uid TEXT;
+ALTER TABLE categories ADD COLUMN deleted_at TEXT
+  CHECK (deleted_at IS NULL OR datetime(deleted_at) IS NOT NULL);
+ALTER TABLE categories ADD COLUMN change_rev INTEGER NOT NULL DEFAULT 1 CHECK (change_rev >= 1);
+ALTER TABLE categories ADD COLUMN synced_rev INTEGER NOT NULL DEFAULT 0 CHECK (synced_rev >= 0);
+
+ALTER TABLE transactions ADD COLUMN uid TEXT;
+ALTER TABLE transactions ADD COLUMN deleted_at TEXT
+  CHECK (deleted_at IS NULL OR datetime(deleted_at) IS NOT NULL);
+ALTER TABLE transactions ADD COLUMN change_rev INTEGER NOT NULL DEFAULT 1 CHECK (change_rev >= 1);
+ALTER TABLE transactions ADD COLUMN synced_rev INTEGER NOT NULL DEFAULT 0 CHECK (synced_rev >= 0);
+
+ALTER TABLE budgets ADD COLUMN uid TEXT;
+ALTER TABLE budgets ADD COLUMN deleted_at TEXT
+  CHECK (deleted_at IS NULL OR datetime(deleted_at) IS NOT NULL);
+ALTER TABLE budgets ADD COLUMN change_rev INTEGER NOT NULL DEFAULT 1 CHECK (change_rev >= 1);
+ALTER TABLE budgets ADD COLUMN synced_rev INTEGER NOT NULL DEFAULT 0 CHECK (synced_rev >= 0);
+```
+
+Step 2 — `UPDATE categories SET uid = ? WHERE default_key = ?` for each of the 13 fixed default ids.
+
+Step 3 — ids for every other row, then the indexes and triggers (created last, so the backfill counts as no change):
+
+```sql
+-- Ids for existing rows ------------------------------------------------
+
+UPDATE categories   SET uid = uuid_v4() WHERE uid IS NULL;
+UPDATE transactions SET uid = uuid_v4() WHERE uid IS NULL;
+UPDATE budgets      SET uid = uuid_v4() WHERE uid IS NULL;
+
+-- Indexes --------------------------------------------------------------
+
+CREATE UNIQUE INDEX ux_categories_uid   ON categories (uid);
+CREATE UNIQUE INDEX ux_transactions_uid ON transactions (uid);
+CREATE UNIQUE INDEX ux_budgets_uid      ON budgets (uid);
+
+CREATE INDEX ix_categories_unsynced   ON categories (id)   WHERE change_rev > synced_rev;
+CREATE INDEX ix_transactions_unsynced ON transactions (id) WHERE change_rev > synced_rev;
+CREATE INDEX ix_budgets_unsynced      ON budgets (id)      WHERE change_rev > synced_rev;
+
+-- A deleted category's name can be used again.
+DROP INDEX ux_categories_type_name;
+CREATE UNIQUE INDEX ux_categories_type_name ON categories (type, name COLLATE NOCASE)
+  WHERE deleted_at IS NULL;
+
+-- Ids: filled in on insert, never changed ------------------------------
+
+CREATE TRIGGER trg_categories_uid_insert
+AFTER INSERT ON categories WHEN NEW.uid IS NULL
+BEGIN UPDATE categories SET uid = uuid_v4() WHERE id = NEW.id; END;
+
+CREATE TRIGGER trg_transactions_uid_insert
+AFTER INSERT ON transactions WHEN NEW.uid IS NULL
+BEGIN UPDATE transactions SET uid = uuid_v4() WHERE id = NEW.id; END;
+
+CREATE TRIGGER trg_budgets_uid_insert
+AFTER INSERT ON budgets WHEN NEW.uid IS NULL
+BEGIN UPDATE budgets SET uid = uuid_v4() WHERE id = NEW.id; END;
+
+CREATE TRIGGER trg_categories_uid_immutable
+BEFORE UPDATE OF uid ON categories
+WHEN OLD.uid IS NOT NULL AND NEW.uid IS NOT OLD.uid
+BEGIN SELECT RAISE(ABORT, 'UID_IMMUTABLE'); END;
+
+CREATE TRIGGER trg_transactions_uid_immutable
+BEFORE UPDATE OF uid ON transactions
+WHEN OLD.uid IS NOT NULL AND NEW.uid IS NOT OLD.uid
+BEGIN SELECT RAISE(ABORT, 'UID_IMMUTABLE'); END;
+
+CREATE TRIGGER trg_budgets_uid_immutable
+BEFORE UPDATE OF uid ON budgets
+WHEN OLD.uid IS NOT NULL AND NEW.uid IS NOT OLD.uid
+BEGIN SELECT RAISE(ABORT, 'UID_IMMUTABLE'); END;
+
+-- Default categories cannot be marked deleted either -------------------
+
+CREATE TRIGGER trg_categories_default_not_deletable_marker
+BEFORE UPDATE OF deleted_at ON categories
+WHEN OLD.is_default = 1 AND NEW.deleted_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'DEFAULT_CATEGORY_NOT_DELETABLE'); END;
+
+-- Every local change raises change_rev ---------------------------------
+
+CREATE TRIGGER trg_categories_change_rev
+AFTER UPDATE OF name, type, icon, color, is_default, default_key, is_archived, sort_order,
+  created_at, updated_at, deleted_at ON categories
+WHEN NEW.change_rev = OLD.change_rev
+BEGIN UPDATE categories SET change_rev = OLD.change_rev + 1 WHERE id = NEW.id; END;
+
+CREATE TRIGGER trg_transactions_change_rev
+AFTER UPDATE OF type, amount_minor, category_id, date, note, created_at, updated_at,
+  deleted_at ON transactions
+WHEN NEW.change_rev = OLD.change_rev
+BEGIN UPDATE transactions SET change_rev = OLD.change_rev + 1 WHERE id = NEW.id; END;
+
+CREATE TRIGGER trg_budgets_change_rev
+AFTER UPDATE OF category_id, effective_month, amount_minor, created_at, updated_at,
+  deleted_at ON budgets
+WHEN NEW.change_rev = OLD.change_rev
+BEGIN UPDATE budgets SET change_rev = OLD.change_rev + 1 WHERE id = NEW.id; END;
+```
+
 ## 9. Migrations
 
 | Topic | Design |
@@ -526,10 +653,11 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 | Version tracking | `PRAGMA user_version` stores the schema version (0 = new database). |
 | Migration list | An ordered array in `src/db/migrations/index.ts` — `{ version: 1, up(tx, now) }`, `{ version: 2, … }`, numbered 1, 2, 3 … without gaps. `up` runs schema SQL with `tx.exec` and writes data with bound parameters through `tx.run`; `now` is the ISO UTC time used for timestamps (D-56). Migrations are **never edited after release**; changes are new migrations. |
 | Runner | On app start (`DatabaseProvider`, D-57), set PRAGMAs (`openDb`), read `user_version`, run each pending migration **inside its own transaction** and set `user_version` to that migration's version **in the same transaction** (`runMigrations` in `src/db/migrate.ts`). |
+| Pre-migration copy (D-101) | Before the first pending migration of an existing database (version ≥ 1), `beforeMigrating` writes a consistent copy with `VACUUM INTO ?` next to `hisaab.db`, named `hisaab-backup-v<version>.db` (`src/db/migrationBackup.ts`; it cannot run inside a transaction). An existing copy is kept, not overwritten (an earlier attempt from the same version). If the copy cannot be made, **no migration runs**: the version stays and the database error screen with Try again appears. There is no down-migration; the copy is the way back. Reset all data deletes the copies (`deleteMigrationBackups`). Diagnostics DEV-17 runs the same copy step on the phone's expo-sqlite. |
 | Newer database | If `user_version` is higher than the app's latest migration (a database written by a newer app version), the runner refuses with `SchemaVersionError` and changes nothing; the app shows the database error screen (D-56). |
 | Failure | If a migration fails, its transaction rolls back, the version stays unchanged, and the app shows the database error screen (no partial schema). |
 | Empty database | First launch: `user_version = 0` → migration 1 creates the schema and seeds defaults → Welcome screen. |
-| Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)). |
+| Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)); migration 2: `__tests__/db/migration002.test.ts`. |
 | Development resets | During development, the database can be deleted by clearing Expo Go's data or through Settings → Reset all data. |
 
 ---
@@ -539,6 +667,7 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 - **Not encrypted.** The database file is stored in the app's private storage, which other normal apps cannot read, but it is **not encrypted**. A rooted device or forensic tools could read it. Encryption (SQLCipher) is future work because it requires a development build.
 - **No sensitive credentials** are stored — no passwords, card numbers, or bank logins.
 - **Uninstalling the app can delete all data.** There is no backup/restore in Version 1, and Android's system backup is not relied upon.
+- **Pre-migration copy (D-101):** before a migration of existing data, a full copy `hisaab-backup-v<version>.db` is kept next to the database, in the app's private storage and **not encrypted**. Reset all data deletes it.
 - **During development in Expo Go**, the database lives inside Expo Go's storage; clearing Expo Go's data or uninstalling Expo Go deletes it.
 - **SQL injection** is prevented by always using parameter binding (`?` / `:name`), never string concatenation of user input.
 - **CSV export (stretch):** cells beginning with `=`, `+`, `-`, or `@` are prefixed with `'` to prevent spreadsheet formula injection.
@@ -550,8 +679,9 @@ If any step fails, the whole transaction is rolled back and no data is lost (NFR
 | `CATEGORY_TYPE_MISMATCH` | Transaction type ≠ category type (or category missing) | "This category doesn't match the transaction type." |
 | `CATEGORY_ARCHIVED` | Inserting with, or switching to, an archived category | "This category is archived. Choose another one." |
 | `CATEGORY_TYPE_IMMUTABLE` | Changing a category's type | "A category's type can't be changed." |
-| `DEFAULT_CATEGORY_NOT_DELETABLE` | Deleting a default category | "Default categories can't be deleted, but you can archive them." |
+| `DEFAULT_CATEGORY_NOT_DELETABLE` | Deleting a default category, or marking it deleted (migration 2) | "Default categories can't be deleted, but you can archive them." |
 | `BUDGET_CATEGORY_NOT_EXPENSE` | Budget on an income category | "Budgets can only be set for expense categories." |
+| `UID_IMMUTABLE` | Changing a row's global id (migration 2, D-101) | Generic message (only a bug can cause it) |
 | SQLite `UNIQUE` | Duplicate category name / budget month | Field-specific message |
 | SQLite `FOREIGN KEY` | Deleting a category in use (by transactions or budget history, D-53) | "This category is used by transactions or budgets — archive it instead." |
 | Service `NOT_FOUND` | Editing or deleting a transaction that no longer exists | "This transaction no longer exists." (D-59) |

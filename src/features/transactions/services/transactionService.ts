@@ -122,11 +122,20 @@ export async function updateTransaction(
   });
 }
 
-/** Deletes a transaction (FR-TXN-08; the screen asks for confirmation first). */
-export async function deleteTransaction(db: DbClient, id: number): Promise<void> {
-  if ((await deleteRow(db, id)) === 0) {
-    throw new TransactionError('NOT_FOUND', `No transaction ${id}.`);
-  }
+/**
+ * Deletes a transaction (FR-TXN-08; the screen asks for confirmation first): removed for good
+ * until it has been synced, afterwards marked deleted (D-101).
+ */
+export async function deleteTransaction(
+  db: DbClient,
+  id: number,
+  now: string = new Date().toISOString(),
+): Promise<void> {
+  await db.withTransaction(async (tx) => {
+    if ((await deleteRow(tx, id, now)) === 0) {
+      throw new TransactionError('NOT_FOUND', `No transaction ${id}.`);
+    }
+  });
 }
 
 export function getTransaction(db: DbClient, id: number): Promise<TransactionRecord | null> {

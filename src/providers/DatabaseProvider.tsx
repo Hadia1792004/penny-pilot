@@ -5,13 +5,17 @@ import { DatabaseErrorView } from '@/components/common';
 import type { DbClient } from '@/db/client';
 import { openExpoDb, type ExpoDatabase } from '@/db/expoClient';
 import { runMigrations } from '@/db/migrate';
+import { backupBeforeMigration } from '@/db/migrationBackup';
 import { MIGRATIONS } from '@/db/migrations';
 
 /** The app's only database file (APP_ARCHITECTURE.md §4). */
 export const DATABASE_NAME = 'hisaab.db';
 
-/** An open expo-sqlite connection: what the client needs, plus closing it. */
-export type OpenedDatabase = ExpoDatabase & { closeAsync(): Promise<void> };
+/**
+ * An open expo-sqlite connection: what the client needs, plus closing it and its file path (the
+ * backup copy before a migration is written next to it, D-101).
+ */
+export type OpenedDatabase = ExpoDatabase & { closeAsync(): Promise<void>; databasePath: string };
 
 type DatabaseState =
   | { status: 'opening'; retrying: boolean }
@@ -72,7 +76,11 @@ export function DatabaseProvider({
         }
         current = connection;
         const client = await openExpoDb(connection);
-        await runMigrations(client, MIGRATIONS);
+        const { databasePath } = connection;
+        // An existing database is copied before it is migrated (D-101); a fresh one needs no copy.
+        await runMigrations(client, MIGRATIONS, undefined, (fromVersion) =>
+          backupBeforeMigration(client, databasePath, fromVersion),
+        );
         if (!cancelled) setState({ status: 'ready', client });
       } catch (error) {
         if (__DEV__) console.error('The database could not be opened.', error);

@@ -1,9 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { openDatabaseAsync, type SQLiteBindParams } from 'expo-sqlite';
+import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteBindParams } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
 import { AppText } from '@/components/ui';
 import { DATABASE_ERROR_MESSAGE } from '@/components/common';
+import { openExpoDb } from '@/db/expoClient';
+import { getSchemaVersion, runMigrations } from '@/db/migrate';
+import { MigrationBackupError } from '@/db/migrationBackup';
+import { MIGRATIONS } from '@/db/migrations';
 import { AppProviders } from '@/test/providers';
 
 import { DatabaseProvider, useDb, type OpenedDatabase } from './DatabaseProvider';
@@ -34,6 +38,7 @@ async function openObserved(): Promise<OpenedDatabase & { closeAsync: jest.Mock 
       db.getAllAsync<T>(source, params),
     execAsync: (source) => db.execAsync(source),
     closeAsync: jest.fn(() => db.closeAsync()),
+    databasePath: db.databasePath,
   };
 }
 
@@ -212,6 +217,50 @@ describe('DatabaseProvider', () => {
   it('useDb outside the provider is a programming error', async () => {
     await expect(render(<CategoryCount />, { wrapper: AppProviders })).rejects.toThrow(
       'useDb must be used inside DatabaseProvider.',
+    );
+  });
+});
+
+describe('DatabaseProvider with an existing version-1 database (D-101)', () => {
+  /** A version-1 file database, like the phone's after Phase 7. */
+  async function version1(name: string) {
+    const db = await openDatabaseAsync(name);
+    await runMigrations(await openExpoDb(db), MIGRATIONS.slice(0, 1));
+    return db;
+  }
+
+  it('copies it to hisaab-backup-v1.db next to it, then migrates it', async () => {
+    const db = await version1('provider-v1.db');
+    await render(
+      <DatabaseProvider open={async () => db}>
+        <CategoryCount />
+      </DatabaseProvider>,
+      { wrapper: AppProviders },
+    );
+
+    expect(await screen.findByText('13 categories')).toBeOnTheScreen();
+    expect(await getSchemaVersion(await openExpoDb(db))).toBe(MIGRATIONS.length);
+    const copy = await openDatabaseAsync('hisaab-backup-v1.db');
+    await expect(copy.getAllAsync('PRAGMA user_version', [])).resolves.toEqual([
+      { user_version: 1 },
+    ]);
+    await copy.closeAsync();
+    await deleteDatabaseAsync('hisaab-backup-v1.db');
+  });
+
+  it('shows the error view and keeps version 1 when no copy can be made', async () => {
+    const db = await version1('hisaab.db'); // in memory: there is no file to copy
+    await render(
+      <DatabaseProvider open={async () => db}>
+        <CategoryCount />
+      </DatabaseProvider>,
+      { wrapper: AppProviders },
+    );
+
+    expect(await screen.findByText(DATABASE_ERROR_MESSAGE)).toBeOnTheScreen();
+    expect(consoleError).toHaveBeenCalledWith(
+      'The database could not be opened.',
+      expect.any(MigrationBackupError),
     );
   });
 });

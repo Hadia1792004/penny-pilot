@@ -39,16 +39,22 @@ function checkMigrationList(migrations: readonly Migration[]): void {
   });
 }
 
-/** Runs every pending migration and returns the schema version reached. */
+/**
+ * Runs every pending migration and returns the schema version reached. `beforeMigrating` runs
+ * once, before the first pending migration of an existing database (version ≥ 1) — the app makes
+ * its backup copy there (D-101). If it fails, no migration runs and the version is unchanged.
+ */
 export async function runMigrations(
   client: DbClient,
   migrations: readonly Migration[],
   now: () => string = () => new Date().toISOString(),
+  beforeMigrating?: (fromVersion: number) => Promise<unknown>,
 ): Promise<number> {
   checkMigrationList(migrations);
   const latest = migrations.length;
   const current = await getSchemaVersion(client);
   if (current > latest) throw new SchemaVersionError(current, latest);
+  if (current >= 1 && current < latest) await beforeMigrating?.(current);
 
   for (const migration of migrations.slice(current)) {
     await client.withTransaction(async (tx) => {

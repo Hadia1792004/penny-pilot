@@ -38,16 +38,19 @@ type CategoryBudgetRow = {
 };
 
 // Two fixed statements: the overall and category records have different partial unique indexes
-// (§8), so the conflict target differs. A second change in the same month overwrites the record.
+// (§8), so the conflict target differs. A second change in the same month overwrites the record,
+// and brings it back if Reset had marked it deleted (D-101).
 const UPSERT_OVERALL = `INSERT INTO budgets (category_id, effective_month, amount_minor, created_at, updated_at)
 VALUES (NULL, ?, ?, ?, ?)
 ON CONFLICT (effective_month) WHERE category_id IS NULL
-DO UPDATE SET amount_minor = excluded.amount_minor, updated_at = excluded.updated_at`;
+DO UPDATE SET amount_minor = excluded.amount_minor, updated_at = excluded.updated_at,
+  deleted_at = NULL`;
 
 const UPSERT_CATEGORY = `INSERT INTO budgets (category_id, effective_month, amount_minor, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?)
 ON CONFLICT (category_id, effective_month) WHERE category_id IS NOT NULL
-DO UPDATE SET amount_minor = excluded.amount_minor, updated_at = excluded.updated_at`;
+DO UPDATE SET amount_minor = excluded.amount_minor, updated_at = excluded.updated_at,
+  deleted_at = NULL`;
 
 /** Writes the month's record for one budget: a limit, or a removal marker (§5.3). */
 export async function upsertBudgetRecord(
@@ -63,19 +66,24 @@ export async function upsertBudgetRecord(
 }
 
 /**
- * Deletes every budget record, history included (Reset all data, §8.2 step 2). Runs before
- * custom categories are deleted: `budgets.category_id` is `ON DELETE RESTRICT` (D-53).
+ * Deletes every live budget record, history included (Reset all data, §8.2 step 2): removed for
+ * good if never uploaded, otherwise marked deleted at `now` (D-101). Runs before custom
+ * categories are deleted: `budgets.category_id` is `ON DELETE RESTRICT` (D-53).
  */
-export async function deleteAllBudgets(db: DbClient): Promise<number> {
-  const result = await db.run('DELETE FROM budgets');
-  return result.changes;
+export async function deleteAllBudgets(db: DbClient, now: string): Promise<number> {
+  const removed = await db.run('DELETE FROM budgets WHERE synced_rev = 0 AND deleted_at IS NULL');
+  const marked = await db.run(
+    'UPDATE budgets SET deleted_at = ?, updated_at = ? WHERE deleted_at IS NULL',
+    [now, now],
+  );
+  return removed.changes + marked.changes;
 }
 
 /** The overall limit in effect for `month`; `null` when there is none (BR-04, §8.1). */
 export async function getOverallLimit(db: DbClient, month: MonthKey): Promise<number | null> {
   const row = await db.getFirst<{ amount_minor: number | null }>(
     `SELECT amount_minor FROM budgets
-     WHERE category_id IS NULL AND effective_month <= ?
+     WHERE deleted_at IS NULL AND category_id IS NULL AND effective_month <= ?
      ORDER BY effective_month DESC LIMIT 1`,
     [month],
   );
@@ -90,7 +98,7 @@ export async function getCategoryLimit(
 ): Promise<number | null> {
   const row = await db.getFirst<{ amount_minor: number | null }>(
     `SELECT amount_minor FROM budgets
-     WHERE category_id = ? AND effective_month <= ?
+     WHERE deleted_at IS NULL AND category_id = ? AND effective_month <= ?
      ORDER BY effective_month DESC LIMIT 1`,
     [categoryId, month],
   );
@@ -108,9 +116,10 @@ export async function listCategoryBudgets(
   const rows = await db.getAll<CategoryBudgetRow>(
     `SELECT b.category_id, b.amount_minor, c.name, c.icon, c.color, c.is_archived
      FROM budgets b JOIN categories c ON c.id = b.category_id
-     WHERE b.category_id IS NOT NULL
+     WHERE b.deleted_at IS NULL AND b.category_id IS NOT NULL
        AND b.effective_month = (SELECT MAX(b2.effective_month) FROM budgets b2
                                 WHERE b2.category_id = b.category_id
+                                  AND b2.deleted_at IS NULL
                                   AND b2.effective_month <= ?)
        AND b.amount_minor IS NOT NULL
      ORDER BY c.sort_order, c.name COLLATE NOCASE, c.id`,

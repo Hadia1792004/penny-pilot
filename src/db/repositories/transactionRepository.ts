@@ -58,6 +58,12 @@ type TransactionListRow = TransactionRow & {
 const COLUMNS =
   't.id, t.type, t.amount_minor, t.category_id, t.date, t.note, t.created_at, t.updated_at';
 
+/**
+ * Only live rows: a transaction marked deleted (D-101) is kept for sync but never read. Every
+ * query in this file uses it; `softDelete.test.ts` checks each one.
+ */
+const LIVE = 't.deleted_at IS NULL';
+
 /** Newest first (FR-DSH-03): by date, then creation time, then id for identical times. */
 const NEWEST_FIRST = 'ORDER BY t.date DESC, t.created_at DESC, t.id DESC';
 
@@ -88,7 +94,7 @@ export async function insertTransaction(
   return result.lastInsertRowId;
 }
 
-/** Replaces every editable field; returns the number of rows changed (0 = no such id). */
+/** Replaces every editable field; returns the number of rows changed (0 = no such live id). */
 export async function updateTransaction(
   db: DbClient,
   id: number,
@@ -98,16 +104,28 @@ export async function updateTransaction(
   const result = await db.run(
     `UPDATE transactions
      SET type = ?, amount_minor = ?, category_id = ?, date = ?, note = ?, updated_at = ?
-     WHERE id = ?`,
+     WHERE id = ? AND deleted_at IS NULL`,
     [values.type, values.amountMinor, values.categoryId, values.date, values.note, now, id],
   );
   return result.changes;
 }
 
-/** Deletes a transaction; returns the number of rows deleted (0 = no such id). */
-export async function deleteTransaction(db: DbClient, id: number): Promise<number> {
-  const result = await db.run('DELETE FROM transactions WHERE id = ?', [id]);
-  return result.changes;
+/**
+ * Deletes a live transaction (D-101): removed for good if it was never uploaded
+ * (`synced_rev = 0`), otherwise marked deleted at `now` so the deletion can be synced. Returns
+ * the number of rows affected (0 = no such live id). Run inside a transaction.
+ */
+export async function deleteTransaction(db: DbClient, id: number, now: string): Promise<number> {
+  const removed = await db.run(
+    'DELETE FROM transactions WHERE id = ? AND synced_rev = 0 AND deleted_at IS NULL',
+    [id],
+  );
+  if (removed.changes > 0) return removed.changes;
+  const marked = await db.run(
+    'UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+    [now, now, id],
+  );
+  return marked.changes;
 }
 
 /** A transaction as the CSV export lists it (FR-SET-05). */
@@ -125,14 +143,23 @@ export async function listTransactionsForExport(db: DbClient): Promise<ExportRow
   return db.getAll<ExportRow>(
     `SELECT t.date, t.type, c.name AS categoryName, t.amount_minor AS amountMinor, t.note
      FROM transactions t JOIN categories c ON c.id = t.category_id
-     ${NEWEST_FIRST}`,
+     WHERE ${LIVE} ${NEWEST_FIRST}`,
   );
 }
 
-/** Deletes every transaction (Reset all data, DATABASE_DESIGN.md §8.2 step 1). */
-export async function deleteAllTransactions(db: DbClient): Promise<number> {
-  const result = await db.run('DELETE FROM transactions');
-  return result.changes;
+/**
+ * Deletes every live transaction (Reset all data, DATABASE_DESIGN.md §8.2 step 1) with the same
+ * rule as `deleteTransaction` (D-101). Returns the number of rows affected.
+ */
+export async function deleteAllTransactions(db: DbClient, now: string): Promise<number> {
+  const removed = await db.run(
+    'DELETE FROM transactions WHERE synced_rev = 0 AND deleted_at IS NULL',
+  );
+  const marked = await db.run(
+    'UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE deleted_at IS NULL',
+    [now, now],
+  );
+  return removed.changes + marked.changes;
 }
 
 export async function getTransactionById(
@@ -140,7 +167,7 @@ export async function getTransactionById(
   id: number,
 ): Promise<TransactionRecord | null> {
   const row = await db.getFirst<TransactionRow>(
-    `SELECT ${COLUMNS} FROM transactions t WHERE t.id = ?`,
+    `SELECT ${COLUMNS} FROM transactions t WHERE t.id = ? AND ${LIVE}`,
     [id],
   );
   return row ? toRecord(row) : null;
@@ -155,7 +182,7 @@ export async function listRecentTransactions(
   limit: number,
   range?: { start: DateKey; endExclusive: DateKey },
 ): Promise<TransactionListItem[]> {
-  const where = range ? 'WHERE t.date >= ? AND t.date < ?' : '';
+  const where = range ? `WHERE ${LIVE} AND t.date >= ? AND t.date < ?` : `WHERE ${LIVE}`;
   const params: SqlValue[] = range ? [range.start, range.endExclusive, limit] : [limit];
   const rows = await db.getAll<TransactionListRow>(
     `SELECT ${COLUMNS}, c.name AS category_name, c.icon AS category_icon, c.color AS category_color
@@ -205,7 +232,7 @@ export function escapeLike(text: string): string {
  * and matches the note or the category name, so rows without a note can still match.
  */
 function searchFrom(search: TransactionSearch): { sql: string; params: SqlValue[] } {
-  const conditions: string[] = [];
+  const conditions: string[] = [LIVE];
   const params: SqlValue[] = [];
   if (search.search !== null) {
     const pattern = `%${escapeLike(search.search)}%`;
@@ -228,9 +255,9 @@ function searchFrom(search: TransactionSearch): { sql: string; params: SqlValue[
     conditions.push('t.date < ?');
     params.push(search.endExclusive);
   }
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
   return {
-    sql: `FROM transactions t JOIN categories c ON c.id = t.category_id ${where}`,
+    sql: `FROM transactions t JOIN categories c ON c.id = t.category_id
+     WHERE ${conditions.join(' AND ')}`,
     params,
   };
 }
@@ -281,18 +308,18 @@ export async function dailyNetTotals(db: DbClient, search: TransactionSearch): P
   return rows.map((row) => ({ date: row.date, netMinor: row.net_minor }));
 }
 
-/** Whether any transaction exists at all, whatever the filters (§5.5 empty states). */
+/** Whether any live transaction exists at all, whatever the filters (§5.5 empty states). */
 export async function hasTransactions(db: DbClient): Promise<boolean> {
   const row = await db.getFirst<{ found: number }>(
-    'SELECT EXISTS (SELECT 1 FROM transactions) AS found',
+    `SELECT EXISTS (SELECT 1 FROM transactions t WHERE ${LIVE}) AS found`,
   );
   return row?.found === 1;
 }
 
 const TOTALS = `SELECT
-  COALESCE(SUM(CASE WHEN type = 'income' THEN amount_minor END), 0) AS income_minor,
-  COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_minor END), 0) AS expense_minor
-FROM transactions`;
+  COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount_minor END), 0) AS income_minor,
+  COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount_minor END), 0) AS expense_minor
+FROM transactions t WHERE ${LIVE}`;
 
 type TotalsRow = { income_minor: number; expense_minor: number };
 
@@ -315,10 +342,10 @@ export async function sumExpensesByCategoryInRange(
   endExclusive: DateKey,
 ): Promise<CategoryTotal[]> {
   const rows = await db.getAll<{ category_id: number; total: number }>(
-    `SELECT category_id, SUM(amount_minor) AS total
-     FROM transactions
-     WHERE type = 'expense' AND date >= ? AND date < ?
-     GROUP BY category_id`,
+    `SELECT t.category_id, SUM(t.amount_minor) AS total
+     FROM transactions t
+     WHERE ${LIVE} AND t.type = 'expense' AND t.date >= ? AND t.date < ?
+     GROUP BY t.category_id`,
     [start, endExclusive],
   );
   return rows.map((row) => ({ categoryId: row.category_id, totalMinor: row.total }));
@@ -337,11 +364,11 @@ export async function sumByTypeByMonth(
   endExclusive: DateKey,
 ): Promise<MonthTotals[]> {
   const rows = await db.getAll<TotalsRow & { month: string }>(
-    `SELECT substr(date, 1, 7) AS month,
-       COALESCE(SUM(CASE WHEN type = 'income' THEN amount_minor END), 0) AS income_minor,
-       COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_minor END), 0) AS expense_minor
-     FROM transactions
-     WHERE date >= ? AND date < ?
+    `SELECT substr(t.date, 1, 7) AS month,
+       COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount_minor END), 0) AS income_minor,
+       COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount_minor END), 0) AS expense_minor
+     FROM transactions t
+     WHERE ${LIVE} AND t.date >= ? AND t.date < ?
      GROUP BY month ORDER BY month`,
     [start, endExclusive],
   );
@@ -358,10 +385,10 @@ export async function sumExpensesByDay(
   endExclusive: DateKey,
 ): Promise<DayTotal[]> {
   const rows = await db.getAll<{ date: string; total: number }>(
-    `SELECT date, SUM(amount_minor) AS total
-     FROM transactions
-     WHERE type = 'expense' AND date >= ? AND date < ?
-     GROUP BY date ORDER BY date`,
+    `SELECT t.date, SUM(t.amount_minor) AS total
+     FROM transactions t
+     WHERE ${LIVE} AND t.type = 'expense' AND t.date >= ? AND t.date < ?
+     GROUP BY t.date ORDER BY t.date`,
     [start, endExclusive],
   );
   return rows.map((row) => ({ date: row.date, expenseMinor: row.total }));
@@ -398,7 +425,7 @@ export async function listExpenseTotalsByCategory(
     `SELECT t.category_id, SUM(t.amount_minor) AS total,
        c.name, c.icon, c.color, c.is_archived
      FROM transactions t JOIN categories c ON c.id = t.category_id
-     WHERE t.type = 'expense' AND t.date >= ? AND t.date < ?
+     WHERE ${LIVE} AND t.type = 'expense' AND t.date >= ? AND t.date < ?
      GROUP BY t.category_id
      ORDER BY total DESC, c.sort_order, c.name COLLATE NOCASE, c.id`,
     [start, endExclusive],
@@ -420,6 +447,6 @@ export async function sumByTypeInRange(
   endExclusive: DateKey,
 ): Promise<TypeTotals> {
   return toTotals(
-    await db.getFirst<TotalsRow>(`${TOTALS} WHERE date >= ? AND date < ?`, [start, endExclusive]),
+    await db.getFirst<TotalsRow>(`${TOTALS} AND t.date >= ? AND t.date < ?`, [start, endExclusive]),
   );
 }

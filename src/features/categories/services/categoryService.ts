@@ -189,9 +189,14 @@ export async function getCategoryUsage(db: DbClient, id: number): Promise<Catego
 
 /**
  * Deletes a custom category that no transaction and no budget record uses (FR-CAT-06, D-53).
- * Anything else can only be archived.
+ * Anything else can only be archived. Removed for good until it has been synced, afterwards
+ * marked deleted (D-101).
  */
-export async function deleteCategory(db: DbClient, id: number): Promise<void> {
+export async function deleteCategory(
+  db: DbClient,
+  id: number,
+  now: string = new Date().toISOString(),
+): Promise<void> {
   await db.withTransaction(async (tx) => {
     const category = await requireCategory(tx, id);
     if (category.isDefault) {
@@ -206,6 +211,6 @@ export async function deleteCategory(db: DbClient, id: number): Promise<void> {
     if (usage.hasBudgetHistory) {
       throw new CategoryError('CATEGORY_HAS_BUDGET_HISTORY', `Category ${id} has budgets.`);
     }
-    await deleteRow(tx, id);
+    await deleteRow(tx, id, now);
   });
 }

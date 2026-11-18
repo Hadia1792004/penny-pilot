@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
+import * as SQLite from 'expo-sqlite';
 
 import type { DbClient } from '@/db/client';
 import { setSetting } from '@/db/repositories/settingsRepository';
@@ -164,6 +165,17 @@ describe('Reset all data', () => {
     );
     expect(screen).toHavePathname('/settings');
     expect(screen.queryByText('Get Started')).toBeNull();
+  });
+
+  it('also deletes the pre-migration copy, so reset data does not survive in it (D-101)', async () => {
+    const deleteFile = jest.spyOn(SQLite, 'deleteDatabaseAsync');
+    await openSettings();
+    await press('Reset all data');
+    await pressInDialog('Continue');
+    await pressInDialog('Reset');
+
+    expect(await screen.findByText('All data reset')).toBeOnTheScreen();
+    expect(deleteFile).toHaveBeenCalledWith('hisaab-backup-v1.db');
   });
 
   it('refreshes screens that were already open (DataVersion)', async () => {

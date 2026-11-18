@@ -192,13 +192,13 @@ describe('categoryRepository writes', () => {
     const details = { name: 'X', icon: 'home-outline', color: 'cat.teal' };
     expect(await updateCategoryDetails(db.client, 999, details, LATER)).toBe(0);
     expect(await setCategoryArchived(db.client, 999, true, LATER)).toBe(0);
-    expect(await deleteCategory(db.client, 999)).toBe(0);
+    expect(await deleteCategory(db.client, 999, LATER)).toBe(0);
   });
 
   it('deletes an unused custom category', async () => {
     const id = await insertCategory(db.client, gym, FIXED_NOW);
 
-    expect(await deleteCategory(db.client, id)).toBe(1);
+    expect(await deleteCategory(db.client, id, LATER)).toBe(1);
     await expect(getCategoryById(db.client, id)).resolves.toBeNull();
   });
 

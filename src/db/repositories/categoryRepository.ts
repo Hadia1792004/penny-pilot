@@ -34,6 +34,12 @@ type CategoryRow = {
 
 const COLUMNS = 'id, name, type, icon, color, is_default, is_archived, sort_order';
 
+/**
+ * Only live rows: a category marked deleted (D-101) is kept for sync but never read. Every query
+ * in this file uses it; `softDelete.test.ts` checks each one.
+ */
+const LIVE = 'deleted_at IS NULL';
+
 function toCategory(row: CategoryRow): Category {
   return {
     id: row.id,
@@ -48,9 +54,10 @@ function toCategory(row: CategoryRow): Category {
 }
 
 export async function getCategoryById(db: DbClient, id: number): Promise<Category | null> {
-  const row = await db.getFirst<CategoryRow>(`SELECT ${COLUMNS} FROM categories WHERE id = ?`, [
-    id,
-  ]);
+  const row = await db.getFirst<CategoryRow>(
+    `SELECT ${COLUMNS} FROM categories WHERE id = ? AND ${LIVE}`,
+    [id],
+  );
   return row ? toCategory(row) : null;
 }
 
@@ -66,7 +73,7 @@ export async function listCategoriesForPicker(
 ): Promise<Category[]> {
   const rows = await db.getAll<CategoryRow>(
     `SELECT ${COLUMNS} FROM categories
-     WHERE type = ? AND (is_archived = 0 OR id = ?)
+     WHERE ${LIVE} AND type = ? AND (is_archived = 0 OR id = ?)
      ORDER BY sort_order, name COLLATE NOCASE, id`,
     [type, currentId],
   );
@@ -81,7 +88,7 @@ export async function listCategories(
 ): Promise<Category[]> {
   const rows = await db.getAll<CategoryRow>(
     `SELECT ${COLUMNS} FROM categories
-     WHERE type = ? AND is_archived = ?
+     WHERE ${LIVE} AND type = ? AND is_archived = ?
      ORDER BY sort_order, name COLLATE NOCASE, id`,
     [type, archived ? 1 : 0],
   );
@@ -95,6 +102,7 @@ export async function listCategories(
 export async function listAllCategories(db: DbClient): Promise<Category[]> {
   const rows = await db.getAll<CategoryRow>(
     `SELECT ${COLUMNS} FROM categories
+     WHERE ${LIVE}
      ORDER BY type = 'income', is_archived, sort_order, name COLLATE NOCASE, id`,
   );
   return rows.map(toCategory);
@@ -128,7 +136,7 @@ export async function insertCategory(
   return result.lastInsertRowId;
 }
 
-/** Changes name, icon and colour; returns the number of rows changed (0 = no such id). */
+/** Changes name, icon and colour; returns the number of rows changed (0 = no such live id). */
 export async function updateCategoryDetails(
   db: DbClient,
   id: number,
@@ -136,13 +144,13 @@ export async function updateCategoryDetails(
   now: string,
 ): Promise<number> {
   const result = await db.run(
-    'UPDATE categories SET name = ?, icon = ?, color = ?, updated_at = ? WHERE id = ?',
+    `UPDATE categories SET name = ?, icon = ?, color = ?, updated_at = ? WHERE id = ? AND ${LIVE}`,
     [details.name, details.icon, details.color, now, id],
   );
   return result.changes;
 }
 
-/** Archives or restores a category; returns the number of rows changed (0 = no such id). */
+/** Archives or restores a category; returns the number of rows changed (0 = no such live id). */
 export async function setCategoryArchived(
   db: DbClient,
   id: number,
@@ -150,22 +158,45 @@ export async function setCategoryArchived(
   now: string,
 ): Promise<number> {
   const result = await db.run(
-    'UPDATE categories SET is_archived = ?, updated_at = ? WHERE id = ?',
+    `UPDATE categories SET is_archived = ?, updated_at = ? WHERE id = ? AND ${LIVE}`,
     [archived ? 1 : 0, now, id],
   );
   return result.changes;
 }
 
-/** Deletes a category; returns the number of rows deleted (0 = no such id). */
-export async function deleteCategory(db: DbClient, id: number): Promise<number> {
-  const result = await db.run('DELETE FROM categories WHERE id = ?', [id]);
-  return result.changes;
+/**
+ * A category may be removed for good only if it was never uploaded and no row refers to it, not
+ * even one marked deleted — so a foreign key never points to a missing category (D-101).
+ */
+const REMOVABLE = `synced_rev = 0 AND deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id)
+  AND NOT EXISTS (SELECT 1 FROM budgets b WHERE b.category_id = categories.id)`;
+
+/**
+ * Deletes a live category (D-101): removed for good when `REMOVABLE`, otherwise marked deleted at
+ * `now`. Returns the number of rows affected (0 = no such live id). Run inside a transaction.
+ */
+export async function deleteCategory(db: DbClient, id: number, now: string): Promise<number> {
+  const removed = await db.run(`DELETE FROM categories WHERE id = ? AND ${REMOVABLE}`, [id]);
+  if (removed.changes > 0) return removed.changes;
+  const marked = await db.run(
+    `UPDATE categories SET deleted_at = ?, updated_at = ? WHERE id = ? AND ${LIVE}`,
+    [now, now, id],
+  );
+  return marked.changes;
 }
 
-/** Deletes every custom category (Reset all data, §8.2 step 3); defaults are never deleted. */
-export async function deleteCustomCategories(db: DbClient): Promise<number> {
-  const result = await db.run('DELETE FROM categories WHERE is_default = 0');
-  return result.changes;
+/**
+ * Deletes every live custom category (Reset all data, §8.2 step 3) with the same rule as
+ * `deleteCategory`; defaults are never deleted. Returns the number of rows affected.
+ */
+export async function deleteCustomCategories(db: DbClient, now: string): Promise<number> {
+  const removed = await db.run(`DELETE FROM categories WHERE is_default = 0 AND ${REMOVABLE}`);
+  const marked = await db.run(
+    `UPDATE categories SET deleted_at = ?, updated_at = ? WHERE is_default = 0 AND ${LIVE}`,
+    [now, now],
+  );
+  return removed.changes + marked.changes;
 }
 
 /**
@@ -203,16 +234,18 @@ export async function restoreDefaultCategory(
   return result.changes;
 }
 
-/** Number of categories, archived ones included. */
+/** Number of live categories, archived ones included. */
 export async function countCategories(db: DbClient): Promise<number> {
-  const row = await db.getFirst<{ count: number }>('SELECT COUNT(*) AS count FROM categories');
+  const row = await db.getFirst<{ count: number }>(
+    `SELECT COUNT(*) AS count FROM categories WHERE ${LIVE}`,
+  );
   return row?.count ?? 0;
 }
 
 /**
- * A category of `type` with the same name ignoring case (FR-CAT-03), archived ones included,
- * other than `exceptId`. Compared with `COLLATE NOCASE`, exactly like the unique index, so the
- * service and the database always agree on what a duplicate is.
+ * A live category of `type` with the same name ignoring case (FR-CAT-03), archived ones
+ * included, other than `exceptId`. Compared with `COLLATE NOCASE` among live rows, exactly like
+ * the unique index (D-101), so the service and the database always agree on what a duplicate is.
  */
 export async function findCategoryByName(
   db: DbClient,
@@ -222,7 +255,7 @@ export async function findCategoryByName(
 ): Promise<Category | null> {
   const row = await db.getFirst<CategoryRow>(
     `SELECT ${COLUMNS} FROM categories
-     WHERE type = ? AND name = ? COLLATE NOCASE AND id IS NOT ?
+     WHERE ${LIVE} AND type = ? AND name = ? COLLATE NOCASE AND id IS NOT ?
      ORDER BY id LIMIT 1`,
     [type, name, exceptId],
   );
@@ -234,8 +267,10 @@ export type CategoryUsage = { transactionCount: number; hasBudgetHistory: boolea
 
 export async function getCategoryUsage(db: DbClient, id: number): Promise<CategoryUsage> {
   const row = await db.getFirst<{ transaction_count: number; has_budget_history: number }>(
-    `SELECT (SELECT COUNT(*) FROM transactions WHERE category_id = ?) AS transaction_count,
-            EXISTS (SELECT 1 FROM budgets WHERE category_id = ?) AS has_budget_history`,
+    `SELECT (SELECT COUNT(*) FROM transactions
+             WHERE category_id = ? AND deleted_at IS NULL) AS transaction_count,
+            EXISTS (SELECT 1 FROM budgets
+                    WHERE category_id = ? AND deleted_at IS NULL) AS has_budget_history`,
     [id, id],
   );
   return {

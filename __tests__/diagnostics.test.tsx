@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import * as SQLite from 'expo-sqlite';
 
 import type { DbClient } from '@/db/client';
+import { MIGRATIONS } from '@/db/migrations';
 import { SELF_TEST_DATABASE_NAME } from '@/dev/expoSelfTestDatabase';
 import { createTransaction } from '@/features/transactions/services/transactionService';
 import { todayKey } from '@/lib/dates';
@@ -38,11 +39,11 @@ describe('Diagnostics', () => {
         db = client;
       },
     });
-    expect(await screen.findByText('Schema version: 1')).toBeOnTheScreen();
+    expect(await screen.findByText(`Schema version: ${MIGRATIONS.length}`)).toBeOnTheScreen();
 
     await press('Run database self-tests');
 
-    expect(await screen.findByText('29/29 passed')).toBeOnTheScreen();
+    expect(await screen.findByText('31/31 passed')).toBeOnTheScreen();
     expect(screen.getByText(/^SQLite version: 3\.\d+\.\d+$/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^DEV-01 .*, passed$/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^DEV-15 .*, passed$/)).toBeOnTheScreen();
@@ -73,10 +74,10 @@ describe('Diagnostics', () => {
       opened.push(name);
       return open(name);
     });
-    await screen.findByText('Schema version: 1');
+    await screen.findByText(`Schema version: ${MIGRATIONS.length}`);
 
     await press('Run database self-tests');
-    await screen.findByText('29/29 passed');
+    await screen.findByText('31/31 passed');
 
     expect(new Set(opened)).toEqual(new Set([SELF_TEST_DATABASE_NAME]));
     await expect(db.getAll('SELECT note FROM transactions')).resolves.toEqual([
@@ -88,7 +89,7 @@ describe('Diagnostics', () => {
   it('shows a failed test with its message instead of hiding it', async () => {
     const open = SQLite.openDatabaseAsync;
     await renderApp({ initialUrl: '/diagnostics' });
-    await screen.findByText('Schema version: 1');
+    await screen.findByText(`Schema version: ${MIGRATIONS.length}`);
     // A broken self-test database: every query after opening fails.
     type Database = Awaited<ReturnType<typeof SQLite.openDatabaseAsync>>;
     jest.spyOn(SQLite, 'openDatabaseAsync').mockImplementation(async (name) => {
@@ -99,6 +100,7 @@ describe('Diagnostics', () => {
         getAllAsync: () => Promise.reject(new Error('disk I/O error')),
         execAsync: (source: string) => real.execAsync(source),
         closeAsync: () => real.closeAsync(),
+        databasePath: real.databasePath,
       } as unknown as Database;
     });
 

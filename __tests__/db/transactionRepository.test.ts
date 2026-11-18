@@ -90,14 +90,14 @@ describe('insert, get, update, delete', () => {
 
   it('returns 0 changes for a missing id, and null when reading it', async () => {
     await expect(updateTransaction(db.client, 999, expense(), FIXED_NOW)).resolves.toBe(0);
-    await expect(deleteTransaction(db.client, 999)).resolves.toBe(0);
+    await expect(deleteTransaction(db.client, 999, FIXED_NOW)).resolves.toBe(0);
     await expect(getTransactionById(db.client, 999)).resolves.toBeNull();
   });
 
   it('deletes a transaction', async () => {
     const id = await insertTransaction(db.client, expense(), FIXED_NOW);
 
-    await expect(deleteTransaction(db.client, id)).resolves.toBe(1);
+    await expect(deleteTransaction(db.client, id, FIXED_NOW)).resolves.toBe(1);
     await expect(getTransactionById(db.client, id)).resolves.toBeNull();
   });
 
