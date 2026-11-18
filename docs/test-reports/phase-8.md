@@ -3,7 +3,7 @@
 Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2 device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests) | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
-Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed). Not started: every other Phase 8 requirement.
+Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks only so far). Not started: every other Phase 8 requirement.
 
 ## Task 1 — Home month navigation and selected-month figures (D-100)
 
@@ -76,6 +76,32 @@ No package was added.
 | P8-10 | Delete a transaction; delete an unused custom category; then Reset all data | Each disappears as before; Reset leaves the 13 defaults, keeps the theme, Welcome not shown | **Pass** — reported by the student on 18 November 2026. Transaction `P8 Temporary Test` deleted; unused custom category `P8 Delete Test` showed Delete and was deleted; Reset left the 13 defaults, kept the theme, Welcome not shown. Category `P8 Test` offered only Archive with "Has budget history — archive it instead.", as designed (D-53). |
 | P8-11 | Close the app, reopen; force-stop and reopen | Opens straight to Home, no error, data intact (no second migration) | **Pass** — reported by the student on 18 November 2026. After closing and reopening, and after a force-stop, the app opened straight to Home with no error and the data intact. |
 
+## Task 3 — NFR-17 performance targets and measurement (D-102, D-103)
+
+Executed on the PC, 18 November 2026, on an uncommitted working tree on `329e657`.
+
+| # | Check | Result |
+|---|---|---|
+| T3-1 | `screenTiming.test.ts` (real SQLite, fake clock): all 8 items timed 3 times, the slowest run counts; exactly 300 ms is within the target, 301 ms over; with 1,000 test transactions the data (count, total, `[dev-timing]` rows) is unchanged afterwards and no timing row is left, not even marked deleted; when timing fails after a save, the save is still deleted; refused with every category archived and in a release build, without writing | **Pass** |
+| T3-2 | `diagnostics.test.tsx`: **Time screen loads** shows "N of 8 within 300 ms (3 runs each)" and one "label: N ms — within/over 300 ms" line per item, and leaves the user's own transaction as the only row; with every category archived it shows "No active categories to use." and no results | **Pass** |
+| T3-3 | `reloads.test.tsx` (PERF-3, TC-NFR-07): with all four data tabs open, an add, an edit, a delete and a return to the foreground each call `loadDashboard`, `loadHistory`, `loadBudgetMonth` and `loadReport` exactly once more; closing Add Transaction without saving calls none. Mutation check: a second data-version increase after a timer tick on save made the test fail (Home 3 calls instead of 2); two increases in the same tick do not reload twice, because React renders once | **Pass** |
+| T3-4 | `queryPlans.test.ts` (PERF-4, TC-NFR-08): every read of the PERF-1 loaders and five filtered history views on 1,000 test transactions; every query limited by a date range or a category uses `SEARCH … USING INDEX` (`ix_transactions_date` or `ix_transactions_type_date`) and no `SCAN` of `transactions`; all-time reads come only from the exempt screens and the `EXISTS` check (D-103). Mutation check: with `ix_transactions_date` and `ix_transactions_type_date` dropped, the index test fails | **Pass** |
+| A5 | `npm run check` after task 3 | **Pass** — exit 0; typecheck, lint and Prettier clean; 98 suites, **1,646 passed, 0 failed, 0 skipped**; 98.73 % statements, 92.21 % branches, 99.45 % lines; `screenTiming.ts` 100 % lines; every threshold met |
+
+No package was added; no schema change. Observation (no action, PERF-4 passes): a category filter without a date range is answered by `ix_transactions_type_date` on the type only, not by `ix_transactions_category_date`.
+
+### Task 3 — manual tests on the phone
+
+Start with `npm start -- --clear`. Conditions (D-102): the Samsung Galaxy A04s in Expo Go, your data plus the 1,000 test transactions. **No result is recorded until the student reports it.**
+
+| ID | Steps on the phone | Expected | Result |
+|---|---|---|---|
+| P8-12 | Diagnostics → **Seed 1,000 test transactions** | "Test transactions: 1,000" | **Not run** |
+| P8-13 | **Time screen loads** (TC-NFR-05, TC-NFR-09); note every line | "8 of 8 within 300 ms (3 runs each)"; every line "— within 300 ms" | **Not run** |
+| P8-14 | Open each tab; change month on Home, Budgets and Reports; switch Reports Week/Month (TC-NFR-06) | The real figures replace the placeholders within about 1 second; no freeze | **Not run** |
+| P8-15 | Repeat P4-PERF-2 (fling Transactions top ↔ bottom 3 times, date and amount order) and P4-PERF-3 (**Time history queries**) (TC-NFR-10) | No visible stutter or blank gaps; slowest history query ≤ 500 ms | **Not run** |
+| P8-16 | **Remove test transactions** → Remove; check Transactions for a Rs 1 `[dev-timing]` row | "Test transactions: 0"; your own transactions and Home figures as before; no `[dev-timing]` row | **Not run** |
+
 ## Known limitations and open items
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
@@ -87,4 +113,4 @@ No package was added.
 
 ## Conclusion
 
-Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
+Task 3 (NFR-17, D-102, D-103) is implemented and its automated checks pass, including PERF-3 and PERF-4; its device tests P8-12 to P8-16 have not been run. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
