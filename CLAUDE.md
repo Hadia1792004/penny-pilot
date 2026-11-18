@@ -76,9 +76,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   Task 3 (NFR-17 performance targets D-102 and their measurement D-103) is complete: `npm run check`
   passes and device tests P8-12 … P8-16 passed on 18 November 2026 (commit `f368588`).
   Task 4A (Supabase authentication foundation, D-104: client, secure session storage, email
-  sign-up/sign-in/sign-out service — no screens, no sync, no OAuth) is implemented with automated
-  tests only (commit `7622cae`). Task 4B (account screens, D-105: Settings → Account, the Account
-  screen, AuthProvider) is implemented with automated tests; device tests TC-AUTH-01 … 09 not run.
+  sign-up/sign-in/sign-out service — no sync, no OAuth; commit `7622cae`) and Task 4B (account
+  screens, D-105: Settings → Account, the Account screen, AuthProvider; commit `7bfbb96`) are
+  complete: `npm run check` passes and device tests TC-AUTH-01 … 09 passed on 18 November 2026.
   Branch `phase-8/supabase-auth-cloud-sync` (Supabase is the provisional provider, D-104).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

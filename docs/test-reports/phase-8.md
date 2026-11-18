@@ -1,9 +1,9 @@
 # Test Report — Phase 8
 
-Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2 and task 3 device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests); `f368588` (task 3 code and tests) | App version: 0.1.0
+Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2, task 3 and task 4B device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests); `f368588` (task 3 code and tests); `7622cae` (task 4A code and tests); `7bfbb96` (task 4B code and tests) | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
-Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks and device tests P8-12 – P8-16 passed). Not started: every other Phase 8 requirement.
+Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks and device tests P8-12 – P8-16 passed) and **tasks 4A and 4B — email accounts: Supabase foundation and account screens** (FR-AUTH-01, FR-AUTH-05; D-104, D-105; automated checks and device tests TC-AUTH-01 – TC-AUTH-09 passed). Not started: every other Phase 8 requirement.
 
 ## Task 1 — Home month navigation and selected-month figures (D-100)
 
@@ -140,15 +140,17 @@ Needs a Supabase project and a `.env` with its URL and public key (TECH_STACK_AN
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| TC-AUTH-01 | Settings → Sign in or create account → Create account (real email, 8+ characters) | "Check your email" card naming the address; mode switches to Sign in; the email arrives | **Not run** |
-| TC-AUTH-02 | Sign in before confirming | "Confirm your email address first, using the link we sent you." | **Not run** |
-| TC-AUTH-03 | Confirm with the link, then sign in | Toast "Signed in"; Settings shows "Signed in as" with the email | **Not run** |
-| TC-AUTH-04 | Close and reopen; force-stop and reopen | Still signed in; no error | **Not run** |
-| TC-AUTH-05 | Wrong password; invalid email; empty password | "Incorrect email address or password."; field messages | **Not run** |
-| TC-AUTH-06 | Airplane mode: sign in; use the rest of the app; sign out | "Couldn't connect. …"; everything else works; sign-out works | **Not run** |
-| TC-AUTH-07 | Sign out → Cancel; then Sign out → Sign out | Cancel changes nothing; "Signed out"; all transactions, budgets and categories unchanged | **Not run** |
-| TC-AUTH-08 | Light/dark, largest font, TalkBack on the Account screen | Readable; "Show password" / "Hide password" read out; errors announced | **Not run** |
-| TC-AUTH-09 | Without `.env` | No Account group; the app as before | **Not run** |
+| TC-AUTH-01 | Settings → Sign in or create account → Create account (real email, 8+ characters) | "Check your email" card naming the address; mode switches to Sign in; the email arrives | **Pass** — reported by the student on 18 November 2026: "Check your email" card shown and the confirmation email arrived; the mode switched to Sign in with the email kept and the password cleared. |
+| TC-AUTH-02 | Sign in before confirming | "Confirm your email address first, using the link we sent you." | **Pass** — reported by the student on 18 November 2026: the confirm-email banner was shown; stayed on Account. |
+| TC-AUTH-03 | Confirm with the link, then sign in | Toast "Signed in"; Settings shows "Signed in as" with the email | **Pass** — reported by the student on 18 November 2026: after confirming, toast "Signed in"; Settings showed the email under "Signed in as". |
+| TC-AUTH-04 | Close and reopen; force-stop and reopen | Still signed in; no error | **Pass** — reported by the student on 18 November 2026: still signed in after closing and reopening, and after a force-stop. |
+| TC-AUTH-05 | Wrong password; invalid email; empty password | "Incorrect email address or password."; field messages | **Pass** — reported by the student on 18 November 2026: all three messages shown (wrong password, invalid email, empty password). |
+| TC-AUTH-06 | Airplane mode: sign in; use the rest of the app; sign out | "Couldn't connect. …"; everything else works; sign-out works | **Pass** — reported by the student on 18 November 2026: offline sign-in showed "Couldn't connect…"; the rest of the app worked offline; sign-out worked offline. |
+| TC-AUTH-07 | Sign out → Cancel; then Sign out → Sign out | Cancel changes nothing; "Signed out"; all transactions, budgets and categories unchanged | **Pass** — reported by the student on 18 November 2026: Cancel kept the user signed in; Sign out showed "Signed out" and the signed-out row and caption; data unchanged before and after signing out. |
+| TC-AUTH-08 | Light/dark, largest font, TalkBack on the Account screen | Readable; "Show password" / "Hide password" read out; errors announced | **Pass** — reported by the student on 18 November 2026: readable in light and dark and at the largest font; TalkBack correct. |
+| TC-AUTH-09 | Without `.env` | No Account group; the app as before | **Pass** — reported by the student on 18 November 2026: no Account group without `.env`. |
+
+TC-AUTH-01, 03 and 04 confirm on the phone what task 4A could not: supabase-js runs on Hermes in Expo Go without a URL polyfill, and SecureStore saves and restores the session on the Galaxy A04s.
 
 ## Known limitations and open items
 
@@ -161,4 +163,4 @@ Needs a Supabase project and a `.env` with its URL and public key (TECH_STACK_AN
 
 ## Conclusion
 
-Task 4B (account screens, D-105) is implemented and its automated checks pass; device tests TC-AUTH-01 to TC-AUTH-09 have not been run. Task 4A (Supabase authentication foundation, D-104 — provisional, supervisor confirmation pending) is implemented and its automated checks pass; it is not yet used by any screen and has no device tests. Task 3 (NFR-17, D-102, D-103) is complete: implemented, its automated checks pass (including PERF-3 and PERF-4), and device tests P8-12 to P8-16 were reported Pass by the student on 18 November 2026 — every timed screen load and the save within 300 ms (slowest 23 ms), slowest history query 19 ms. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
+Task 4B (account screens, D-105) is complete: implemented, its automated checks pass, and device tests TC-AUTH-01 to TC-AUTH-09 were reported Pass by the student on 18 November 2026. Task 4A (Supabase authentication foundation, D-104 — provisional, supervisor confirmation pending) is complete: its automated checks pass, and it is verified on the phone through the task 4B device tests. Task 3 (NFR-17, D-102, D-103) is complete: implemented, its automated checks pass (including PERF-3 and PERF-4), and device tests P8-12 to P8-16 were reported Pass by the student on 18 November 2026 — every timed screen load and the save within 300 ms (slowest 23 ms), slowest history query 19 ms. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
