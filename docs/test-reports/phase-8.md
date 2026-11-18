@@ -120,6 +120,36 @@ Executed on the PC, 18 November 2026, on an uncommitted working tree on `57690a7
 
 **Not verified yet (next task, on the phone):** supabase-js on Hermes in Expo Go (React Native 0.88's `URL` is expected to be enough — no polyfill), SecureStore on the Galaxy A04s, and a real Supabase project (sign-up email, sign-in, sign-out, airplane mode).
 
+## Task 4B — Account screens (D-105)
+
+Executed on the PC, 18 November 2026, on an uncommitted working tree on `1830dda`.
+
+| # | Check | Result |
+|---|---|---|
+| T4B-1 | `authService.test.ts` (6 new): `isAvailable`; `getAccount` returns only the email, `null` when signed out or when the session cannot be read; `onAccountChange` reports each change and unsubscribes; `connectRefresh` starts and stops token refresh; without settings none of them does anything | **Pass** |
+| T4B-2 | `AuthProvider.test.tsx` (11): unavailable without settings and nothing called; signed in from a saved session, signed out without one; follows auth events; sign-in, a failed sign-in, sign-up with and without confirmation, sign-out; listening and refresh stop on unmount | **Pass** |
+| T4B-3 | `inputs.test.tsx` (3 new): `TextField` with `secureTextEntry`, `autoComplete` and a labelled trailing button ("Show password" / "Hide password") in light and dark; 48 dp button, no extra right padding | **Pass** |
+| T4B-4 | `account.test.tsx` (18, whole app, fake auth service): the Account group is hidden without settings and first in Settings otherwise, with the caption; signed in shows the email and Sign out; Sign out asks, Cancel keeps it, Sign out shows "Signed out" and leaves every transaction and category row unchanged; Account opens on Sign in with the privacy line and autofill hints; show/hide password; field messages and nothing sent for invalid input; sign-in → "Signed in" → Settings with the email; failures in a banner with the typed values kept; two presses sign in once; Create account helper, `new-password` and the 8-character rule; "Check your email" then Sign in with the email kept and the password cleared; "Account created" → Settings; a failed sign-up stays on Create account; switching mode clears the banner; Back returns to Settings; `/account` without accounts goes to Settings | **Pass** |
+| T4B-5 | `navigation.test.tsx` (1 new): `/account` without Supabase settings goes to Settings; every existing route unchanged | **Pass** |
+| A9 | `npm run check` after task 4B | **Pass** — exit 0; typecheck, lint and Prettier clean; 106 suites, **1,770 passed, 0 failed, 0 skipped**; 99.35 % lines, 92.53 % branches; `account.tsx`, `AccountForm.tsx`, `AuthProvider.tsx`, `TextField.tsx` 100 % lines; `src/features/auth/services/` 97.9 % lines; every threshold met |
+| A10 | `npx expo export --platform android` | **Pass** — 1,671 modules (task 4A: 1,618), Hermes bundle 5.0 MB; supabase-js is now part of the app bundle and builds with Metro |
+
+### Task 4B — manual tests on the phone
+
+Needs a Supabase project and a `.env` with its URL and public key (TECH_STACK_AND_LIBRARIES.md §7.6; Supabase setup in the task 4A notes). Start with `npx expo start --clear`. **No result is recorded until the student reports it.** These also verify on the phone what task 4A could not: supabase-js on Hermes in Expo Go and SecureStore on the Galaxy A04s.
+
+| ID | Steps on the phone | Expected | Result |
+|---|---|---|---|
+| TC-AUTH-01 | Settings → Sign in or create account → Create account (real email, 8+ characters) | "Check your email" card naming the address; mode switches to Sign in; the email arrives | **Not run** |
+| TC-AUTH-02 | Sign in before confirming | "Confirm your email address first, using the link we sent you." | **Not run** |
+| TC-AUTH-03 | Confirm with the link, then sign in | Toast "Signed in"; Settings shows "Signed in as" with the email | **Not run** |
+| TC-AUTH-04 | Close and reopen; force-stop and reopen | Still signed in; no error | **Not run** |
+| TC-AUTH-05 | Wrong password; invalid email; empty password | "Incorrect email address or password."; field messages | **Not run** |
+| TC-AUTH-06 | Airplane mode: sign in; use the rest of the app; sign out | "Couldn't connect. …"; everything else works; sign-out works | **Not run** |
+| TC-AUTH-07 | Sign out → Cancel; then Sign out → Sign out | Cancel changes nothing; "Signed out"; all transactions, budgets and categories unchanged | **Not run** |
+| TC-AUTH-08 | Light/dark, largest font, TalkBack on the Account screen | Readable; "Show password" / "Hide password" read out; errors announced | **Not run** |
+| TC-AUTH-09 | Without `.env` | No Account group; the app as before | **Not run** |
+
 ## Known limitations and open items
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
@@ -131,4 +161,4 @@ Executed on the PC, 18 November 2026, on an uncommitted working tree on `57690a7
 
 ## Conclusion
 
-Task 4A (Supabase authentication foundation, D-104 — provisional, supervisor confirmation pending) is implemented and its automated checks pass; it is not yet used by any screen and has no device tests. Task 3 (NFR-17, D-102, D-103) is complete: implemented, its automated checks pass (including PERF-3 and PERF-4), and device tests P8-12 to P8-16 were reported Pass by the student on 18 November 2026 — every timed screen load and the save within 300 ms (slowest 23 ms), slowest history query 19 ms. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
+Task 4B (account screens, D-105) is implemented and its automated checks pass; device tests TC-AUTH-01 to TC-AUTH-09 have not been run. Task 4A (Supabase authentication foundation, D-104 — provisional, supervisor confirmation pending) is implemented and its automated checks pass; it is not yet used by any screen and has no device tests. Task 3 (NFR-17, D-102, D-103) is complete: implemented, its automated checks pass (including PERF-3 and PERF-4), and device tests P8-12 to P8-16 were reported Pass by the student on 18 November 2026 — every timed screen load and the save within 300 ms (slowest 23 ms), slowest history query 19 ms. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
