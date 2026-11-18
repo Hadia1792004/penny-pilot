@@ -4,7 +4,7 @@
 
 Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
 
-> **Project status: Phase 7 — Settings, themes and optional features is complete (merged into `main`, tagged `phase-7-complete`). Phase 8 — Accounts, cloud sync, backup and Home improvements — was approved by the supervisor on 17 November 2026 (D-97); its first task (Home month navigation) is complete and device-tested; its other open decisions are pending.**
+> **Project status: Phase 7 — Settings, themes and optional features is complete (merged into `main`, tagged `phase-7-complete`). Phase 8 — Accounts, cloud sync, backup and Home improvements — was approved by the supervisor on 17 November 2026 (D-97); its first two tasks — Home month navigation and the sync groundwork (database migration 2, no network code) — are complete and device-tested; its open decisions Q-P8-01 – Q-P8-11 are pending.**
 > Transactions, categories and budgets are saved in a local SQLite database: Add/Edit Transaction, Home (including the budget snapshot), the Transactions history, the category screens, Budgets and Reports (weekly and monthly charts, category breakdown) use real data; the Phase 2 sample data has been removed. Phases 1–7 are complete and merged into `main` ([Phase 1](docs/test-reports/phase-1.md), [Phase 2](docs/test-reports/phase-2.md), [Phase 3](docs/test-reports/phase-3.md), [Phase 4](docs/test-reports/phase-4.md) and [Phase 5](docs/test-reports/phase-5.md) test reports; two Phase 2 acceptance criteria accepted with documented gaps, D-51; Phase 3 device cases that need later features deferred, D-52). Phase 6: automated checks, all TC-REP device tests, the theme and font-size checks and the on-phone Diagnostics (28/28) pass ([Phase 6 test report](docs/test-reports/phase-6.md); the optional trend line is not done in Phase 6 and the narrow bar tap targets are an accepted gap, D-90). Phase 7 adds theme selection, Reset all data, CSV export and the six-month spending trend line ([Phase 7 test report](docs/test-reports/phase-7.md); automated checks, all device tests and the on-phone Diagnostics (29/29) pass). Features below are **planned** for Version 1.
 
 ---
@@ -174,7 +174,7 @@ Plan: [docs/DEVELOPMENT_PHASES.md](docs/DEVELOPMENT_PHASES.md) · Testing: [docs
 
 - **Stored locally:** all data is stored only on the phone, in a local SQLite database. Nothing is sent to a server or the cloud, and no account is needed.
 - **Not encrypted:** the SQLite database is **not encrypted**. It sits in the app's private storage, but anyone with low-level access to the device (for example a rooted phone) could read it. The app stores no passwords or bank details.
-- **No backup:** there is no backup in Version 1, so **uninstalling the app can delete all data.**
+- **No backup:** there is no backup in Version 1, so **uninstalling the app can delete all data.** Before a database upgrade the app keeps a copy of the database next to it (also **not encrypted**; Reset all data deletes it). It is not a backup: it is in the same private storage, so uninstalling removes it too.
 - **Internet:** the app does **not** need an internet connection for normal use. During development only, running the app through Expo Go requires the phone to connect to the development server on the PC (same Wi-Fi network, a hotspot, or an Expo tunnel).
 
 ## Future improvements
