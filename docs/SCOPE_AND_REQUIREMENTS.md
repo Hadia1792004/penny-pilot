@@ -228,7 +228,7 @@ Requirements as given by the supervisor. How each is met depends on the open dec
 | NFR-14 | Testability | Business logic (money, dates, budgets, aggregation) lives in pure functions with unit tests. | Coverage report |
 | NFR-15 | Compatibility | Runs on the student's Android phone via Expo Go during development and as a release APK at delivery. | Device testing |
 | NFR-16 | Error handling | Database errors show a friendly message and never crash the app; technical details are logged in development only. | Fault-injection tests |
-| NFR-17 | Performance | Data is loaded in a performance-conscious way (D-97 requirement 15). Measurable targets are proposed in Phase 8 and approved before they are verified. | Diagnostics timing, manual test |
+| NFR-17 | Performance | Data is loaded in a performance-conscious way (D-97 requirement 15). Measurable targets are proposed in Phase 8 and approved before they are verified. | Diagnostics timing, manual test; targets PERF-1 … PERF-6 in D-102 |
 
 ---
 
