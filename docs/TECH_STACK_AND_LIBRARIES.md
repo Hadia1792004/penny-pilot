@@ -171,6 +171,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 | 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | Recorded 12 Nov 2026 — see §7.3 (`date-fns` not installed yet, D-59) |
 | 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | Recorded 14 Nov 2026 — see §7.4 (`date-fns` not installed, D-85) |
 | 7 (stretch) | `expo-file-system`, `expo-sharing` | Recorded 16 Nov 2026 — see §7.5 (D-94) |
+| 8 | `@supabase/supabase-js`, `expo-secure-store` (task 4A, D-104) | Recorded 18 Nov 2026 — see §7.6 |
 | 9 | `eas-cli` (run with `npx`) — only after the EAS Free-plan re-check in §6.1 | _to be recorded_ |
 
 Before each installation: check the library's current documentation, latest release date, open critical issues, and Expo SDK compatibility; note the result in the phase's commit or pull request description.
@@ -244,6 +245,19 @@ Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are im
 `npx expo install` added the `"expo-sharing"` config plugin to `app.json`; it was **not kept** (as for `expo-sqlite`, D-59): without options it only sets up receiving shares from other apps, which is disabled by default and not used. Checks after installing: `npx expo install --check` — *Dependencies are up to date*; the installer's `npm audit` summary — the same 28 findings as before (1 low, 27 moderate; no automatic fix applied); `npx expo-doctor@1.21.8` — *20/20 checks passed*. Device check P7-05 (export and share on the phone) is to be run by the student.
 
 **TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
+
+### 7.6 Phase 8 installed versions (18 November 2026, task 4A, D-104)
+
+| Package | Installed | How |
+|---|---|---|
+| @supabase/supabase-js | 2.118.0, exact (licence MIT; maintained by Supabase; released 15 October 2026) | `npx expo install @supabase/supabase-js@2.118.0 -- --save-exact`. Not an Expo package, so not in `bundledNativeModules.json`; pure JavaScript, no native code, works in Expo Go. Chosen over `latest` (2.119.0, 4 November 2026) to use a release over a month old. Requires Node ≥ 22 (the project uses 24.18). Its dependencies — `@supabase/auth-js`, `postgrest-js`, `realtime-js`, `storage-js`, `functions-js` (all 2.118.0), `@supabase/phoenix`, `iceberg-js`, `tslib` — load only `tslib` and `iceberg-js`, nothing Node-only. Its one peer dependency, `@opentelemetry/api`, is optional and not installed; the main entry does not load it. |
+| expo-secure-store | 58.0.3 (licence MIT; maintained by Expo; released 11 November 2026) | `npx expo install expo-secure-store` — the version Expo SDK 58 expects; included in Expo Go; Android Keystore-backed encrypted storage. Keys may contain only letters, digits, `.`, `-` and `_`. This version does not check value size; earlier versions warned that values over 2,048 bytes may fail, so the session adapter splits values into chunks of at most 1,800 characters (D-104). |
+
+**No URL polyfill:** React Native 0.88's own `URL` and `URLSearchParams` implement what supabase-js uses (`searchParams`, `hostname`, `origin`, …), so `react-native-url-polyfill` is not needed. Not installed either: `@react-native-async-storage/async-storage` — the session is never kept outside SecureStore (D-104).
+
+`npx expo install` added the `"expo-secure-store"` config plugin to `app.json`, and it **is kept**: with its default `configureAndroidBackup: true` it excludes SecureStore data from Android Auto Backup in development and release builds, so a restored phone never receives a session it cannot decrypt. It has no effect in Expo Go.
+
+Checks after installing (18 November 2026): `npm audit` — 81 findings (10 moderate, 71 high), **the same as the committed lockfile before this install** (checked with `npm audit --package-lock-only` on both); none in the new packages; no automatic fix applied (see the Phase 1 test report). `npx expo install --check` and `npx expo-doctor@1.21.8` (1 check failed) report five packages behind the latest SDK 58 patch releases — `expo` 58.0.25 → 58.0.26, `expo-file-system` 58.0.13 → 58.0.14, `expo-router` 58.0.31 → 58.0.32, `expo-sqlite` 58.0.17 → 58.0.18, `jest-expo` 58.0.14 → 58.0.15 — none caused by this install; not updated in this task.
 
 ## 8. Sources (checked 9 November 2026)
 

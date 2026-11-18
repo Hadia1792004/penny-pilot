@@ -15,9 +15,10 @@ Hard constraints (Decision Log D-01 … D-99):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No analytics, ads or crash reporting. Accounts, authentication, cloud sync and backup are approved
-  for Phase 8 (D-97, superseding D-05 and authentication in D-12), but the provider and the offline
-  and privacy rules are open decisions (`PROJECT_CONTEXT.md` §5.2c, Q-P8-01 … 11): write no network
-  or auth code until the relevant decision is recorded. App lock stays out of scope.
+  for Phase 8 (D-97, superseding D-05 and authentication in D-12). The provider is Supabase and an
+  account is optional, so the app stays offline-first (D-104, provisional — supervisor confirmation
+  pending). Other open decisions (`PROJECT_CONTEXT.md` §5.2c, Q-P8-03 … 11) still apply: write no
+  code that depends on one until it is recorded. App lock stays out of scope.
 - Five bottom tabs — Home · Transactions · Budgets · Reports · Settings — plus a floating Add
   button that opens Add Transaction as a **modal** (D-04, D-35). Do not add an "Add" tab.
 - Version 1 scope is fixed in `docs/FEATURES.md` and `docs/SCOPE_AND_REQUIREMENTS.md`. Never add
@@ -65,15 +66,19 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 - **Phase 8** (accounts, cloud sync, backup and Home improvements) scope was approved by the
   supervisor in a meeting on 17 November 2026 (D-97). Student decisions, not supervisor-approved:
   phases renumbered so QA is Phase 9 and release Phase 10 (D-98); CR-01 superseded (D-99). Open decisions
-  Q-P8-01 … Q-P8-11 are pending (Q-P8-07 provisionally answered by D-100). Task 1 (Home month
+  Q-P8-01 … Q-P8-11 are pending (Q-P8-07 provisionally answered by D-100; Q-P8-01 and, in part,
+  Q-P8-02 by D-104). Task 1 (Home month
   navigation and selected-month figures, D-100) is complete: `npm run check` passes and device
   tests P8-01 … P8-07 passed on 17 November 2026 (commit `f0ebeb3`, `docs/test-reports/phase-8.md`).
   Task 2 (sync groundwork: migration 2 — global ids, deletion markers, change counters, pre-migration
   copy, D-101) is complete: `npm run check` passes and device tests P8-08 … P8-11 passed on 18 November
   2026 (commit `95898ed`, `docs/test-reports/phase-8.md`).
   Task 3 (NFR-17 performance targets D-102 and their measurement D-103) is complete: `npm run check`
-  passes and device tests P8-12 … P8-16 passed on 18 November 2026 (commit `f368588`). Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
-  is **not** approved — Q-P8-01).
+  passes and device tests P8-12 … P8-16 passed on 18 November 2026 (commit `f368588`).
+  Task 4A (Supabase authentication foundation, D-104: client, secure session storage, email
+  sign-up/sign-in/sign-out service — no screens, no sync, no OAuth) is implemented with automated
+  tests only; not yet used by any screen. Branch `phase-8/supabase-auth-cloud-sync` (Supabase is
+  the provisional provider, D-104).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
@@ -100,7 +105,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | 3     | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` |
 | 6     | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient`                                             |
 | 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only) — installed 16 Nov 2026 (D-94)                         |
-| 8     | Auth, sync, secure storage and file-picker libraries — none chosen; each depends on Q-P8-01 / Q-P8-06 / Q-P8-09      |
+| 8     | `@supabase/supabase-js` 2.118.0, `expo-secure-store` — installed 18 Nov 2026 (D-104); file picker: Q-P8-06           |
 
 Rules for dependencies:
 
@@ -167,6 +172,9 @@ src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV
 src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
                          ThemeSettingProvider (applies the saved theme — D-91),
                          OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion())
+src/features/auth/       services/ (supabaseConfig: `.env` settings, refuses secret keys;
+                         secureSessionStorage: chunked SecureStore adapter; supabaseClient: lazy
+                         client, connectAutoRefresh; authService: email sign-up/in/out — D-104)
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
                          exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
                          useExportCsv), components/ThemeSheet
@@ -271,9 +279,13 @@ navigation (§4) and every screen (§5).
 
 ## 8. Security and privacy
 
-- No analytics, crash reporting, or third-party SDKs that send data. Network requests only to the
-  auth/sync provider once Q-P8-01 and Q-P8-02 are decided (D-97); none before that.
-- No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). V1 needs none.
+- No analytics, crash reporting, or third-party SDKs that send data. Network requests only to
+  Supabase (D-104), and only after the user creates an account or signs in (NFR-08).
+- No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). Only the
+  Supabase URL and public anon/publishable key go in `.env` (`.env.example` has placeholders);
+  the service-role/secret key never goes in the app (`readSupabaseConfig` refuses it).
+- Session tokens live only in `expo-secure-store` (`secureSessionStorage.ts`) — never in SQLite,
+  AsyncStorage, files, logs or error messages.
 - SQL uses **bound parameters only** — never concatenate user input into SQL (Phase 3+).
 - Validate all input with Zod in forms **and** in services; the database constraints are the
   final safeguard (D-19).

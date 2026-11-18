@@ -218,8 +218,8 @@ Requirements as given by the supervisor. How each is met depends on the open dec
 | NFR-04 | Reliability | No data loss after closing, force-stopping, or restarting the app/phone. | TC-PER-* |
 | NFR-05 | Reliability | Multi-step database writes (e.g. reset, archive + end budget) run inside a transaction: all succeed or none do. | DB tests |
 | NFR-06 | Accuracy | All money calculations use integer paisa; no floating-point arithmetic on amounts. | Unit tests, code review |
-| NFR-07 | Offline | Every feature works with no internet connection. *To be revised for FR-AUTH and FR-SYNC (D-97); new wording pending Q-P8-02.* | Airplane-mode test |
-| NFR-08 | Privacy | No data leaves the device; no analytics, ads, or network calls in the app. *To be revised for FR-AUTH and FR-SYNC (D-97); new wording pending Q-P8-02. No analytics or ads in any case.* | Code review |
+| NFR-07 | Offline | Every feature works with no internet connection, except creating an account, signing in and cloud sync (FR-AUTH, FR-SYNC), which need one; an account is optional (D-104). | Airplane-mode test |
+| NFR-08 | Privacy | No analytics, ads or crash reporting. The app makes network calls only to the approved account and sync provider (Supabase, D-104), and only after the user creates an account or signs in; without an account no data leaves the device. Session tokens are kept only in Android's encrypted storage. | Code review |
 | NFR-09 | Security | No secrets in the repository; database not described as encrypted. | Repository review |
 | NFR-10 | Accessibility | Text contrast ≥ 4.5:1 (body) and ≥ 3:1 (large text, icons); touch targets ≥ 48 dp; status never conveyed by colour alone; screen-reader labels on icon-only buttons. | Design checklist |
 | NFR-11 | Accessibility | Layouts remain usable with Android font size set to the largest standard step. | Manual test |

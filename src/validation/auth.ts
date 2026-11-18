@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+import { EMAIL_MAX_LENGTH, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '@/constants/limits';
+
+/**
+ * Account rules (FR-AUTH-01, D-104). The future sign-in form and the auth service use the same
+ * schemas (APP_ARCHITECTURE.md §6); Supabase checks them again on the server.
+ */
+
+export const AUTH_MESSAGES = {
+  emailInvalid: 'Enter a valid email address.',
+  passwordEmpty: 'Enter your password.',
+  passwordTooShort: `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
+  passwordTooLong: 'Password is too long.',
+} as const;
+
+const utf8Bytes = (text: string) => new TextEncoder().encode(text).length;
+
+/** Email: trimmed and lower-cased, so the same address always means the same account. */
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(EMAIL_MAX_LENGTH, { message: AUTH_MESSAGES.emailInvalid })
+  .pipe(z.email({ message: AUTH_MESSAGES.emailInvalid }));
+
+/** A password is never trimmed: spaces are part of it. */
+const passwordSchema = z.string().refine((value) => utf8Bytes(value) <= PASSWORD_MAX_BYTES, {
+  message: AUTH_MESSAGES.passwordTooLong,
+});
+
+/** Creating an account: the minimum length applies. */
+export const signUpSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema.refine((value) => value.length >= PASSWORD_MIN_LENGTH, {
+    message: AUTH_MESSAGES.passwordTooShort,
+  }),
+});
+
+/** Signing in: any non-empty password (an older account may predate the minimum). */
+export const signInSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema.refine((value) => value.length > 0, {
+    message: AUTH_MESSAGES.passwordEmpty,
+  }),
+});
+
+export type Credentials = z.output<typeof signInSchema>;
