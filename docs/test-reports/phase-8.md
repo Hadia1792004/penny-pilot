@@ -1,9 +1,9 @@
 # Test Report — Phase 8
 
-Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521` | App version: 0.1.0
+Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2 device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521` | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
-Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100). Not started: every other Phase 8 requirement.
+Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed). Not started: every other Phase 8 requirement.
 
 ## Task 1 — Home month navigation and selected-month figures (D-100)
 
@@ -41,8 +41,45 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 | P8-06 | Light and dark theme, largest font size, TalkBack on the month card | Readable, nothing cut off; TalkBack reads "Previous month" / "Next month" buttons, the month as a header and "Back to this month" | **Pass** — reported by the student on 17 November 2026. |
 | P8-07 | Diagnostics → Run database self-tests | 29/29 (task 1 changes no schema) | **Pass** — reported by the student on 17 November 2026. |
 
+## Task 2 — Sync groundwork: migration 2 (D-101)
+
+Executed on the PC, 17 November 2026, on an uncommitted working tree on `e977b07`.
+
+| # | Check | Result |
+|---|---|---|
+| T2-0 | Risk 1: the SQLite UUID expression — 100,000 generated values on Node's SQLite 3.53.1: 0 invalid, all distinct, version digit `4`, variant `8` 25,412 · `9` 24,859 · `a` 24,981 · `b` 24,748 | **Pass** |
+| T2-0b | Risk 2: `VACUUM INTO ?` with a bound path on Node's SQLite 3.53.1 (a WAL file database): copy written and readable; an existing target is refused ("output file already exists", handled as *kept*); not allowed inside a transaction (the runner calls it before) | **Pass** on Node; verified on the phone by DEV-17 (P8-09, 31/31, 18 November 2026) |
+| T2-1 | `migration002.test.ts` DBT-MIG-04: a populated version-1 database (1,006 transactions incl. Urdu, emoji, quotes, line breaks, formulas and the maximum amount; renamed and archived defaults; custom categories; budget history with a removal marker; changed settings) upgrades with **every version-1 column of every row unchanged**, the same totals per type and month, `integrity_check` ok, no foreign-key problems; every row has a unique UUID v4, the defaults their fixed ids (also on a fresh install), `deleted_at` NULL, `change_rev` 1, `synced_rev` 0 | **Pass** |
+| T2-2 | DBT-MIG-03 for migration 2: a failure injected after every step of migration 2 leaves version 1, the schema (every `sqlite_schema` row) and all data exactly as before | **Pass** |
+| T2-3 | DBT-MIG-07: `hisaab-backup-v1.db` written next to the file database and holding the version-1 data; an existing copy is kept; an in-memory database (no file) is refused with nothing migrated; any other copy failure is passed on; `migrate.test.ts`: the hook runs once with the old version, not for fresh or up-to-date databases, and a failing hook stops every migration | **Pass** |
+| T2-4 | Triggers: id filled in on insert and kept when given; changing an id → `UID_IMMUTABLE`; duplicate id → `UNIQUE`; `change_rev` +1 per change on all three tables, not for `synced_rev` alone; migration-1 triggers still fire | **Pass** |
+| T2-5 | `softDelete.test.ts` (DBT-DEL-01): every repository read and the loaders (Home, history, reports, budgets, CSV) return the same on a database with and without rows marked deleted (33 reads; the deleted rows are confirmed present by raw counts); a mutation check — removing two of the filters — made 6 of these tests fail | **Pass** |
+| T2-6 | Deletion rule: never-synced transaction / category removed for good; synced ones marked and waiting to upload; a category still referenced by a deleted transaction is marked (no foreign-key break); a deleted category's name can be reused; defaults cannot be marked; Reset removes or marks and leaves 13 live defaults; setting a budget again brings back a marked record | **Pass** |
+| T2-7 | App start (`DatabaseProvider.test.tsx`): an existing version-1 file database is copied to `hisaab-backup-v1.db`, then migrated; an in-memory one shows the database error view and stays at version 1. Reset (`settings-reset.test.tsx`) also deletes `hisaab-backup-v1.db`; `deleteMigrationBackups` is quiet when there is no copy and logs other failures in development | **Pass** |
+| T2-8 | Diagnostics: DEV-17 and DEV-18 added; all 31 checks pass on Node's SQLite (`selfTests.test.ts`) and in the Diagnostics route test ("31/31 passed") | **Pass** |
+| T2-9 | `schema.test.ts`: the code's migration 2 SQL equals the SQL documented in DATABASE_DESIGN.md §8.3 | **Pass** |
+
+| # | Command | Result |
+|---|---|---|
+| A4 | `npm run check` after task 2 | **Pass** — exit 0; typecheck, lint and Prettier clean; 95 suites, **1,628 passed, 0 failed, 0 skipped**; 99.44 % lines, 92.38 % branches; `src/db/` (incl. `migrationBackup.ts`, `migrationBackupFiles.ts`, `migrations/002_sync_groundwork.ts`) 100 % lines; every threshold met |
+
+No package was added.
+
+### Task 2 — manual tests on the phone
+
+**Before installing this build, keep the evidence:** note the figures below and take a CSV export (Settings → Export CSV) on the current build.
+
+| ID | Steps on the phone | Expected | Result |
+|---|---|---|---|
+| P8-08 | Before updating: note Home's balance for this month and two past months, Budgets for this month, Reports Month totals, the number of transactions (Transactions summary line), and export a CSV. Then start the new build | The app opens normally (no error screen); every figure is identical; a new CSV export is identical to the old one | **Pass** — reported by the student on 18 November 2026. Figures noted and CSV exported before the update; after it the app opened normally and every figure and the new CSV export were identical. |
+| P8-09 | Diagnostics → Run database self-tests | **31/31**, including DEV-17 (fixed ids and the copy step on expo-sqlite) and DEV-18; the user's data is unchanged afterwards | **Pass** — reported by the student on 18 November 2026. Diagnostics 31/31, including DEV-17 and DEV-18; the user's data was unchanged afterwards. |
+| P8-10 | Delete a transaction; delete an unused custom category; then Reset all data | Each disappears as before; Reset leaves the 13 defaults, keeps the theme, Welcome not shown | **Pass** — reported by the student on 18 November 2026. Transaction `P8 Temporary Test` deleted; unused custom category `P8 Delete Test` showed Delete and was deleted; Reset left the 13 defaults, kept the theme, Welcome not shown. Category `P8 Test` offered only Archive with "Has budget history — archive it instead.", as designed (D-53). |
+| P8-11 | Close the app, reopen; force-stop and reopen | Opens straight to Home, no error, data intact (no second migration) | **Pass** — reported by the student on 18 November 2026. After closing and reopening, and after a force-stop, the app opened straight to Home with no error and the data intact. |
+
 ## Known limitations and open items
 
+- **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
+- The pre-migration copy `hisaab-backup-v1.db` is not encrypted, like the database; Reset deletes it.
 - **Q-P8-07 is answered provisionally** by D-100 (end-of-month balance for past months); supervisor confirmation is pending.
 - "See all" opens Transactions without a month filter (the existing link from Reports needs a category, D-89).
 - After a month change Home briefly shows its placeholders while that month loads, by design (no other month's numbers under the label).
@@ -50,4 +87,4 @@ Start with `npm start -- --clear`. **No result is recorded until the student rep
 
 ## Conclusion
 
-Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
+Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).

@@ -67,7 +67,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   phases renumbered so QA is Phase 9 and release Phase 10 (D-98); CR-01 superseded (D-99). Open decisions
   Q-P8-01 … Q-P8-11 are pending (Q-P8-07 provisionally answered by D-100). Task 1 (Home month
   navigation and selected-month figures, D-100) is complete: `npm run check` passes and device
-  tests P8-01 … P8-07 passed on 17 November 2026 (commit `f0ebeb3`, `docs/test-reports/phase-8.md`). Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
+  tests P8-01 … P8-07 passed on 17 November 2026 (commit `f0ebeb3`, `docs/test-reports/phase-8.md`).
+  Task 2 (sync groundwork: migration 2 — global ids, deletion markers, change counters, pre-migration
+  copy, D-101) is complete: `npm run check` passes and device tests P8-08 … P8-11 passed on 18 November
+  2026 (`docs/test-reports/phase-8.md`; not yet committed). Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
   is **not** approved — Q-P8-01).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -151,10 +154,12 @@ src/features/reports/    services/reportService.ts (loadReport — D-86), hooks/
                          formatShareTenths)
 src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
-                         migrations/ (001_initial.ts, index.ts), seed.ts (frozen defaults — D-56),
+                         migrations/ (001_initial.ts, 002_sync_groundwork.ts — D-101, index.ts),
+                         migrationBackup.ts + migrationBackupFiles.ts (pre-migration copy — D-101),
+                         seed.ts (frozen defaults — D-56),
                          repositories/ (settings, category, transaction), errors.ts (user messages)
-src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-16, 29 checks
-                         with AC since Phase 7), expoSelfTestDatabase.ts — Diagnostics, development only
+src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-18, 31 checks
+                         with AC since Phase 8), expoSelfTestDatabase.ts — Diagnostics, development only
 src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
                          ThemeSettingProvider (applies the saved theme — D-91),
                          OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion())
