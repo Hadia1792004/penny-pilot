@@ -1,6 +1,6 @@
 # Test Report — Phase 8
 
-Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2 device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521` | App version: 0.1.0
+Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2 device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests) | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
 Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed). Not started: every other Phase 8 requirement.
