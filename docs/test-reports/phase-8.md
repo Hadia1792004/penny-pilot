@@ -1,9 +1,9 @@
 # Test Report — Phase 8
 
-Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2 device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests) | App version: 0.1.0
+Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2 and task 3 device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests); `f368588` (task 3 code and tests) | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
-Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks only so far). Not started: every other Phase 8 requirement.
+Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks and device tests P8-12 – P8-16 passed). Not started: every other Phase 8 requirement.
 
 ## Task 1 — Home month navigation and selected-month figures (D-100)
 
@@ -96,11 +96,11 @@ Start with `npm start -- --clear`. Conditions (D-102): the Samsung Galaxy A04s i
 
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
-| P8-12 | Diagnostics → **Seed 1,000 test transactions** | "Test transactions: 1,000" | **Not run** |
-| P8-13 | **Time screen loads** (TC-NFR-05, TC-NFR-09); note every line | "8 of 8 within 300 ms (3 runs each)"; every line "— within 300 ms" | **Not run** |
-| P8-14 | Open each tab; change month on Home, Budgets and Reports; switch Reports Week/Month (TC-NFR-06) | The real figures replace the placeholders within about 1 second; no freeze | **Not run** |
-| P8-15 | Repeat P4-PERF-2 (fling Transactions top ↔ bottom 3 times, date and amount order) and P4-PERF-3 (**Time history queries**) (TC-NFR-10) | No visible stutter or blank gaps; slowest history query ≤ 500 ms | **Not run** |
-| P8-16 | **Remove test transactions** → Remove; check Transactions for a Rs 1 `[dev-timing]` row | "Test transactions: 0"; your own transactions and Home figures as before; no `[dev-timing]` row | **Not run** |
+| P8-12 | Diagnostics → **Seed 1,000 test transactions** | "Test transactions: 1,000" | **Pass** — reported by the student on 18 November 2026: 1,000 test transactions seeded. |
+| P8-13 | **Time screen loads** (TC-NFR-05, TC-NFR-09); note every line | "8 of 8 within 300 ms (3 runs each)"; every line "— within 300 ms" | **Pass** — reported by the student on 18 November 2026: all 8 items within 300 ms — Home (this month) 15 ms, Home (last month) 13 ms, Transactions 15 ms, Budgets (this month) 23 ms, Reports (Month) 12 ms, Reports (Week) 13 ms, Manage Categories 9 ms, Saving a transaction 22 ms (slowest 23 ms). |
+| P8-14 | Open each tab; change month on Home, Budgets and Reports; switch Reports Week/Month (TC-NFR-06) | The real figures replace the placeholders within about 1 second; no freeze | **Pass** — reported by the student on 18 November 2026: Home, Transactions, Budgets and Reports loaded correctly; changing month on Home, Budgets and Reports and switching Reports Week/Month worked without freezing. |
+| P8-15 | Repeat P4-PERF-2 (fling Transactions top ↔ bottom 3 times, date and amount order) and P4-PERF-3 (**Time history queries**) (TC-NFR-10) | No visible stutter or blank gaps; slowest history query ≤ 500 ms | **Pass** — reported by the student on 18 November 2026: date-order and amount-order scrolling, three repetitions each, without visible stutter or blank spaces; Time history queries: slowest 19 ms (18 runs). |
+| P8-16 | **Remove test transactions** → Remove; check Transactions for a Rs 1 `[dev-timing]` row | "Test transactions: 0"; your own transactions and Home figures as before; no `[dev-timing]` row | **Pass** — reported by the student on 18 November 2026: the test transaction count was already 0 and **Remove test transactions** was correctly disabled, so Remove was not pressed in this step; no `[dev-timing]` transaction was visible; the original transactions remained intact. |
 
 ## Known limitations and open items
 
@@ -113,4 +113,4 @@ Start with `npm start -- --clear`. Conditions (D-102): the Samsung Galaxy A04s i
 
 ## Conclusion
 
-Task 3 (NFR-17, D-102, D-103) is implemented and its automated checks pass, including PERF-3 and PERF-4; its device tests P8-12 to P8-16 have not been run. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
+Task 3 (NFR-17, D-102, D-103) is complete: implemented, its automated checks pass (including PERF-3 and PERF-4), and device tests P8-12 to P8-16 were reported Pass by the student on 18 November 2026 — every timed screen load and the save within 300 ms (slowest 23 ms), slowest history query 19 ms. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).

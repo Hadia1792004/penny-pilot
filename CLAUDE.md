@@ -70,7 +70,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   tests P8-01 … P8-07 passed on 17 November 2026 (commit `f0ebeb3`, `docs/test-reports/phase-8.md`).
   Task 2 (sync groundwork: migration 2 — global ids, deletion markers, change counters, pre-migration
   copy, D-101) is complete: `npm run check` passes and device tests P8-08 … P8-11 passed on 18 November
-  2026 (commit `95898ed`, `docs/test-reports/phase-8.md`). Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
+  2026 (commit `95898ed`, `docs/test-reports/phase-8.md`).
+  Task 3 (NFR-17 performance targets D-102 and their measurement D-103) is complete: `npm run check`
+  passes and device tests P8-12 … P8-16 passed on 18 November 2026 (commit `f368588`). Branch `phase-8/supabase-auth-cloud-sync` (the provider in its name
   is **not** approved — Q-P8-01).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
