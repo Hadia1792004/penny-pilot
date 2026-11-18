@@ -159,7 +159,9 @@ src/db/                  client.ts (DbClient, DbError, createDbClient, openDb �
                          seed.ts (frozen defaults — D-56),
                          repositories/ (settings, category, transaction), errors.ts (user messages)
 src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-18, 31 checks
-                         with AC since Phase 8), expoSelfTestDatabase.ts — Diagnostics, development only
+                         with AC since Phase 8), expoSelfTestDatabase.ts, historySeed.ts (1,000 test
+                         transactions — D-67), screenTiming.ts (NFR-17 timing — D-103) — Diagnostics,
+                         development only
 src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
                          ThemeSettingProvider (applies the saved theme — D-91),
                          OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion())

@@ -315,11 +315,11 @@ Fixture: 30 transactions across 3 months, both types, 6 categories, notes includ
 | TC-NFR-02 | NFR-02 | Cold start on release APK (3 runs) | ≤ 3 s to interactive Home |
 | TC-NFR-03 | NFR-07 | Airplane mode; use every feature | Everything works |
 | TC-NFR-04 | NFR-16 | Simulate database error (test hook in development) | Friendly message; no crash |
-| TC-NFR-05 | NFR-17 | PERF-1 (D-102): 1,000 test transactions; Diagnostics times each screen's database load (Home current and past month, Transactions, Budgets, Reports Month and Week, Manage Categories), 3 runs | Slowest run ≤ 300 ms for each |
+| TC-NFR-05 | NFR-17 | PERF-1 (D-102): 1,000 test transactions; Diagnostics times each screen's database load (Home current and past month, Transactions, Budgets, Reports Month and Week, Manage Categories), 3 runs | Slowest run ≤ 300 ms for each *(Diagnostics → Time screen loads, `src/dev/screenTiming.ts`, D-103; logic tested in `__tests__/db/screenTiming.test.ts`.)* |
 | TC-NFR-06 | NFR-17 | PERF-2: open each tab; change month on Home, Budgets, Reports; switch Week/Month | Real figures replace the placeholders within about 1 s (by eye); no freeze |
-| TC-NFR-07 | NFR-17 | PERF-3 (automated): one save, edit or delete with data screens open | Each open data screen reloads exactly once |
-| TC-NFR-08 | NFR-17 | PERF-4 (automated, real SQLite): `EXPLAIN QUERY PLAN` of every loader query with a date range or category | Uses an index; no full scan of `transactions` |
-| TC-NFR-09 | NFR-17 | PERF-5: Diagnostics times the database part of saving a new transaction, 3 runs | Slowest run ≤ 300 ms |
+| TC-NFR-07 | NFR-17 | PERF-3 (automated): one save, edit or delete with data screens open | Each open data screen reloads exactly once *(`__tests__/reloads.test.tsx`: add, edit, delete, return to the foreground; nothing after closing without saving.)* |
+| TC-NFR-08 | NFR-17 | PERF-4 (automated, real SQLite): `EXPLAIN QUERY PLAN` of every loader query with a date range or category | Uses an index; no full scan of `transactions` *(`__tests__/db/queryPlans.test.ts`; all-time reads exempt as listed in D-103.)* |
+| TC-NFR-09 | NFR-17 | PERF-5: Diagnostics times the database part of saving a new transaction, 3 runs | Slowest run ≤ 300 ms *(the same step; the Rs 1 `[dev-timing]` expense is deleted again, D-103.)* |
 | TC-NFR-10 | NFR-17, NFR-03 | PERF-6: repeat P4-PERF-2 and P4-PERF-3 (D-67) after migration 2 | No visible stutter; slowest history query ≤ 500 ms |
 
 ## 8. Smoke test (run after every merge to `main`)

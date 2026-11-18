@@ -167,6 +167,48 @@ describe('Diagnostics', () => {
       expect(kept).toEqual([{ note: 'My own lunch' }]);
     });
 
+    it('times every screen load and a save (NFR-17, D-102), leaving the data unchanged', async () => {
+      await openWithOneOwnTransaction();
+
+      await press('Time screen loads');
+
+      expect(await screen.findByText(/^\d of 8 within 300 ms \(3 runs each\)$/)).toBeOnTheScreen();
+      for (const label of [
+        'Home (this month)',
+        'Home (last month)',
+        'Transactions',
+        'Budgets (this month)',
+        'Reports (Month)',
+        'Reports (Week)',
+        'Manage Categories',
+        'Saving a transaction',
+      ]) {
+        expect(
+          screen.getByText(
+            new RegExp(`^${label.replace(/[()]/g, '\\$&')}: \\d+ ms — (within|over) 300 ms$`),
+          ),
+        ).toBeOnTheScreen();
+      }
+      const kept = await db.getAll<{ note: string }>('SELECT note FROM transactions');
+      expect(kept).toEqual([{ note: 'My own lunch' }]);
+    });
+
+    it('explains a failed timing run instead of showing raw errors', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      await renderApp({
+        initialUrl: '/diagnostics',
+        setup: async (client) => {
+          await client.run('UPDATE categories SET is_archived = 1');
+        },
+      });
+      await screen.findByText('Test transactions: 0');
+
+      await press('Time screen loads');
+
+      expect(await screen.findByText('No active categories to use.')).toBeOnTheScreen();
+      expect(screen.queryByText(/within 300 ms/)).toBeNull();
+    });
+
     it('Cancel in the confirmation removes nothing', async () => {
       await openWithOneOwnTransaction();
       await press('Seed 1,000 test transactions');

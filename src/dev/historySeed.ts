@@ -58,7 +58,7 @@ export class SeedError extends Error {
 }
 
 /** Second guard besides the hidden route: these tools never run in a release build. */
-function assertDevelopment(): void {
+export function assertDevelopment(): void {
   if (!__DEV__) throw new SeedError('NOT_DEVELOPMENT', 'Performance data is development only.');
 }
 
