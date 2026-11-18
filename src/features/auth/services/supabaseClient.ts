@@ -45,7 +45,7 @@ export function getSupabase(): SupabaseClient | null {
 
 /** The part of React Native's `AppState` used here; passed in so this module stays UI-free. */
 export type AppStateSource = {
-  currentState: string | null;
+  currentState: string | null | undefined;
   addEventListener(type: 'change', listener: (state: string) => void): { remove(): void };
 };
 
@@ -54,8 +54,11 @@ export type AppStateSource = {
  * a timer in the background would wake the phone and may run after Android pauses the app.
  * Returns the function that stops it.
  */
-export function connectAutoRefresh(client: SupabaseClient, appState: AppStateSource): () => void {
-  const apply = (state: string | null) => {
+export function connectAutoRefresh(
+  client: { auth: Pick<SupabaseClient['auth'], 'startAutoRefresh' | 'stopAutoRefresh'> },
+  appState: AppStateSource,
+): () => void {
+  const apply = (state: string | null | undefined) => {
     if (state === 'active') void client.auth.startAutoRefresh();
     else void client.auth.stopAutoRefresh();
   };

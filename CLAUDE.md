@@ -77,8 +77,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   passes and device tests P8-12 … P8-16 passed on 18 November 2026 (commit `f368588`).
   Task 4A (Supabase authentication foundation, D-104: client, secure session storage, email
   sign-up/sign-in/sign-out service — no screens, no sync, no OAuth) is implemented with automated
-  tests only; not yet used by any screen. Branch `phase-8/supabase-auth-cloud-sync` (Supabase is
-  the provisional provider, D-104).
+  tests only (commit `7622cae`). Task 4B (account screens, D-105: Settings → Account, the Account
+  screen, AuthProvider) is implemented with automated tests; device tests TC-AUTH-01 … 09 not run.
+  Branch `phase-8/supabase-auth-cloud-sync` (Supabase is the provisional provider, D-104).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
@@ -144,7 +145,7 @@ app/                     Expo Router routes — every file here is a screen
   (tabs)/                The five tabs and their _layout.tsx
   transaction/           new.tsx (modal), [id].tsx
   categories/            index.tsx, new.tsx, [id].tsx
-  welcome.tsx, about.tsx, +not-found.tsx
+  welcome.tsx, about.tsx, account.tsx (D-105), +not-found.tsx
 src/components/ui/       Design system: AppText, Button, IconButton, Icon, Card, TextField,
                          AmountInput, SegmentedControl, Chip, StatusChip, ProgressBar,
                          EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, Screen,
@@ -171,10 +172,12 @@ src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV
                          development only
 src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
                          ThemeSettingProvider (applies the saved theme — D-91),
-                         OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion())
+                         OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion()),
+                         AuthProvider (useAuth(): unavailable / signedOut / signedIn — D-105)
 src/features/auth/       services/ (supabaseConfig: `.env` settings, refuses secret keys;
                          secureSessionStorage: chunked SecureStore adapter; supabaseClient: lazy
-                         client, connectAutoRefresh; authService: email sign-up/in/out — D-104)
+                         client, connectAutoRefresh; authService: email sign-up/in/out, getAccount,
+                         onAccountChange, connectRefresh — D-104, D-105), components/AccountForm
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
                          exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
                          useExportCsv), components/ThemeSheet

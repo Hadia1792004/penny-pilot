@@ -322,6 +322,22 @@ Fixture: 30 transactions across 3 months, both types, 6 categories, notes includ
 | TC-NFR-09 | NFR-17 | PERF-5: Diagnostics times the database part of saving a new transaction, 3 runs | Slowest run ≤ 300 ms *(the same step; the Rs 1 `[dev-timing]` expense is deleted again, D-103.)* |
 | TC-NFR-10 | NFR-17, NFR-03 | PERF-6: repeat P4-PERF-2 and P4-PERF-3 (D-67) after migration 2 | No visible stutter; slowest history query ≤ 500 ms |
 
+### 7.12 Accounts (TC-AUTH) — Phase 8, D-104, D-105
+
+Device cases need a real Supabase project and a `.env` with its URL and public key (D-104); the automated parts run against a mocked auth service and, for the session, the real supabase-js client (`authSession.test.ts`).
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| TC-AUTH-01 | FR-AUTH-01 | Settings → Sign in or create account → Create account with a real email and an 8+ character password | "Check your email" card naming the address; the mode switches to Sign in; the email arrives |
+| TC-AUTH-02 | FR-AUTH-01 | Sign in before confirming the email | "Confirm your email address first, using the link we sent you." |
+| TC-AUTH-03 | FR-AUTH-01 | Confirm with the link, then sign in | Toast "Signed in"; back on Settings; "Signed in as" shows the email |
+| TC-AUTH-04 | FR-AUTH-01, NFR-04 | Close the app, reopen; force-stop and reopen | Still signed in; no error |
+| TC-AUTH-05 | FR-AUTH-01 | Sign in with a wrong password; with an invalid email; with an empty password | "Incorrect email address or password."; field messages; nothing sent for invalid input |
+| TC-AUTH-06 | NFR-07, FR-AUTH-05 | Airplane mode: sign in; use the rest of the app; sign out | "Couldn't connect. Check your internet connection and try again."; everything else works; sign-out works offline |
+| TC-AUTH-07 | FR-AUTH-05 | Sign out → Cancel, then Sign out → Sign out | Cancel changes nothing; then toast "Signed out", the signed-out row and caption; every transaction, budget and category unchanged |
+| TC-AUTH-08 | NFR-10, NFR-11 | Light and dark theme, largest font, TalkBack on the Account screen (fields, eye button, mode switch) | Readable, nothing cut off; "Show password" / "Hide password" read out; errors announced |
+| TC-AUTH-09 | NFR-08 | Run the app with no `.env` | No Account group in Settings; the app is unchanged and makes no network call |
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.

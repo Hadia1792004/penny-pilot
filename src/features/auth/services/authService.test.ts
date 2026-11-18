@@ -42,6 +42,14 @@ function fakeAuth() {
       error: null,
     })),
     signOut: jest.fn(async () => ({ error: null })),
+    getSession: jest.fn(async () => ({ data: { session: SESSION }, error: null })),
+    onAuthStateChange: jest.fn(
+      (_callback: (event: string, session: typeof SESSION | null) => void) => ({
+        data: { subscription: { unsubscribe: jest.fn() } },
+      }),
+    ),
+    startAutoRefresh: jest.fn(async () => undefined),
+    stopAutoRefresh: jest.fn(async () => undefined),
   };
   const service = createAuthService(() => ({ auth: auth as unknown as AuthApi }));
   return { auth, service };
@@ -228,8 +236,75 @@ describe('sign-out', () => {
   });
 });
 
+describe('the signed-in account (D-105)', () => {
+  it('is available with settings', () => {
+    expect(fakeAuth().service.isAvailable()).toBe(true);
+  });
+
+  it('reads the account from the saved session: only the email, never a token', async () => {
+    const { service } = fakeAuth();
+
+    const account = await service.getAccount();
+
+    expect(account).toEqual({ email: EMAIL });
+    expect(JSON.stringify(account)).not.toMatch(/token/i);
+  });
+
+  it('is null when signed out, or when the session cannot be read', async () => {
+    const { auth, service } = fakeAuth();
+    auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null } as never);
+    await expect(service.getAccount()).resolves.toBeNull();
+
+    auth.getSession.mockRejectedValueOnce(new Error('Keystore unavailable'));
+    await expect(service.getAccount()).resolves.toBeNull();
+  });
+
+  it('reports each change of account and stops when asked', () => {
+    const { auth, service } = fakeAuth();
+    const seen: unknown[] = [];
+
+    const stop = service.onAccountChange((account) => seen.push(account));
+    const callback = auth.onAuthStateChange.mock.calls[0]?.[0];
+    callback?.('SIGNED_IN', SESSION);
+    callback?.('SIGNED_OUT', null);
+    stop();
+
+    expect(seen).toEqual([{ email: EMAIL }, null]);
+    const subscription = auth.onAuthStateChange.mock.results[0]?.value as {
+      data: { subscription: { unsubscribe: jest.Mock } };
+    };
+    expect(subscription.data.subscription.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('connects token refresh to the app state', () => {
+    const { auth, service } = fakeAuth();
+    const appState = {
+      currentState: 'active',
+      addEventListener: () => ({ remove: () => {} }),
+    };
+
+    const stop = service.connectRefresh(appState);
+    stop();
+
+    expect(auth.startAutoRefresh).toHaveBeenCalledTimes(1);
+    expect(auth.stopAutoRefresh).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('without Supabase settings', () => {
   const service = createAuthService(() => null);
+
+  it('is unavailable: no account, no listener, no refresh', async () => {
+    const listener = jest.fn();
+    expect(service.isAvailable()).toBe(false);
+    await expect(service.getAccount()).resolves.toBeNull();
+    service.onAccountChange(listener)();
+    service.connectRefresh({
+      currentState: 'active',
+      addEventListener: () => ({ remove: () => {} }),
+    })();
+    expect(listener).not.toHaveBeenCalled();
+  });
 
   it('says accounts are unavailable and sends nothing', async () => {
     await expect(service.signUp({ email: EMAIL, password: PASSWORD })).resolves.toEqual(

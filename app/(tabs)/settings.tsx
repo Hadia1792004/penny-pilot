@@ -8,17 +8,21 @@ import { useExportCsv } from '@/features/settings/hooks/useExportCsv';
 import { useResetAllData } from '@/features/settings/hooks/useResetAllData';
 import { useThemeSetting } from '@/features/settings/hooks/useThemeSetting';
 import { ShareUnavailableError } from '@/features/settings/services/shareFile';
+import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import type { ThemePreference } from '@/theme';
 
 type ResetStep = 'closed' | 'first' | 'second';
 
 /**
- * Settings — UI_UX_AND_BRANDING.md §5.8. Developer → Diagnostics shows only in development builds
- * (§5.8, §5.12).
+ * Settings — UI_UX_AND_BRANDING.md §5.8. Account comes first and only when accounts are available
+ * (D-105); Developer → Diagnostics shows only in development builds (§5.8, §5.12).
  */
 export default function SettingsScreen() {
   const { showToast } = useToast();
+  const auth = useAuth();
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const { preference, choose } = useThemeSetting();
   const [themeOpen, setThemeOpen] = useState(false);
   const resetAllData = useResetAllData();
@@ -51,6 +55,19 @@ export default function SettingsScreen() {
     }
   };
 
+  // Sign out (FR-AUTH-05, D-105): works offline and changes no data on this phone.
+  const confirmSignOut = async () => {
+    setConfirmingSignOut(false);
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const result = await auth.signOut();
+      showToast(result.ok ? 'Signed out' : result.message);
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   // Two confirmations (§5.8, D-26); the reset itself is one transaction that rolls back on failure.
   const confirmReset = async () => {
     setResetStep('closed');
@@ -72,6 +89,44 @@ export default function SettingsScreen() {
     <Screen title="Settings">
       {resetFailed ? (
         <ErrorBanner message="Couldn't reset your data. Nothing was deleted." />
+      ) : null}
+
+      {auth.status === 'signedOut' || auth.status === 'signedIn' ? (
+        <>
+          <AppText variant="label" color="textSecondary">
+            Account
+          </AppText>
+          <Card>
+            {auth.status === 'signedIn' ? (
+              <>
+                <ListRow
+                  icon="person-circle-outline"
+                  label="Signed in as"
+                  value={auth.account.email}
+                />
+                <ListRow
+                  icon="log-out-outline"
+                  label="Sign out"
+                  value={signingOut ? 'Signing out…' : undefined}
+                  onPress={() => {
+                    if (!signingOut) setConfirmingSignOut(true);
+                  }}
+                />
+              </>
+            ) : (
+              <ListRow
+                icon="person-circle-outline"
+                label="Sign in or create account"
+                onPress={() => router.push('/account')}
+              />
+            )}
+          </Card>
+          {auth.status === 'signedOut' ? (
+            <AppText variant="caption" color="textSecondary">
+              Optional. Everything in Hisaab works without an account.
+            </AppText>
+          ) : null}
+        </>
       ) : null}
 
       <AppText variant="label" color="textSecondary">
@@ -139,6 +194,16 @@ export default function SettingsScreen() {
         </>
       ) : null}
 
+      <Dialog
+        visible={confirmingSignOut}
+        title="Sign out?"
+        message="Your data stays on this phone."
+        actions={[
+          { label: 'Cancel', onPress: () => setConfirmingSignOut(false) },
+          { label: 'Sign out', onPress: () => void confirmSignOut(), variant: 'primary' },
+        ]}
+        onDismiss={() => setConfirmingSignOut(false)}
+      />
       <Dialog
         visible={resetStep === 'first'}
         title="Reset all data?"

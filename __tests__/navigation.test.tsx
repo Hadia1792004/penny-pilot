@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 
 import { APP_VERSION } from '@/constants/app';
 import type { DbClient } from '@/db/client';
@@ -58,6 +58,13 @@ describe('navigation', () => {
 
     expect(screen).toHavePathname(url);
     expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+  });
+
+  it('/account without Supabase settings goes to Settings (D-105; signed-in flows: account.test.tsx)', async () => {
+    await renderApp({ initialUrl: '/account' });
+
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+    expect(screen.getAllByText('Manage categories').length).toBeGreaterThan(0);
   });
 
   it('opens Add Transaction from the floating Add button and closes it with Back', async () => {

@@ -256,6 +256,7 @@ app/
 │   ├── new.tsx                 Add Category
 │   └── [id].tsx                Edit Category
 ├── about.tsx                   About
+├── account.tsx                 Account — sign in / create account (Phase 8, D-105)
 └── diagnostics.tsx             Diagnostics (development only)
 ```
 
@@ -364,6 +365,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Errors:** Reset failure → nothing is deleted (transaction rolled back); error banner.
 - **Implementation (Phase 7, D-91):** the Theme row shows the current choice and opens a sheet titled "Theme" with the radio options System (hint "Follows your phone"), Light and Dark. The choice is saved first and applied when the save succeeds; otherwise the theme stays and the toast "Couldn't save your theme. Try again." appears. The saved theme is applied before the splash hides.
 - **Implementation (Phase 7, D-92):** the dialogs are "Reset all data?" · "This deletes all transactions, budgets and custom categories." · **Cancel** / **Continue**, then "Are you absolutely sure?" · "This can't be undone." · **Cancel** / **Reset**. While the reset runs the row reads "Resetting…"; afterwards the user stays on Settings and every data screen reloads. A failure shows the banner "Couldn't reset your data. Nothing was deleted." at the top of Settings.
+- **Implementation (Phase 8, D-105):** an **Account** group comes first, only when the app has valid Supabase settings (D-104); otherwise it is hidden and Settings looks as before. Signed out: row "Sign in or create account" › (icon `person-circle-outline`) opens Account (§5.13), with the caption "Optional. Everything in Hisaab works without an account." under the group. Signed in: "Signed in as" with the email as its value, and "Sign out" (icon `log-out-outline`; "Signing out…" while it runs). Sign out asks "Sign out?" · "Your data stays on this phone." · **Cancel** / **Sign out**; it works offline, changes no data on the phone and shows the toast "Signed out".
 - **Implementation (Phase 7, D-94):** Export CSV opens the Android share sheet ("Export transactions") with `hisaab-transactions-YYYY-MM-DD.csv`; while it runs the row reads "Exporting…". Toasts: "No transactions to export.", "Sharing isn't available on this phone.", "Couldn't export your transactions. Try again.".
 
 ### 5.9 Manage Categories
@@ -392,6 +394,15 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Implementation (Phase 3):** `app/diagnostics.tsx`, reached from Settings → Developer (shown only when `__DEV__`); in a release build the route redirects to Home. Runs DEV-01…DEV-16 and the adapter contract AC-01…AC-13 on `hisaab_selftest.db` — 29 checks since Phase 7, when DEV-15 (reset) was added (D-92; 28 before); each result shows ✓/✗ **and** "Passed"/"Failed: …" (status is not shown by colour alone).
 - **Implementation (Phase 4, D-62, D-67):** a second section, "Performance data (TC-HIS-12)", **does change the user's data**: **Seed 1,000 test transactions** (refused while test transactions exist), **Time history queries** ("Slowest history query: 37 ms (18 runs)") and **Remove test transactions** (asks "Remove 1,000 test transactions?" · "Your own transactions are not touched."). It shows "Test transactions: N". The self-test sentence "Your data is never touched." applies to the self-test section only.
 - **Implementation (Phase 8, D-102, D-103):** the section is renamed "Performance data (TC-HIS-12, NFR-17)" and gains **Time screen loads**: a summary header "7 of 8 within 300 ms (3 runs each)" and one line per item, e.g. "Home (this month): 42 ms — within 300 ms" or "Reports (Week): 310 ms — over 300 ms" (over-target lines in the `error` colour; the verdict is always in words). Timing a save adds and deletes a Rs 1 `[dev-timing]` expense, so the user's data ends as it was. Seeding or removing test transactions clears the shown results.
+
+### 5.13 Account (Phase 8, D-105)
+- **Purpose:** Sign in or create an account (FR-AUTH-01). Optional: everything else works without one (NFR-07, D-104).
+- **Route:** `app/account.tsx`, a pushed stack screen titled "Account", opened from Settings while signed out. Android Back returns to Settings; no "Discard changes?" dialog. Without Supabase settings a link to it goes to Settings.
+- **Components:** error banner (on failure) · **Sign in | Create account** segmented control (opens on Sign in) · "Check your email" card (after creating an account) · **Email** field (email keyboard, no auto-capitalisation, autofill `email`) · **Password** field (hidden text, autofill `password` / `new-password`, an eye button "Show password" / "Hide password"; helper "At least 8 characters." when creating an account) · privacy line *"Your email and password are sent to Supabase, our account provider. Your transactions stay on this phone."* · primary **Sign in** / **Create account** button, pinned at the bottom.
+- **Validation:** the same Zod schemas as the auth service (`signInSchema`, `signUpSchema`): "Enter a valid email address.", "Enter your password.", "Password must be at least 8 characters.", "Password is too long.". Switching mode clears the messages and the banner.
+- **Results:** signed in → toast "Signed in", back to Settings. Account created, email to confirm (Supabase's default) → stay; card **"Check your email"** · "We sent a link to *email*. Open it to confirm your account, then sign in here."; the mode switches to Sign in, the email stays and the password is cleared. Created and signed in at once (confirmation off in Supabase) → toast "Account created", back to Settings.
+- **Errors:** the auth service's fixed messages in the error banner, the typed values kept — e.g. "Incorrect email address or password.", "Confirm your email address first, using the link we sent you.", "Couldn't connect. Check your internet connection and try again.", "Too many attempts. Wait a few minutes and try again.". Never server text, tokens or keys. The button cannot be pressed twice while it works.
+- **Not yet (FR-AUTH-04):** the confirmation link opens Supabase's web page, not the app; no password reset.
 
 ---
 

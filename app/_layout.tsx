@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { AuthProvider } from '@/providers/AuthProvider';
 import { DatabaseProvider } from '@/providers/DatabaseProvider';
 import { DataVersionProvider } from '@/providers/DataVersionProvider';
 import { OnboardingProvider, useOnboarding } from '@/providers/OnboardingProvider';
@@ -53,9 +54,11 @@ export default function RootLayout() {
         <ThemeSettingProvider>
           <OnboardingProvider onReady={hideSplash}>
             <DataVersionProvider>
-              <ToastProvider>
-                <RootStack />
-              </ToastProvider>
+              <AuthProvider>
+                <ToastProvider>
+                  <RootStack />
+                </ToastProvider>
+              </AuthProvider>
             </DataVersionProvider>
           </OnboardingProvider>
         </ThemeSettingProvider>
@@ -97,6 +100,7 @@ function RootStack() {
           <Stack.Screen name="categories/new" options={{ title: 'New category' }} />
           <Stack.Screen name="categories/[id]" options={{ title: 'Edit category' }} />
           <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
+          <Stack.Screen name="account" options={{ title: 'Account' }} />
           {/* Development only: the screen itself also redirects in a release build. */}
           <Stack.Screen name="diagnostics" options={{ title: 'Diagnostics' }} />
         </Stack.Protected>

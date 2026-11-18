@@ -4,7 +4,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { iconSize, radius, size, spacing, typography, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 
 const RESTING_BORDER = 1;
@@ -24,7 +24,12 @@ type TextFieldProps = {
   /** `search`: leading search icon and a clear (×) button when not empty (§3.2). */
   variant?: 'default' | 'search';
   multiline?: boolean;
-} & Pick<TextInputProps, 'keyboardType' | 'autoCapitalize' | 'returnKeyType'>;
+  /** An icon button at the end of the field, e.g. show/hide password (D-105). Needs a label. */
+  trailingAction?: { icon: IconName; accessibilityLabel: string; onPress: () => void };
+} & Pick<
+  TextInputProps,
+  'keyboardType' | 'autoCapitalize' | 'returnKeyType' | 'secureTextEntry' | 'autoComplete'
+>;
 
 /** Filled text input (§3.2) with focus and error states, helper text and an optional counter. */
 export function TextField({
@@ -38,11 +43,14 @@ export function TextField({
   showCounter = false,
   variant = 'default',
   multiline = false,
+  trailingAction,
   ...inputProps
 }: TextFieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const isSearch = variant === 'search';
+  // A trailing button brings its own 48 dp touch area, so the field adds no right padding.
+  const endsWithButton = isSearch || trailingAction !== undefined;
 
   const borderColor = error ? colors.error : focused ? colors.primary : colors.border;
   const borderWidth = error || focused ? size.focusBorder : RESTING_BORDER;
@@ -66,7 +74,7 @@ export function TextField({
             borderWidth,
             // Keeps the text in place when the border thickens on focus or error.
             paddingLeft: spacing.md - (borderWidth - RESTING_BORDER),
-            paddingRight: (isSearch ? 0 : spacing.md) - (borderWidth - RESTING_BORDER),
+            paddingRight: (endsWithButton ? 0 : spacing.md) - (borderWidth - RESTING_BORDER),
           },
         ]}
       >
@@ -90,6 +98,14 @@ export function TextField({
             accessibilityLabel={`Clear ${label.toLowerCase()}`}
             color="textMuted"
             onPress={() => onChangeText('')}
+          />
+        ) : null}
+        {trailingAction ? (
+          <IconButton
+            icon={trailingAction.icon}
+            accessibilityLabel={trailingAction.accessibilityLabel}
+            color="textSecondary"
+            onPress={trailingAction.onPress}
           />
         ) : null}
       </View>

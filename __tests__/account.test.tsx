@@ -1,0 +1,386 @@
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+
+import type { DbClient } from '@/db/client';
+import { ACCOUNT_PRIVACY_LINE } from '@/features/auth/components/AccountForm';
+import type { Account } from '@/features/auth/services/authService';
+import { createTransaction } from '@/features/transactions/services/transactionService';
+import { todayKey } from '@/lib/dates';
+import { renderApp } from '@/test/renderApp';
+
+/**
+ * Settings → Account and the Account screen (FR-AUTH-01, FR-AUTH-05, UI_UX_AND_BRANDING.md §5.8,
+ * §5.13, D-105) on the whole app. The app's auth service is replaced by a controllable fake, so no
+ * network is involved; the real service and client are tested in src/features/auth/services/.
+ */
+
+jest.setTimeout(60_000);
+
+const EMAIL = 'hadia@example.com';
+const PASSWORD = 'correct horse battery';
+
+type FakeState = { available: boolean; account: Account | null };
+
+/**
+ * The fake is built inside the factory: Jest runs it while the imports above load, before any
+ * variable of this file is set. Tests reach it through `jest.requireMock`.
+ */
+jest.mock('@/features/auth/services/authService', () => {
+  const state: FakeState = { available: true, account: null };
+  return {
+    ...jest.requireActual('@/features/auth/services/authService'),
+    authService: {
+      state,
+      isAvailable: () => state.available,
+      getAccount: jest.fn(async () => state.account),
+      onAccountChange: jest.fn(() => () => {}),
+      connectRefresh: jest.fn(() => () => {}),
+      signIn: jest.fn(),
+      signUp: jest.fn(),
+      signOut: jest.fn(),
+    },
+  };
+});
+
+const mockService = jest.requireMock<{
+  authService: {
+    state: FakeState;
+    getAccount: jest.Mock;
+    signIn: jest.Mock;
+    signUp: jest.Mock;
+    signOut: jest.Mock;
+  };
+}>('@/features/auth/services/authService').authService;
+const mockState = mockService.state;
+
+let db: DbClient;
+
+beforeEach(() => {
+  mockState.available = true;
+  mockState.account = null;
+  mockService.getAccount.mockClear();
+  mockService.signIn.mockReset().mockResolvedValue({ ok: true, email: EMAIL });
+  mockService.signUp.mockReset().mockResolvedValue({ ok: true, needsConfirmation: true });
+  mockService.signOut.mockReset().mockResolvedValue({ ok: true });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const press = async (name: string | RegExp) => {
+  await act(async () => {
+    await fireEvent.press(screen.getByRole('button', { name }));
+  });
+};
+
+const type = async (label: string, text: string) => {
+  await act(async () => {
+    await fireEvent.changeText(screen.getByLabelText(label), text);
+  });
+};
+
+async function openSettings() {
+  await renderApp({
+    initialUrl: '/settings',
+    setup: async (client) => {
+      db = client;
+    },
+  });
+  await screen.findByText('Appearance');
+}
+
+async function openAccount() {
+  await openSettings();
+  await press('Sign in or create account');
+  await screen.findByLabelText('Email');
+}
+
+/** The pressable mode tab, e.g. "Create account" (the button with the same label is separate). */
+const modeTab = (name: string) => screen.getByRole('tab', { name });
+
+describe('Settings → Account', () => {
+  it('is hidden completely when accounts are unavailable', async () => {
+    mockState.available = false;
+    await openSettings();
+
+    expect(screen.queryByText('Account')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in or create account' })).toBeNull();
+    expect(mockService.getAccount).not.toHaveBeenCalled();
+  });
+
+  it('signed out: one row and the caption, first in Settings', async () => {
+    await openSettings();
+
+    expect(
+      await screen.findByRole('button', { name: 'Sign in or create account' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Optional. Everything in Hisaab works without an account.'),
+    ).toBeOnTheScreen();
+    const groups = screen
+      .getAllByText(/^(Account|Appearance|Data|About)$/)
+      .map((node) => node.props.children);
+    expect(groups).toEqual(['Account', 'Appearance', 'Data', 'About']);
+  });
+
+  it('signed in: the email and Sign out', async () => {
+    mockState.account = { email: EMAIL };
+    await openSettings();
+
+    expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
+    expect(screen.getByText('Signed in as')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Everything in Hisaab works without/)).toBeNull();
+  });
+
+  it('Sign out asks first; Cancel keeps the account', async () => {
+    mockState.account = { email: EMAIL };
+    await openSettings();
+    await screen.findByText(EMAIL);
+
+    await press('Sign out');
+    expect(screen.getByText('Sign out?')).toBeOnTheScreen();
+    expect(screen.getByText('Your data stays on this phone.')).toBeOnTheScreen();
+    await press('Cancel');
+
+    expect(mockService.signOut).not.toHaveBeenCalled();
+    expect(screen.getByText(EMAIL)).toBeOnTheScreen();
+  });
+
+  it('signing out shows "Signed out" and changes no data on the phone', async () => {
+    mockState.account = { email: EMAIL };
+    await renderApp({
+      initialUrl: '/settings',
+      setup: async (client) => {
+        db = client;
+        await createTransaction(client, {
+          type: 'expense',
+          amountMinor: 45000,
+          categoryId: 1,
+          date: todayKey(),
+          note: 'Kept after sign-out',
+        });
+      },
+    });
+    await screen.findByText(EMAIL);
+    const before = await db.getAll('SELECT * FROM transactions');
+    const categoriesBefore = await db.getAll('SELECT * FROM categories ORDER BY id');
+
+    await press('Sign out');
+    const confirm = screen.getAllByRole('button', { name: 'Sign out' }).at(-1);
+    if (!confirm) throw new Error('No Sign out button in the dialog');
+    await act(async () => {
+      await fireEvent.press(confirm);
+    });
+
+    expect(await screen.findByText('Signed out')).toBeOnTheScreen();
+    expect(mockService.signOut).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByRole('button', { name: 'Sign in or create account' }),
+    ).toBeOnTheScreen();
+    await expect(db.getAll('SELECT * FROM transactions')).resolves.toEqual(before);
+    await expect(db.getAll('SELECT * FROM categories ORDER BY id')).resolves.toEqual(
+      categoriesBefore,
+    );
+  });
+});
+
+describe('Account screen', () => {
+  it('opens on Sign in, with the privacy line and no password helper', async () => {
+    await openAccount();
+
+    expect(screen).toHavePathname('/account');
+    expect(modeTab('Sign in')).toBeSelected();
+    expect(screen.getByText(ACCOUNT_PRIVACY_LINE)).toBeOnTheScreen();
+    expect(screen.queryByText('At least 8 characters.')).toBeNull();
+    expect(screen.getByLabelText('Email').props.autoComplete).toBe('email');
+    expect(screen.getByLabelText('Password').props.autoComplete).toBe('password');
+    expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(true);
+  });
+
+  it('shows and hides the password', async () => {
+    await openAccount();
+
+    await press('Show password');
+    expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(false);
+    await press('Hide password');
+    expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(true);
+  });
+
+  it('checks the fields first and sends nothing when they are wrong', async () => {
+    await openAccount();
+
+    await press(/^Sign in$/);
+
+    expect(await screen.findByText('Enter a valid email address.')).toBeOnTheScreen();
+    expect(screen.getByText('Enter your password.')).toBeOnTheScreen();
+    expect(mockService.signIn).not.toHaveBeenCalled();
+  });
+
+  it('signs in: toast "Signed in", back to Settings, which shows the email', async () => {
+    await openAccount();
+    await type('Email', ' Hadia@Example.com ');
+    await type('Password', PASSWORD);
+
+    await press(/^Sign in$/);
+
+    expect(await screen.findByText('Signed in')).toBeOnTheScreen();
+    expect(mockService.signIn).toHaveBeenCalledWith({ email: EMAIL, password: PASSWORD });
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+    expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
+  });
+
+  it('a failed sign-in shows the message in a banner and keeps what was typed', async () => {
+    mockService.signIn.mockResolvedValueOnce({
+      ok: false,
+      failure: 'INVALID_CREDENTIALS',
+      message: 'Incorrect email address or password.',
+    });
+    await openAccount();
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+
+    await press(/^Sign in$/);
+
+    expect(await screen.findByText('Incorrect email address or password.')).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Email').props.value).toBe(EMAIL);
+    expect(screen.getByLabelText('Password').props.value).toBe(PASSWORD);
+    expect(screen).toHavePathname('/account');
+  });
+
+  it('pressing Sign in twice at once signs in only once', async () => {
+    let finish: (value: unknown) => void = () => {};
+    mockService.signIn.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await openAccount();
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+
+    await act(async () => {
+      const button = screen.getByRole('button', { name: /^Sign in$/ });
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+    await act(async () => finish({ ok: true, email: EMAIL }));
+
+    expect(mockService.signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('create account: the helper, the new-password hint and the 8-character rule', async () => {
+    await openAccount();
+    await act(async () => {
+      await fireEvent.press(modeTab('Create account'));
+    });
+
+    expect(screen.getByText('At least 8 characters.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Password').props.autoComplete).toBe('new-password');
+    await type('Email', EMAIL);
+    await type('Password', 'short');
+    await press(/^Create account$/);
+
+    expect(await screen.findByText('Password must be at least 8 characters.')).toBeOnTheScreen();
+    expect(mockService.signUp).not.toHaveBeenCalled();
+  });
+
+  it('create account with email confirmation: "Check your email", then Sign in with the email kept', async () => {
+    await openAccount();
+    await act(async () => {
+      await fireEvent.press(modeTab('Create account'));
+    });
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+
+    await press(/^Create account$/);
+
+    expect(await screen.findByText('Check your email')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        `We sent a link to ${EMAIL}. Open it to confirm your account, then sign in here.`,
+      ),
+    ).toBeOnTheScreen();
+    expect(modeTab('Sign in')).toBeSelected();
+    expect(screen.getByLabelText('Email').props.value).toBe(EMAIL);
+    expect(screen.getByLabelText('Password').props.value).toBe('');
+    expect(screen).toHavePathname('/account');
+  });
+
+  it('create account without confirmation: toast "Account created", back to Settings', async () => {
+    mockService.signUp.mockResolvedValueOnce({ ok: true, needsConfirmation: false });
+    await openAccount();
+    await act(async () => {
+      await fireEvent.press(modeTab('Create account'));
+    });
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+    mockState.account = { email: EMAIL };
+
+    await press(/^Create account$/);
+
+    expect(await screen.findByText('Account created')).toBeOnTheScreen();
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+  });
+
+  it('a failed sign-up shows the message and stays on Create account', async () => {
+    mockService.signUp.mockResolvedValueOnce({
+      ok: false,
+      failure: 'RATE_LIMITED',
+      message: 'Too many attempts. Wait a few minutes and try again.',
+    });
+    await openAccount();
+    await act(async () => {
+      await fireEvent.press(modeTab('Create account'));
+    });
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+
+    await press(/^Create account$/);
+
+    expect(
+      await screen.findByText('Too many attempts. Wait a few minutes and try again.'),
+    ).toBeOnTheScreen();
+    expect(modeTab('Create account')).toBeSelected();
+    expect(screen.queryByText('Check your email')).toBeNull();
+    expect(screen.getByLabelText('Password').props.value).toBe(PASSWORD);
+  });
+
+  it('switching mode clears the banner and the field messages', async () => {
+    mockService.signIn.mockResolvedValueOnce({
+      ok: false,
+      failure: 'NETWORK',
+      message: "Couldn't connect. Check your internet connection and try again.",
+    });
+    await openAccount();
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+    await press(/^Sign in$/);
+    await screen.findByText(/Couldn't connect/);
+
+    await act(async () => {
+      await fireEvent.press(modeTab('Create account'));
+    });
+
+    expect(screen.queryByText(/Couldn't connect/)).toBeNull();
+  });
+
+  it('Android Back returns to Settings', async () => {
+    await openAccount();
+
+    await act(async () => router.back());
+
+    expect(screen).toHavePathname('/settings');
+  });
+
+  it('a link to Account without accounts goes to Settings', async () => {
+    mockState.available = false;
+    await renderApp({ initialUrl: '/account' });
+
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+    expect(screen.queryByLabelText('Email')).toBeNull();
+  });
+});

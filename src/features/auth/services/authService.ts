@@ -7,7 +7,7 @@ import {
 
 import { signInSchema, signUpSchema } from '@/validation/auth';
 
-import { getSupabase } from './supabaseClient';
+import { connectAutoRefresh, getSupabase, type AppStateSource } from './supabaseClient';
 
 /**
  * Email and password accounts (FR-AUTH-01, FR-AUTH-05, D-104). Every result is a plain value —
@@ -42,7 +42,22 @@ export const AUTH_FAILURE_MESSAGES: Readonly<Record<AuthFailure, string>> = {
 export type AuthResult<T = object> =
   ({ ok: true } & T) | { ok: false; failure: AuthFailure; message: string };
 
-type AuthApi = Pick<SupabaseClient['auth'], 'signUp' | 'signInWithPassword' | 'signOut'>;
+type AuthApi = Pick<
+  SupabaseClient['auth'],
+  | 'signUp'
+  | 'signInWithPassword'
+  | 'signOut'
+  | 'getSession'
+  | 'onAuthStateChange'
+  | 'startAutoRefresh'
+  | 'stopAutoRefresh'
+>;
+
+/** Who is signed in on this phone: only the email, never a token. */
+export type Account = { email: string };
+
+const toAccount = (session: { user: { email?: string } } | null): Account | null =>
+  session?.user.email ? { email: session.user.email } : null;
 
 const fail = (failure: AuthFailure): { ok: false; failure: AuthFailure; message: string } => ({
   ok: false,
@@ -150,6 +165,40 @@ export function createAuthService(getClient: () => { auth: AuthApi } | null = ge
         report('Sign-out', failure);
         return fail(failure);
       }
+    },
+
+    /** Whether accounts can be used at all (valid Supabase settings in `.env`). */
+    isAvailable(): boolean {
+      return auth() !== null;
+    },
+
+    /**
+     * The account signed in on this phone, from the saved session — no network while it is
+     * valid. `null` when signed out, unavailable or the session cannot be read.
+     */
+    async getAccount(): Promise<Account | null> {
+      const api = auth();
+      if (!api) return null;
+      try {
+        const { data } = await api.getSession();
+        return toAccount(data.session);
+      } catch {
+        return null;
+      }
+    },
+
+    /** Calls `listener` whenever the account changes (sign-in, sign-out, expiry); returns "stop". */
+    onAccountChange(listener: (account: Account | null) => void): () => void {
+      const api = auth();
+      if (!api) return () => {};
+      const { data } = api.onAuthStateChange((_event, session) => listener(toAccount(session)));
+      return () => data.subscription.unsubscribe();
+    },
+
+    /** Token refresh only while the app is in the foreground (D-104); returns "stop". */
+    connectRefresh(appState: AppStateSource): () => void {
+      const api = auth();
+      return api ? connectAutoRefresh({ auth: api }, appState) : () => {};
     },
   };
 }
