@@ -6,9 +6,9 @@ import type { Account, AuthService } from '@/features/auth/services/authService'
 import { AuthProvider, useAuth } from './AuthProvider';
 
 /**
- * Account state (D-105): unavailable without settings, otherwise read from the saved session and
- * kept current by auth events; sign-in, sign-up and sign-out update it; listening and token
- * refresh stop when the provider goes away. The auth service is a recording fake.
+ * Account state (D-105; Firebase since D-108): unavailable without settings, otherwise read from
+ * the saved session and kept current by auth events; sign-in, sign-up and sign-out update it;
+ * listening stops when the provider goes away. The auth service is a recording fake.
  */
 
 const EMAIL = 'hadia@example.com';
@@ -23,7 +23,6 @@ function fakeService(options: { available?: boolean; account?: Account | null } 
       listener = next;
       return () => calls.push('stopListening');
     }),
-    connectRefresh: jest.fn(() => () => calls.push('stopRefresh')),
     signIn: jest.fn(async () => ({ ok: true as const, email: EMAIL })),
     signUp: jest.fn(async () => ({ ok: true as const, needsConfirmation: true })),
     signOut: jest.fn(async () => ({ ok: true as const })),
@@ -47,7 +46,6 @@ describe('AuthProvider', () => {
     expect(result.current.status).toBe('unavailable');
     expect(service.getAccount).not.toHaveBeenCalled();
     expect(service.onAccountChange).not.toHaveBeenCalled();
-    expect(service.connectRefresh).not.toHaveBeenCalled();
   });
 
   it('reads a saved session: signed in with the email', async () => {
@@ -56,7 +54,7 @@ describe('AuthProvider', () => {
     const { result } = await renderAuth(service);
 
     expect(result.current).toMatchObject({ status: 'signedIn', account: { email: EMAIL } });
-    expect(service.connectRefresh).toHaveBeenCalledTimes(1);
+    expect(service.onAccountChange).toHaveBeenCalledTimes(1);
   });
 
   it('without a saved session: signed out', async () => {
@@ -137,13 +135,13 @@ describe('AuthProvider', () => {
     expect(result.current.status).toBe('signedOut');
   });
 
-  it('stops listening and refreshing when it goes away', async () => {
+  it('stops listening when it goes away', async () => {
     const { service, calls } = fakeService();
     const { unmount } = await renderAuth(service);
 
     await act(async () => unmount());
 
-    expect(calls.sort()).toEqual(['stopListening', 'stopRefresh']);
+    expect(calls).toEqual(['stopListening']);
   });
 
   it('useAuth outside the provider is a programming error', async () => {

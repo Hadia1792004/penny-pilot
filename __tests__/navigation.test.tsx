@@ -60,7 +60,7 @@ describe('navigation', () => {
     expect(screen.getAllByText(text).length).toBeGreaterThan(0);
   });
 
-  it('/account without Supabase settings goes to Settings (D-105; signed-in flows: account.test.tsx)', async () => {
+  it('/account without account settings goes to Settings (D-105; signed-in flows: account.test.tsx)', async () => {
     await renderApp({ initialUrl: '/account' });
 
     await waitFor(() => expect(screen).toHavePathname('/settings'));

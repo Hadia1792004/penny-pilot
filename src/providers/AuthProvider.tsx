@@ -7,7 +7,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState } from 'react-native';
 
 import {
   authService,
@@ -17,11 +16,11 @@ import {
 } from '@/features/auth/services/authService';
 
 /**
- * Account state for the whole app (D-105). Without Supabase settings the status is `unavailable`
- * and nothing is created or sent. Otherwise the saved session is read from secure storage (no
- * network while it is valid) and Supabase's auth events keep the status current; tokens are
- * refreshed only while the app is in the foreground (D-104). Nothing here waits on the network,
- * so the app never waits for an account.
+ * Account state for the whole app (D-105; Firebase since D-108). Without Firebase settings the
+ * status is `unavailable` and nothing is created or sent. Otherwise the saved session is read from
+ * secure storage (no network while it is valid) and Firebase's auth events keep the status
+ * current; Firebase refreshes its tokens itself. Nothing here waits on the network, so the app
+ * never waits for an account.
  */
 
 export type AuthStatus =
@@ -61,11 +60,9 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
     void service.getAccount().then((account) => {
       if (active) setState(statusOf(account));
     });
-    const stopRefresh = service.connectRefresh(AppState);
     return () => {
       active = false;
       stopListening();
-      stopRefresh();
     };
   }, [service]);
 
@@ -81,7 +78,7 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
   const signUp = useCallback(
     async (input: unknown) => {
       const result = await service.signUp(input);
-      // Signed in at once only when Supabase needs no email confirmation.
+      // Signed in at once when no email confirmation is needed (always, on Firebase, until F4).
       if (result.ok && !result.needsConfirmation) setState(statusOf(await service.getAccount()));
       return result;
     },

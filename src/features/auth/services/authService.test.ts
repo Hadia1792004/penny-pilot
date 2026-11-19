@@ -1,16 +1,16 @@
-import {
-  AuthApiError,
-  AuthRetryableFetchError,
-  AuthWeakPasswordError,
-  type SupabaseClient,
-} from '@supabase/supabase-js';
+import { FirebaseError } from 'firebase/app';
 
-import { AUTH_FAILURE_MESSAGES, createAuthService, type AuthFailure } from './authService';
+import {
+  AUTH_FAILURE_MESSAGES,
+  createAuthService,
+  type AuthApi,
+  type AuthFailure,
+} from './authService';
 
 /**
- * The auth service (FR-AUTH-01, FR-AUTH-05, D-104) on a mocked Supabase auth API: input is
- * validated before anything is sent, every failure becomes a fixed message, and nothing secret
- * reaches a result or the log.
+ * The auth service (FR-AUTH-01, FR-AUTH-05; Firebase since D-108) on a fake of its Firebase calls:
+ * input is validated before anything is sent, every failure becomes a fixed message, and nothing
+ * secret reaches a result or the log. The real Firebase calls are tested in `authSession.test.ts`.
  */
 
 jest.mock('expo-secure-store', () => ({
@@ -21,38 +21,27 @@ jest.mock('expo-secure-store', () => ({
 
 const EMAIL = 'hadia@example.com';
 const PASSWORD = 'correct horse battery';
-const ACCESS_TOKEN = 'access-token-should-never-leak';
-const REFRESH_TOKEN = 'refresh-token-should-never-leak';
+const ID_TOKEN = 'id-token-should-never-leak';
 
-const SESSION = {
-  access_token: ACCESS_TOKEN,
-  refresh_token: REFRESH_TOKEN,
-  expires_in: 3600,
-  token_type: 'bearer',
-  user: { id: 'user-1', email: EMAIL },
-};
+/** A Firebase error as the SDK throws it; its message carries server text that must not leak. */
+const firebaseError = (code: string, message = `Firebase: Error (${code}).`) =>
+  new FirebaseError(code, message);
 
-type AuthApi = SupabaseClient['auth'];
-
-function fakeAuth() {
-  const auth = {
-    signUp: jest.fn(async () => ({ data: { user: SESSION.user, session: null }, error: null })),
-    signInWithPassword: jest.fn(async () => ({
-      data: { user: SESSION.user, session: SESSION },
-      error: null,
-    })),
-    signOut: jest.fn(async () => ({ error: null })),
-    getSession: jest.fn(async () => ({ data: { session: SESSION }, error: null })),
-    onAuthStateChange: jest.fn(
-      (_callback: (event: string, session: typeof SESSION | null) => void) => ({
-        data: { subscription: { unsubscribe: jest.fn() } },
-      }),
-    ),
-    startAutoRefresh: jest.fn(async () => undefined),
-    stopAutoRefresh: jest.fn(async () => undefined),
-  };
-  const service = createAuthService(() => ({ auth: auth as unknown as AuthApi }));
-  return { auth, service };
+function fakeApi() {
+  let listener: (email: string | null) => void = () => {};
+  const api = {
+    createAccount: jest.fn(async (email: string, _password: string) => ({ email })),
+    signIn: jest.fn(async (email: string, _password: string) => ({ email })),
+    signOut: jest.fn(async () => undefined),
+    currentEmail: jest.fn(async (): Promise<string | null> => EMAIL),
+    onEmailChange: jest.fn((next: (email: string | null) => void) => {
+      listener = next;
+      return stop;
+    }),
+  } satisfies AuthApi;
+  const stop = jest.fn();
+  const service = createAuthService(() => api);
+  return { api, service, stop, emit: (email: string | null) => listener(email) };
 }
 
 let consoleCalls: unknown[][];
@@ -77,33 +66,17 @@ const failure = (code: AuthFailure) => ({
 });
 
 describe('sign-up', () => {
-  it('sends the trimmed, lower-cased email and asks the user to confirm it', async () => {
-    const { auth, service } = fakeAuth();
+  it('sends the trimmed, lower-cased email; Firebase signs the new account in at once', async () => {
+    const { api, service } = fakeApi();
 
     await expect(
       service.signUp({ email: ' Hadia@Example.com ', password: PASSWORD }),
-    ).resolves.toEqual({
-      ok: true,
-      needsConfirmation: true,
-    });
-    expect(auth.signUp).toHaveBeenCalledWith({ email: EMAIL, password: PASSWORD });
-  });
-
-  it('reports no confirmation step when Supabase signs the user in at once', async () => {
-    const { auth, service } = fakeAuth();
-    auth.signUp.mockResolvedValueOnce({
-      data: { user: SESSION.user, session: SESSION },
-      error: null,
-    } as never);
-
-    await expect(service.signUp({ email: EMAIL, password: PASSWORD })).resolves.toEqual({
-      ok: true,
-      needsConfirmation: false,
-    });
+    ).resolves.toEqual({ ok: true, needsConfirmation: false });
+    expect(api.createAccount).toHaveBeenCalledWith(EMAIL, PASSWORD);
   });
 
   it('sends nothing for invalid input', async () => {
-    const { auth, service } = fakeAuth();
+    const { api, service } = fakeApi();
 
     await expect(service.signUp({ email: 'nope', password: PASSWORD })).resolves.toEqual(
       failure('INVALID_INPUT'),
@@ -111,126 +84,102 @@ describe('sign-up', () => {
     await expect(service.signUp({ email: EMAIL, password: 'short' })).resolves.toEqual(
       failure('INVALID_INPUT'),
     );
-    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(api.createAccount).not.toHaveBeenCalled();
   });
 
-  it.each<[string, unknown, AuthFailure]>([
-    ['a weak password', new AuthWeakPasswordError('weak', 422, ['length']), 'WEAK_PASSWORD'],
-    ['a weak-password code', new AuthApiError('weak', 422, 'weak_password'), 'WEAK_PASSWORD'],
-    ['disabled sign-ups', new AuthApiError('off', 422, 'signup_disabled'), 'SIGNUP_DISABLED'],
-    [
-      'too many emails',
-      new AuthApiError('slow', 429, 'over_email_send_rate_limit'),
-      'RATE_LIMITED',
-    ],
-    ['an invalid address', new AuthApiError('bad', 400, 'email_address_invalid'), 'INVALID_INPUT'],
-    ['no network', new AuthRetryableFetchError('Failed to fetch', 0), 'NETWORK'],
-  ])('turns %s into its message', async (_name, error, code) => {
-    const { auth, service } = fakeAuth();
-    auth.signUp.mockResolvedValueOnce({ data: { user: null, session: null }, error } as never);
+  it.each<[string, string, AuthFailure]>([
+    ['an address that already has an account', 'auth/email-already-in-use', 'EMAIL_IN_USE'],
+    ['a weak password', 'auth/weak-password', 'WEAK_PASSWORD'],
+    ['email sign-up switched off', 'auth/operation-not-allowed', 'SIGNUP_DISABLED'],
+    ['sign-ups restricted to admins', 'auth/admin-restricted-operation', 'SIGNUP_DISABLED'],
+    ['too many attempts', 'auth/too-many-requests', 'RATE_LIMITED'],
+    ['an invalid address', 'auth/invalid-email', 'INVALID_INPUT'],
+    ['no network', 'auth/network-request-failed', 'NETWORK'],
+    ['a timeout', 'auth/timeout', 'NETWORK'],
+  ])('turns %s into its message', async (_name, code, expected) => {
+    const { api, service } = fakeApi();
+    api.createAccount.mockRejectedValueOnce(firebaseError(code));
 
     await expect(service.signUp({ email: EMAIL, password: PASSWORD })).resolves.toEqual(
-      failure(code),
+      failure(expected),
     );
   });
 });
 
 describe('sign-in', () => {
   it('signs in and returns only the email, never a token', async () => {
-    const { auth, service } = fakeAuth();
+    const { api, service } = fakeApi();
 
-    const result = await service.signIn({ email: EMAIL, password: PASSWORD });
+    const result = await service.signIn({ email: ' Hadia@Example.com ', password: PASSWORD });
 
     expect(result).toEqual({ ok: true, email: EMAIL });
     expect(JSON.stringify(result)).not.toMatch(/token/i);
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: EMAIL, password: PASSWORD });
+    expect(api.signIn).toHaveBeenCalledWith(EMAIL, PASSWORD);
   });
 
-  it.each<[string, unknown, AuthFailure]>([
-    [
-      'wrong credentials',
-      new AuthApiError('Invalid login', 400, 'invalid_credentials'),
-      'INVALID_CREDENTIALS',
-    ],
-    [
-      'an unconfirmed email',
-      new AuthApiError('not confirmed', 400, 'email_not_confirmed'),
-      'EMAIL_NOT_CONFIRMED',
-    ],
-    [
-      'too many requests',
-      new AuthApiError('slow down', 429, 'over_request_rate_limit'),
-      'RATE_LIMITED',
-    ],
-    ['an unknown 429', new AuthApiError('slow down', 429, undefined), 'RATE_LIMITED'],
-    ['no network', new AuthRetryableFetchError('Failed to fetch', 0), 'NETWORK'],
-    ['an unexpected server error', new AuthApiError('boom', 500, 'unexpected_failure'), 'UNKNOWN'],
-  ])('turns %s into its message', async (_name, error, code) => {
-    const { auth, service } = fakeAuth();
-    auth.signInWithPassword.mockResolvedValueOnce({
-      data: { user: null, session: null },
-      error,
-    } as never);
+  it('falls back to the typed email when Firebase returns none', async () => {
+    const { api, service } = fakeApi();
+    api.signIn.mockResolvedValueOnce({ email: null } as never);
 
-    await expect(service.signIn({ email: EMAIL, password: PASSWORD })).resolves.toEqual(
-      failure(code),
-    );
+    await expect(service.signIn({ email: EMAIL, password: PASSWORD })).resolves.toEqual({
+      ok: true,
+      email: EMAIL,
+    });
   });
 
-  it('treats a missing session without an error as a failure', async () => {
-    const { auth, service } = fakeAuth();
-    auth.signInWithPassword.mockResolvedValueOnce({
-      data: { user: null, session: null },
-      error: null,
-    } as never);
+  it.each<[string, string, AuthFailure]>([
+    ['wrong credentials', 'auth/invalid-credential', 'INVALID_CREDENTIALS'],
+    ['a wrong password (older projects)', 'auth/wrong-password', 'INVALID_CREDENTIALS'],
+    ['an unknown address (older projects)', 'auth/user-not-found', 'INVALID_CREDENTIALS'],
+    ['too many attempts', 'auth/too-many-requests', 'RATE_LIMITED'],
+    ['a missing password', 'auth/missing-password', 'INVALID_INPUT'],
+    ['email sign-in switched off', 'auth/operation-not-allowed', 'NOT_CONFIGURED'],
+    ['no network', 'auth/network-request-failed', 'NETWORK'],
+    ['a disabled account', 'auth/user-disabled', 'UNKNOWN'],
+    ['an unexpected server error', 'auth/internal-error', 'UNKNOWN'],
+  ])('turns %s into its message', async (_name, code, expected) => {
+    const { api, service } = fakeApi();
+    api.signIn.mockRejectedValueOnce(firebaseError(code));
 
     await expect(service.signIn({ email: EMAIL, password: PASSWORD })).resolves.toEqual(
-      failure('UNKNOWN'),
+      failure(expected),
     );
   });
 
   it.each<[string, unknown, AuthFailure]>([
     ['a network TypeError', new TypeError('Network request failed'), 'NETWORK'],
     ['anything else', new Error('storage broke'), 'UNKNOWN'],
-  ])('catches %s thrown by the client', async (_name, thrown, code) => {
-    const { auth, service } = fakeAuth();
-    auth.signInWithPassword.mockRejectedValueOnce(thrown);
+    ['a value that is not an error', 'nope', 'UNKNOWN'],
+  ])('catches %s', async (_name, thrown, expected) => {
+    const { api, service } = fakeApi();
+    api.signIn.mockRejectedValueOnce(thrown);
 
     await expect(service.signIn({ email: EMAIL, password: PASSWORD })).resolves.toEqual(
-      failure(code),
+      failure(expected),
     );
   });
 
   it('sends nothing when the password is empty', async () => {
-    const { auth, service } = fakeAuth();
+    const { api, service } = fakeApi();
 
     await expect(service.signIn({ email: EMAIL, password: '' })).resolves.toEqual(
       failure('INVALID_INPUT'),
     );
-    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(api.signIn).not.toHaveBeenCalled();
   });
 });
 
 describe('sign-out', () => {
-  it('signs out of this phone only', async () => {
-    const { auth, service } = fakeAuth();
+  it('signs out of this phone', async () => {
+    const { api, service } = fakeApi();
 
     await expect(service.signOut()).resolves.toEqual({ ok: true });
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(api.signOut).toHaveBeenCalledTimes(1);
   });
 
-  it('succeeds without internet (the session is removed from the phone anyway)', async () => {
-    const { auth, service } = fakeAuth();
-    auth.signOut.mockResolvedValueOnce({
-      error: new AuthRetryableFetchError('Failed', 0),
-    } as never);
-
-    await expect(service.signOut()).resolves.toEqual({ ok: true });
-  });
-
-  it('reports a failure only when the client itself throws', async () => {
-    const { auth, service } = fakeAuth();
-    auth.signOut.mockRejectedValueOnce(new Error('storage broke'));
+  it('reports a failure when Firebase cannot remove the session', async () => {
+    const { api, service } = fakeApi();
+    api.signOut.mockRejectedValueOnce(new Error('storage broke'));
 
     await expect(service.signOut()).resolves.toEqual(failure('UNKNOWN'));
   });
@@ -238,11 +187,11 @@ describe('sign-out', () => {
 
 describe('the signed-in account (D-105)', () => {
   it('is available with settings', () => {
-    expect(fakeAuth().service.isAvailable()).toBe(true);
+    expect(fakeApi().service.isAvailable()).toBe(true);
   });
 
   it('reads the account from the saved session: only the email, never a token', async () => {
-    const { service } = fakeAuth();
+    const { service } = fakeApi();
 
     const account = await service.getAccount();
 
@@ -251,58 +200,36 @@ describe('the signed-in account (D-105)', () => {
   });
 
   it('is null when signed out, or when the session cannot be read', async () => {
-    const { auth, service } = fakeAuth();
-    auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null } as never);
+    const { api, service } = fakeApi();
+    api.currentEmail.mockResolvedValueOnce(null);
     await expect(service.getAccount()).resolves.toBeNull();
 
-    auth.getSession.mockRejectedValueOnce(new Error('Keystore unavailable'));
+    api.currentEmail.mockRejectedValueOnce(new Error('Keystore unavailable'));
     await expect(service.getAccount()).resolves.toBeNull();
   });
 
   it('reports each change of account and stops when asked', () => {
-    const { auth, service } = fakeAuth();
+    const { service, stop, emit } = fakeApi();
     const seen: unknown[] = [];
 
-    const stop = service.onAccountChange((account) => seen.push(account));
-    const callback = auth.onAuthStateChange.mock.calls[0]?.[0];
-    callback?.('SIGNED_IN', SESSION);
-    callback?.('SIGNED_OUT', null);
-    stop();
+    const stopListening = service.onAccountChange((account) => seen.push(account));
+    emit(EMAIL);
+    emit(null);
+    stopListening();
 
     expect(seen).toEqual([{ email: EMAIL }, null]);
-    const subscription = auth.onAuthStateChange.mock.results[0]?.value as {
-      data: { subscription: { unsubscribe: jest.Mock } };
-    };
-    expect(subscription.data.subscription.unsubscribe).toHaveBeenCalledTimes(1);
-  });
-
-  it('connects token refresh to the app state', () => {
-    const { auth, service } = fakeAuth();
-    const appState = {
-      currentState: 'active',
-      addEventListener: () => ({ remove: () => {} }),
-    };
-
-    const stop = service.connectRefresh(appState);
-    stop();
-
-    expect(auth.startAutoRefresh).toHaveBeenCalledTimes(1);
-    expect(auth.stopAutoRefresh).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('without Supabase settings', () => {
+describe('without Firebase settings', () => {
   const service = createAuthService(() => null);
 
-  it('is unavailable: no account, no listener, no refresh', async () => {
+  it('is unavailable: no account, no listener', async () => {
     const listener = jest.fn();
     expect(service.isAvailable()).toBe(false);
     await expect(service.getAccount()).resolves.toBeNull();
     service.onAccountChange(listener)();
-    service.connectRefresh({
-      currentState: 'active',
-      addEventListener: () => ({ remove: () => {} }),
-    })();
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -320,18 +247,39 @@ describe('without Supabase settings', () => {
   });
 });
 
+describe('the app service', () => {
+  it('with settings, works on the app Firebase instance, set up once', () => {
+    const fakeAuth = { kind: 'auth' };
+    const getFirebaseAuth = jest.fn(() => fakeAuth);
+    let loaded: typeof import('./authService') | undefined;
+    jest.isolateModules(() => {
+      jest.doMock('./firebaseClient', () => ({ getFirebaseAuth }));
+      loaded = jest.requireActual<typeof import('./authService')>('./authService');
+    });
+
+    expect(loaded?.authService.isAvailable()).toBe(true);
+    expect(loaded?.authService.isAvailable()).toBe(true);
+    expect(getFirebaseAuth).toHaveBeenCalledTimes(2);
+    jest.dontMock('./firebaseClient');
+  });
+
+  it('is unavailable without .env settings and starts nothing', async () => {
+    let loaded: typeof import('./authService') | undefined;
+    jest.isolateModules(() => {
+      loaded = jest.requireActual<typeof import('./authService')>('./authService');
+    });
+    expect(loaded?.authService.isAvailable()).toBe(false);
+    await expect(loaded?.authService.getAccount()).resolves.toBeNull();
+  });
+});
+
 describe('secrets never reach the log or a message', () => {
   it('logs no password, email, token or server text, even for unexpected errors', async () => {
-    const { auth, service } = fakeAuth();
-    const serverText = `server said ${ACCESS_TOKEN}`;
-    auth.signUp.mockResolvedValueOnce({
-      data: { user: null, session: null },
-      error: new AuthApiError(serverText, 500, 'unexpected_failure'),
-    } as never);
-    auth.signInWithPassword.mockRejectedValueOnce(new Error(`${REFRESH_TOKEN} ${PASSWORD}`));
-    auth.signOut.mockResolvedValueOnce({
-      error: new AuthApiError(serverText, 500, 'unexpected_failure'),
-    } as never);
+    const { api, service } = fakeApi();
+    const serverText = `server said ${ID_TOKEN}`;
+    api.createAccount.mockRejectedValueOnce(firebaseError('auth/internal-error', serverText));
+    api.signIn.mockRejectedValueOnce(new Error(`${ID_TOKEN} ${PASSWORD}`));
+    api.signOut.mockRejectedValueOnce(firebaseError('auth/internal-error', serverText));
 
     const results = [
       await service.signUp({ email: EMAIL, password: PASSWORD }),
@@ -340,7 +288,7 @@ describe('secrets never reach the log or a message', () => {
     ];
 
     const everything = JSON.stringify({ results, consoleCalls });
-    for (const secret of [PASSWORD, EMAIL, ACCESS_TOKEN, REFRESH_TOKEN, 'server said']) {
+    for (const secret of [PASSWORD, EMAIL, ID_TOKEN, 'server said']) {
       expect(everything).not.toContain(secret);
     }
     // Unexpected failures are still visible to the developer, by code only.

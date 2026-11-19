@@ -34,7 +34,6 @@ jest.mock('@/features/auth/services/authService', () => {
       isAvailable: () => state.available,
       getAccount: jest.fn(async () => state.account),
       onAccountChange: jest.fn(() => () => {}),
-      connectRefresh: jest.fn(() => () => {}),
       signIn: jest.fn(),
       signUp: jest.fn(),
       signOut: jest.fn(),
@@ -193,6 +192,10 @@ describe('Account screen', () => {
     expect(screen).toHavePathname('/account');
     expect(modeTab('Sign in')).toBeSelected();
     expect(screen.getByText(ACCOUNT_PRIVACY_LINE)).toBeOnTheScreen();
+    // The approved wording names the provider (D-108).
+    expect(ACCOUNT_PRIVACY_LINE).toBe(
+      'Your email and password are sent to Firebase (Google), our account provider. Your transactions stay on this phone.',
+    );
     expect(screen.queryByText('At least 8 characters.')).toBeNull();
     expect(screen.getByLabelText('Email').props.autoComplete).toBe('email');
     expect(screen.getByLabelText('Password').props.autoComplete).toBe('password');

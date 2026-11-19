@@ -26,9 +26,9 @@ const MODE_OPTIONS = [
   { value: 'signUp', label: 'Create account' },
 ] as const;
 
-/** The privacy line under the form, exactly as approved (D-105). */
+/** The privacy line under the form, exactly as approved (D-105; provider named as approved in F2). */
 export const ACCOUNT_PRIVACY_LINE =
-  'Your email and password are sent to Supabase, our account provider. Your transactions stay on this phone.';
+  'Your email and password are sent to Firebase (Google), our account provider. Your transactions stay on this phone.';
 
 type FormValues = { email: string; password: string };
 
