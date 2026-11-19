@@ -18,8 +18,14 @@ export const EARLIEST_TRANSACTION_DATE = '2000-01-01';
 /** Longest email address for an account (RFC 5321; D-104). */
 export const EMAIL_MAX_LENGTH = 254;
 
-/** Shortest password for a new account (D-104); Supabase's own minimum must not be higher. */
+/**
+ * Shortest password for a new account (D-104); the Firebase project's password policy must not
+ * ask for more, or the app would accept passwords the server refuses.
+ */
 export const PASSWORD_MIN_LENGTH = 8;
 
-/** Longest password in UTF-8 bytes: Supabase (bcrypt) ignores anything after 72 bytes. */
+/**
+ * Longest password in UTF-8 bytes. The limit came from Supabase (bcrypt ignores anything after 72
+ * bytes); it is kept unchanged with Firebase (D-108, F2 decision E4), to be reviewed in F3.
+ */
 export const PASSWORD_MAX_BYTES = 72;

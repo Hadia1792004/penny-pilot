@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { EMAIL_MAX_LENGTH, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '@/constants/limits';
 
 /**
- * Account rules (FR-AUTH-01, D-104). The future sign-in form and the auth service use the same
- * schemas (APP_ARCHITECTURE.md §6); Supabase checks them again on the server.
+ * Account rules (FR-AUTH-01, D-104). The Account screen and the auth service use the same
+ * schemas (APP_ARCHITECTURE.md §6); Firebase checks them again on the server (D-108).
  */
 
 export const AUTH_MESSAGES = {

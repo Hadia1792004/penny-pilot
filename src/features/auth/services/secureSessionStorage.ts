@@ -1,14 +1,16 @@
 import * as SecureStore from 'expo-secure-store';
 
 /**
- * Where Supabase keeps the signed-in session (D-104): only in Android's encrypted storage
- * (`expo-secure-store`, Keystore-backed) — never in SQLite, AsyncStorage, files or logs.
+ * Where the signed-in session is kept (D-104; Firebase since D-108, through
+ * `firebaseSessionStorage`, which makes Firebase's key names safe first): only in Android's
+ * encrypted storage (`expo-secure-store`, Keystore-backed) — never in SQLite, AsyncStorage, files
+ * or logs.
  *
  * A session (access token, refresh token and user details) can be longer than one SecureStore
  * value should hold, so each value is split into chunks of at most `CHUNK_LENGTH` characters,
  * plus a small index entry. A value is only returned when every chunk is present and the total
  * length matches the index; anything else is treated as "signed out" and cleared, so a broken
- * write can never hand Supabase a damaged session.
+ * write can never hand Firebase a damaged session.
  */
 
 /** Well under the 2,048 bytes earlier SecureStore versions warned about (session JSON is ASCII). */
@@ -21,7 +23,7 @@ export type SecureKeyValueStore = {
   deleteItemAsync(key: string): Promise<void>;
 };
 
-/** The storage interface Supabase's auth client expects. */
+/** The storage interface the auth client expects (Firebase's `ReactNativeAsyncStorage`). */
 export type SessionStorage = {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
