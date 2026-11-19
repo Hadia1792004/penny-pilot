@@ -77,6 +77,8 @@
         ],
         "moduleNameMapper": {
           "^expo-sqlite$": "<rootDir>/__tests__/db/expoSqliteMock.ts",
+          "^firebase/app$": "@firebase/app",
+          "^firebase/auth$": "<rootDir>/node_modules/@firebase/auth/dist/rn/index.js",
           "^@/assets/(.*)$": "<rootDir>/assets/$1",
           "^@/(.*)$": "<rootDir>/src/$1"
         }
