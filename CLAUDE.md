@@ -11,14 +11,18 @@ Android**, built as an individual academic project (BS Computer Engineering Tech
 Users record income and expenses in **Pakistani Rupees**, organise them into categories, set
 monthly budgets, and view reports. All data stays on the phone in SQLite.
 
-Hard constraints (Decision Log D-01 … D-99):
+Hard constraints (Decision Log D-01 … D-108):
 
 - Android first; iOS is not tested (D-02). English only (D-07). PKR only (D-08).
 - No analytics, ads or crash reporting. Accounts, authentication, cloud sync and backup are approved
-  for Phase 8 (D-97, superseding D-05 and authentication in D-12). The provider is Supabase and an
-  account is optional, so the app stays offline-first (D-104, provisional — supervisor confirmation
-  pending). Other open decisions (`PROJECT_CONTEXT.md` §5.2c, Q-P8-03 … 11) still apply: write no
-  code that depends on one until it is recorded. App lock stays out of scope.
+  for Phase 8 (D-97, superseding D-05 and authentication in D-12). The provider is **Firebase**
+  (Firebase Authentication + Cloud Firestore — D-108, the supervisor's instruction as reported by
+  the student; it supersedes Supabase, D-104). The free Spark plan and avoiding Cloud Functions are
+  proposed technical assumptions, pending confirmation — not supervisor-approved. The account
+  stays optional, so the app stays offline-first (D-104 (2), carried into D-108; supervisor
+  confirmation pending). Other open decisions (`PROJECT_CONTEXT.md` §5.2c and D-108 (5): Q-P8-02 …
+  06, 08 … 11) still apply: write no code that depends on one until it is recorded. App lock stays
+  out of scope.
 - Five bottom tabs — Home · Transactions · Budgets · Reports · Settings — plus a floating Add
   button that opens Add Transaction as a **modal** (D-04, D-35). Do not add an "Add" tab.
 - Version 1 scope is fixed in `docs/FEATURES.md` and `docs/SCOPE_AND_REQUIREMENTS.md`. Never add
@@ -66,8 +70,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 - **Phase 8** (accounts, cloud sync, backup and Home improvements) scope was approved by the
   supervisor in a meeting on 17 November 2026 (D-97). Student decisions, not supervisor-approved:
   phases renumbered so QA is Phase 9 and release Phase 10 (D-98); CR-01 superseded (D-99). Open decisions
-  Q-P8-01 … Q-P8-11 are pending (Q-P8-07 provisionally answered by D-100; Q-P8-01 and, in part,
-  Q-P8-02 by D-104). Task 1 (Home month
+  Q-P8-02 … Q-P8-11 are pending (Q-P8-07 provisionally answered by D-100; Q-P8-02 in part by
+  D-104; Q-P8-01 answered by D-108 — Firebase). Task 1 (Home month
   navigation and selected-month figures, D-100) is complete: `npm run check` passes and device
   tests P8-01 … P8-07 passed on 17 November 2026 (commit `f0ebeb3`, `docs/test-reports/phase-8.md`).
   Task 2 (sync groundwork: migration 2 — global ids, deletion markers, change counters, pre-migration
@@ -79,7 +83,15 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   sign-up/sign-in/sign-out service — no sync, no OAuth; commit `7622cae`) and Task 4B (account
   screens, D-105: Settings → Account, the Account screen, AuthProvider; commit `7bfbb96`) are
   complete: `npm run check` passes and device tests TC-AUTH-01 … 09 passed on 18 November 2026.
-  Branch `phase-8/supabase-auth-cloud-sync` (Supabase is the provisional provider, D-104).
+  Tasks 4A and 4B use the superseded provider (Supabase) and are to move to Firebase.
+  Task 4C (email confirmation and password reset: 6-digit codes, D-106, then PKCE links, D-107)
+  was partly implemented in the working tree, never committed or device-tested, and does not pass
+  `npm run check`; it is superseded by D-108 (safety copy outside the repository,
+  `hisaab-safety-copies/2026-11-19-task4c-before-F0`, next to the project folder).
+  **Firebase migration roadmap F0–F13** (`DEVELOPMENT_PHASES.md`, approved by the student 19 November
+  2026): F0 (decision and documents) approved by the student and committed on 19 November 2026;
+  **F1–F13 planned, not implemented** — start each only after approval.
+  Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
@@ -107,6 +119,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | 6     | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient`                                             |
 | 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only) — installed 16 Nov 2026 (D-94)                         |
 | 8     | `@supabase/supabase-js` 2.118.0, `expo-secure-store` — installed 18 Nov 2026 (D-104); file picker: Q-P8-06           |
+
+Phase 8 after D-108 (planned, **not installed**): `firebase` replaces `@supabase/supabase-js` in roadmap
+task F2; a Google sign-in module needs a development build (F11). `expo-secure-store` stays.
 
 Rules for dependencies:
 
@@ -178,6 +193,9 @@ src/features/auth/       services/ (supabaseConfig: `.env` settings, refuses sec
                          secureSessionStorage: chunked SecureStore adapter; supabaseClient: lazy
                          client, connectAutoRefresh; authService: email sign-up/in/out, getAccount,
                          onAccountChange, connectRefresh — D-104, D-105), components/AccountForm
+                         — Supabase code, superseded by D-108; the working tree holds an
+                         unfinished D-107 version (authLinks, PasswordField, useCooldown) to be
+                         replaced by Firebase in roadmap F1–F4
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
                          exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
                          useExportCsv), components/ThemeSheet
@@ -283,10 +301,12 @@ navigation (§4) and every screen (§5).
 ## 8. Security and privacy
 
 - No analytics, crash reporting, or third-party SDKs that send data. Network requests only to
-  Supabase (D-104), and only after the user creates an account or signs in (NFR-08).
-- No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). Only the
-  Supabase URL and public anon/publishable key go in `.env` (`.env.example` has placeholders);
-  the service-role/secret key never goes in the app (`readSupabaseConfig` refuses it).
+  the approved provider — Firebase (D-108; Supabase, D-104, until its code is replaced) — and
+  only after the user creates an account or signs in (NFR-08).
+- No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). Only public
+  client settings go in `.env` (`.env.example` has placeholders): today the Supabase URL and
+  anon/publishable key (`readSupabaseConfig` refuses a service-role/secret key); after F2 the
+  Firebase web config, and a service-account key must be refused the same way.
 - Session tokens live only in `expo-secure-store` (`secureSessionStorage.ts`) — never in SQLite,
   AsyncStorage, files, logs or error messages.
 - SQL uses **bound parameters only** — never concatenate user input into SQL (Phase 3+).

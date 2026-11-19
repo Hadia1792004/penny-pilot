@@ -150,7 +150,7 @@ If step 3 fails, no SDK is selected; the cause is investigated and the options a
 | B. Use a matching Expo Go build | Expo provides ways to install a specific Expo Go version on Android devices; the exact method is checked at that time. Temporary measure only. |
 | C. Development build (EAS) | Only if A and B are not possible; requires an Expo account and a cloud build. |
 
-**Libraries requiring a development build:** none in Version 1. Any future library that requires one must be approved as a change (impact: build time, Expo account, installation of a custom app on the phone).
+**Libraries requiring a development build:** none in Version 1. Any future library that requires one must be approved as a change (impact: build time, Expo account, installation of a custom app on the phone). *Phase 8 (planned, D-108):* Google sign-in (FR-AUTH-02) needs a native Google sign-in module and therefore a development build (roadmap task F11); Apple sign-in on Android (FR-AUTH-03) would also need one (F12). Whether a development build is acceptable is still **pending** (Q-P8-09); nothing that needs one is installed.
 
 ### 6.1 EAS Build for the final APK
 
@@ -171,7 +171,7 @@ Packages are installed **phase by phase**, not all at once. Exact commands are p
 | 3 | `expo-sqlite`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `@react-native-community/datetimepicker` | Recorded 12 Nov 2026 — see §7.3 (`date-fns` not installed yet, D-59) |
 | 6 | `react-native-gifted-charts`, `react-native-svg`, `expo-linear-gradient` | Recorded 14 Nov 2026 — see §7.4 (`date-fns` not installed, D-85) |
 | 7 (stretch) | `expo-file-system`, `expo-sharing` | Recorded 16 Nov 2026 — see §7.5 (D-94) |
-| 8 | `@supabase/supabase-js`, `expo-secure-store` (task 4A, D-104) | Recorded 18 Nov 2026 — see §7.6 |
+| 8 | Installed: `@supabase/supabase-js`, `expo-secure-store` (task 4A, D-104). **Planned after D-108, not installed:** `firebase` (Firebase JavaScript SDK: Authentication and Cloud Firestore; runs in Expo Go) — roadmap task F2. Later, only if approved when their task starts: a native Google sign-in module and `expo-dev-client` (F11, development build); packages for Apple sign-in (F12, only if Q-P8-09 keeps it); `expo-document-picker` (only if restoring from a file is required, Q-P8-06); `@firebase/rules-unit-testing` as a dev dependency (F5, optional). | Recorded 18 Nov 2026 — see §7.6. `@supabase/supabase-js` is **superseded by D-108** and is to be uninstalled in F2 (still installed on 19 Nov 2026); `expo-secure-store` is kept. Firebase packages: _versions chosen, checked and approved at install time (§1, CLAUDE.md §3)_ |
 | 9 | `eas-cli` (run with `npx`) — only after the EAS Free-plan re-check in §6.1 | _to be recorded_ |
 
 Before each installation: check the library's current documentation, latest release date, open critical issues, and Expo SDK compatibility; note the result in the phase's commit or pull request description.
@@ -247,6 +247,8 @@ Only the four weights in UI_UX_AND_BRANDING.md §2.2 (400, 500, 600, 700) are im
 **TypeScript 6 note:** TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest"]` is set explicitly in `tsconfig.json` for the Jest globals.
 
 ### 7.6 Phase 8 installed versions (18 November 2026, task 4A, D-104)
+
+> **Superseded provider (19 November 2026):** Firebase replaces Supabase (D-108). This record is kept as history. `@supabase/supabase-js` stays installed until roadmap task F2 removes it with approval; `expo-secure-store` and its config plugin stay, because the Firebase session is to be kept in SecureStore as well.
 
 | Package | Installed | How |
 |---|---|---|

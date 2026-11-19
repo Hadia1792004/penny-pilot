@@ -315,13 +315,38 @@ Scope added by D-97 (approved by the supervisor, 17 November 2026); phase number
 
 **Objectives:** Deliver the supervisor's Phase 8 requirements — FR-AUTH-01 … 06, FR-SYNC-01 … 04, FR-BAK-01, FR-DSH-08, FR-DSH-09, FR-UIX-01, FR-SET-05 (data export) and NFR-17 ([SCOPE_AND_REQUIREMENTS.md §3.9 – §3.12](SCOPE_AND_REQUIREMENTS.md)).
 
-**Open decisions:** Q-P8-01 … Q-P8-11 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). A task that depends on an open decision does not start until the decision is recorded as a new Decision Log row.
+**Open decisions:** Q-P8-01 … Q-P8-11 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)); Q-P8-01 (provider) is answered by D-108 (Firebase) and Q-P8-07 provisionally by D-100, the others are pending. A task that depends on an open decision does not start until the decision is recorded as a new Decision Log row.
 
 **Proposed task order** (from the Phase 8 audit; **not approved by the supervisor**; each stage is presented and confirmed by the student before it starts, CLAUDE.md §11):
 1. **Home and local features** (no provider needed): selected-month Home figures (FR-DSH-09, after Q-P8-07); month switcher and swipe (FR-DSH-08); loading performance (NFR-17); backup file and restore if required (FR-BAK-01, after Q-P8-06); UI/UX refresh, specification first in UI_UX_AND_BRANDING.md (FR-UIX-01, after Q-P8-10).
 2. **Sync groundwork** (technical prerequisite): migration 2 with global ids and deletion markers; soft deletes in the repositories; sync state (after Q-P8-02 and Q-P8-04).
 3. **Accounts** (after Q-P8-01 and Q-P8-09): backend tables and per-user access rules; auth service and secure session storage; sign-in guard; email sign-up, sign-in and verification; password recovery; logout; Google sign-in; Apple sign-in.
 4. **Sync and account lifecycle:** push and pull; conflict rule; first sign-in merge, reinstall and second-phone restore (after Q-P8-03); sync status; account deletion (after Q-P8-05); privacy notice, About text and documentation.
+
+**Progress so far:** tasks 1 (Home month navigation, D-100), 2 (sync groundwork, migration 2, D-101) and 3 (NFR-17, D-102, D-103) are complete and device-tested. Tasks 4A and 4B (email accounts and account screens on Supabase, D-104, D-105) are complete and device-tested but use the superseded provider. Task 4C (email confirmation and password reset, D-106, then D-107) was partly implemented, never committed or device-tested, and is replaced by the roadmap below.
+
+#### Firebase migration roadmap (D-108)
+
+The supervisor instructed the use of Firebase instead of Supabase (D-108). The roadmap below comes from the Firebase migration audit and was **approved by the student on 19 November 2026**. Its tasks replace stages 3 and 4 above for the account and sync work. **Every task except F0 is planned, not implemented.** Each task is presented in detail and approved before it starts (CLAUDE.md §11). A task that depends on a pending decision does not start until that decision is recorded.
+
+| Task | Objective | Depends on | Expo Go or development build | Status |
+|---|---|---|---|---|
+| F0 | Record the Firebase decision (D-108) and update the documentation; safety copy of the uncommitted Task 4C work outside the repository | — | Not applicable (documents only) | Done — approved by the student (19 Nov 2026) |
+| F1 | Clean up the uncommitted Task 4C work so `npm run check` passes again; keep the reusable parts (`PasswordField`, `useCooldown`, `secureSessionStorage`); may be combined with F2 | F0 | Expo Go | Planned |
+| F2 | Firebase foundation: install `firebase` (with approval), Firebase settings from `.env` that refuse any service-account key, a client created on first use with the session in SecureStore; remove Supabase code and `@supabase/supabase-js` | F0, F1 | Expo Go | Planned |
+| F3 | Email/password sign-up, sign-in and sign-out on Firebase (FR-AUTH-01, FR-AUTH-05); AuthProvider and Account screen on the new service; new privacy line (wording to be approved) | F2 | Expo Go | Planned |
+| F4 | Email verification and password reset through Firebase's own email pages, without deep links (FR-AUTH-04); Firebase Console email settings | F3 | Expo Go | Planned |
+| F5 | Cloud Firestore set-up and security rules (each user can reach only `users/{their uid}`; field checks); how the rules are tested — emulator (new dev dependency) or the console's Rules Playground — is decided then | F2; Firestore region (pending) | Expo Go | Planned |
+| F6 | Migration 3 (trigger and index changes the cloud download needs; no table rebuild, no data change) and the sync repository | F5; Q-P8-04; approval of migration 3 | Expo Go | Planned |
+| F7 | Sync engine: upload, download and the conflict rule; first sign-in with existing data (FR-SYNC-01 … 04, FR-BAK-01) | F6; Q-P8-03, Q-P8-04 | Expo Go | Planned |
+| F8 | Sync lifecycle and status in Settings (sync now, last synced, offline); logout and Reset all data while signed in | F7; Q-P8-05 | Expo Go | Planned |
+| F9 | Account deletion with the user's cloud data (FR-AUTH-06) | F7; Q-P8-05 | Expo Go (Google re-sign-in needs F11) | Planned |
+| F10 | JSON export alongside the existing CSV export (FR-SET-05) | F0 | Expo Go | Planned (Q-P8-08: supervisor request not recorded) |
+| F11 | Development build (EAS) and Google sign-in (FR-AUTH-02) | F3; Q-P8-09 (development build) | **Development build** | Planned — pending Q-P8-09 |
+| F12 | Apple sign-in (FR-AUTH-03) | F11; Q-P8-09 (paid Apple developer account, CON-5) | **Development build** | Planned — **only if Q-P8-09 keeps it** |
+| F13 | Phase 8 account and sync close-out: test report, TESTING_STRATEGY.md test cases, README, pull request description | F1 … F12 as decided | — | Planned |
+
+FR-UIX-01 (UI/UX refresh) is not part of this roadmap; it waits for Q-P8-10. Pending decisions are listed in [PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026) and D-108 (5).
 
 **Dependencies:** Phases 1–7 (Phase 7 complete, tag `phase-7-complete`).
 

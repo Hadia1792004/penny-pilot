@@ -172,7 +172,7 @@ App lock / biometrics · database encryption · multiple currencies or currency 
 
 ### 3.9 Accounts and authentication (AUTH) — added by D-97
 
-Requirements as given by the supervisor. How each is met depends on the open decisions Q-P8-01, 02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)).
+Requirements as given by the supervisor. The provider is **Firebase** — Firebase Authentication and Cloud Firestore (D-108, answering Q-P8-01; it supersedes Supabase, D-104). How each requirement is met still depends on the open decisions Q-P8-02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). **Status (19 Nov 2026):** FR-AUTH-01 and FR-AUTH-05 were built and device-tested on Supabase (D-104, D-105) and are planned to move to Firebase; FR-AUTH-02, 03, 04 and 06 are planned, not implemented.
 
 | ID | Requirement | Priority |
 |---|---|---|
@@ -187,7 +187,7 @@ Requirements as given by the supervisor. How each is met depends on the open dec
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Q-P8-01; offline: Q-P8-02) |
+| FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Cloud Firestore, D-108; offline: Q-P8-02) — planned, not implemented |
 | FR-SYNC-02 | Changes made on different phones are combined by a documented conflict rule. | Must (rule: Q-P8-04) |
 | FR-SYNC-03 | After uninstalling and reinstalling, the user's data returns when they sign in again. | Must (existing data: Q-P8-03) |
 | FR-SYNC-04 | After signing in on another phone, the user's data is available there. | Must |
@@ -218,8 +218,8 @@ Requirements as given by the supervisor. How each is met depends on the open dec
 | NFR-04 | Reliability | No data loss after closing, force-stopping, or restarting the app/phone. | TC-PER-* |
 | NFR-05 | Reliability | Multi-step database writes (e.g. reset, archive + end budget) run inside a transaction: all succeed or none do. | DB tests |
 | NFR-06 | Accuracy | All money calculations use integer paisa; no floating-point arithmetic on amounts. | Unit tests, code review |
-| NFR-07 | Offline | Every feature works with no internet connection, except creating an account, signing in and cloud sync (FR-AUTH, FR-SYNC), which need one; an account is optional (D-104). | Airplane-mode test |
-| NFR-08 | Privacy | No analytics, ads or crash reporting. The app makes network calls only to the approved account and sync provider (Supabase, D-104), and only after the user creates an account or signs in; without an account no data leaves the device. Session tokens are kept only in Android's encrypted storage. | Code review |
+| NFR-07 | Offline | Every feature works with no internet connection, except creating an account, signing in and cloud sync (FR-AUTH, FR-SYNC), which need one; an account is optional (D-104, carried into D-108). | Airplane-mode test |
+| NFR-08 | Privacy | No analytics, ads or crash reporting. The app makes network calls only to the approved account and sync provider (Firebase — Firebase Authentication and Cloud Firestore, D-108; it superseded Supabase, D-104), and only after the user creates an account or signs in; without an account no data leaves the device. Session tokens are kept only in Android's encrypted storage. | Code review |
 | NFR-09 | Security | No secrets in the repository; database not described as encrypted. | Repository review |
 | NFR-10 | Accessibility | Text contrast ≥ 4.5:1 (body) and ≥ 3:1 (large text, icons); touch targets ≥ 48 dp; status never conveyed by colour alone; screen-reader labels on icon-only buttons. | Design checklist |
 | NFR-11 | Accessibility | Layouts remain usable with Android font size set to the largest standard step. | Manual test |
