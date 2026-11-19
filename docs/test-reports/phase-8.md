@@ -191,6 +191,7 @@ Implemented in steps, each committed after `npm run check` passed: `2dc7473` (`f
 | F2-A9 | `AuthProvider.test.tsx`, `__tests__/account.test.tsx` (privacy line names Firebase (Google)), `__tests__/navigation.test.tsx` | **Pass** |
 | F2-A10 | `npm run check` after removing the Supabase client and settings | **Pass** — 108 suites, 1,803 tests; `src/features/auth/services` 100 % |
 | F2-A11 | `npx expo export --platform android --source-maps --clear` and the bundle's source map | **Pass** — Hermes bundle 4.1 MB, 1,609 modules: Firebase's React Native auth build, `@firebase/app`, `component`, `logger`, `util`, `idb`; **no** Firestore, gRPC, analytics, messaging or Supabase code |
+| F2-A12 | After `npm uninstall @supabase/supabase-js` (step 12): `npm ls --offline`, `npm run check`, Android export, `npm audit --package-lock-only` | **Pass** — 8 packages removed (Supabase's 7 and `iceberg-js`), nothing else changed; 108 suites, 1,803 tests; the same bundle (`entry-4ba3a47b…`, 4.1 MB); audit unchanged (31: 27 moderate, 4 high) |
 
 ### Roadmap F2 — manual tests on the phone
 
@@ -211,7 +212,7 @@ Need the student's Firebase project (a **Web app**; Authentication → Sign-in m
 
 ## Known limitations and open items
 
-- **Roadmap F2:** device tests P8-F2-01 … 10 not run (they need the student's Firebase project and `.env`). `@supabase/supabase-js` is still installed (not imported, not in the bundle); it is uninstalled in F2 step 12. A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
+- **Roadmap F2:** device tests P8-F2-01 … 10 not run (they need the student's Firebase project and `.env`). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
 - The pre-migration copy `hisaab-backup-v1.db` is not encrypted, like the database; Reset deletes it.

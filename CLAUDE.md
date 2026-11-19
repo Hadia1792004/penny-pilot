@@ -92,8 +92,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   2026): F0 (decision and documents) approved by the student and committed on 19 November 2026;
   F1 (clean-up of the Task 4C work) done 19 November 2026 — `npm run check` passes. **F2 in
   progress** (D-109; Option A — it also moved the Task 4B email accounts to Firebase): implemented
-  with automated checks passing (commits `2dc7473` … `48a760d`); left: uninstalling
-  `@supabase/supabase-js` and device tests P8-F2-01 … 10 (not run). **F3–F13 planned, not
+  with automated checks passing (commits `2dc7473` … `48a760d`), `@supabase/supabase-js`
+  uninstalled; left: device tests P8-F2-01 … 10 (not run). **F3–F13 planned, not
   implemented** — start each only after approval.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
@@ -125,8 +125,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | 8     | `@supabase/supabase-js` 2.118.0, `expo-secure-store` — installed 18 Nov 2026 (D-104); file picker: Q-P8-06           |
 
 Phase 8 after D-108: `firebase` 13.1.0 installed 19 Nov 2026 (F2, `TECH_STACK_AND_LIBRARIES.md` §7.7);
-it replaces `@supabase/supabase-js`, which no code imports any more and which is uninstalled in F2
-step 12. A Google sign-in module needs a development build (F11). `expo-secure-store` stays.
+it replaces `@supabase/supabase-js`, uninstalled 19 Nov 2026 (F2 step 12). A Google sign-in
+module needs a development build (F11). `expo-secure-store` stays.
 
 Rules for dependencies:
 
