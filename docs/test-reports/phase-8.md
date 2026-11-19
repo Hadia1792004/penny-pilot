@@ -1,9 +1,9 @@
 # Test Report — Phase 8
 
-Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2, task 3 and task 4B device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests); `f368588` (task 3 code and tests); `7622cae` (task 4A code and tests); `7bfbb96` (task 4B code and tests) | App version: 0.1.0
+Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2, task 3 and task 4B device tests, 18 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests); `f368588` (task 3 code and tests); `7622cae` (task 4A code and tests); `7bfbb96` (task 4B code and tests); `3919628` (roadmap F1); `2dc7473` … `48a760d` (roadmap F2, 19 November 2026) | App version: 0.1.0
 Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
 
-Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks and device tests P8-12 – P8-16 passed) and **tasks 4A and 4B — email accounts: Supabase foundation and account screens** (FR-AUTH-01, FR-AUTH-05; D-104, D-105; automated checks and device tests TC-AUTH-01 – TC-AUTH-09 passed). Not started: every other Phase 8 requirement.
+Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks and device tests P8-12 – P8-16 passed) and **tasks 4A and 4B — email accounts: Supabase foundation and account screens** (FR-AUTH-01, FR-AUTH-05; D-104, D-105; automated checks and device tests TC-AUTH-01 – TC-AUTH-09 passed) and **roadmap F1 and F2 — the same email accounts moved to Firebase** (D-108, D-109; automated checks passed; device tests P8-F2-01 – 10 not run). Not started: every other Phase 8 requirement.
 
 ## Task 1 — Home month navigation and selected-month figures (D-100)
 
@@ -172,7 +172,46 @@ Email confirmation and password reset on Supabase — first with 6-digit codes (
 
 No separate device test is planned for F1: the app's code is the device-tested Task 4B version (TC-AUTH-01 … 09), and only the scheme in `app.json` differs from it — the scheme matters only for links into a development or release build. The F2 device tests run on top of this code.
 
+## Roadmap F2 — Email accounts on Firebase (D-108, D-109)
+
+Implemented in steps, each committed after `npm run check` passed: `2dc7473` (`firebase` 13.1.0), `4161d80` (Jest mapping and type declaration), `925609d` (settings), `e21a129` (SecureStore keys), `1a2e4ed` (client), `ebe16b6` (auth service, provider and Account screen), `48a760d` (Supabase client and settings removed).
+
+### Roadmap F2 — automated checks (executed on the PC, 19 November 2026)
+
+| # | Check | Result |
+|---|---|---|
+| F2-A1 | Baseline after installing `firebase` 13.1.0 (D-1): `npm run check`; `npm audit --package-lock-only` on the new and the committed lockfile; `npx expo install --check` | **Pass** — 106 suites, 1,770 tests. Audit 27 moderate before, 27 moderate + 4 high after: the 4 are two `@grpc/grpc-js` advisories, used only by Firestore's Node builds (not fixed — npm's only fix is `firebase` 9.14.0; TECH_STACK_AND_LIBRARIES.md §7.7). `expo install --check`: the same five SDK 58 patch updates as before the install |
+| F2-A2 | `firebaseSdk.test.ts`: Jest loads the React Native build of `firebase/auth` (with `getReactNativePersistence`) and `firebase/app` | **Pass** (2). The first mapping (`firebase/auth` → `@firebase/auth`) **failed**: Jest loaded the Node build; corrected to the React Native build file (D-109 (7)) |
+| F2-A3 | Type check of `getReactNativePersistence` without and with `firebaseReactNative.d.ts` | Without: `TS2305 … has no exported member 'getReactNativePersistence'`; with: passes |
+| F2-A4 | `firebaseConfig.test.ts`: placeholders and empty values are "not configured", wrong shapes refused, service-account values refused even alone, no value in a refusal | **Pass** (29); `firebaseConfig.ts` 100 % |
+| F2-A5 | `firebaseSessionStorage.test.ts`: Firebase's key names become SecureStore-safe keys (chunk names too), no two collide, a long session round-trips; the real Firebase persistence uses only safe keys and sends nothing while signed out | **Pass** (9); 100 % |
+| F2-A6 | `firebaseClient.test.ts`: created once, on first use, only with valid settings; storage is the SecureStore adapter; the old Supabase session is removed on first use and nothing else is touched (E2) | **Pass** (8); 100 % |
+| F2-A7 | `authService.test.ts`: every Firebase error code to its fixed message, invalid input never sent, unavailable without settings, nothing secret in a result or the log | **Pass** (37) |
+| F2-A8 | `authSession.test.ts` (the **real** Firebase React Native build, in-memory SecureStore, fake Identity Toolkit; E5): sign-up saves the session only in SecureStore, in chunks; restart keeps the user signed in offline; the listener sees sign-in and sign-out; sign-in; offline sign-out removes the session; wrong password, existing address and no network give their messages and store nothing | **Pass** (8) |
+| F2-A9 | `AuthProvider.test.tsx`, `__tests__/account.test.tsx` (privacy line names Firebase (Google)), `__tests__/navigation.test.tsx` | **Pass** |
+| F2-A10 | `npm run check` after removing the Supabase client and settings | **Pass** — 108 suites, 1,803 tests; `src/features/auth/services` 100 % |
+| F2-A11 | `npx expo export --platform android --source-maps --clear` and the bundle's source map | **Pass** — Hermes bundle 4.1 MB, 1,609 modules: Firebase's React Native auth build, `@firebase/app`, `component`, `logger`, `util`, `idb`; **no** Firestore, gRPC, analytics, messaging or Supabase code |
+
+### Roadmap F2 — manual tests on the phone
+
+Need the student's Firebase project (a **Web app**; Authentication → Sign-in method → Email/Password on; Authentication → Settings → email enumeration protection on) and a `.env` with its four `EXPO_PUBLIC_FIREBASE_*` values (`.env.example`). Start with `npx expo start --clear` so the new `.env` is read. Cases: TESTING_STRATEGY.md §7.12.
+
+| ID | Steps on the phone | Expected | Result |
+|---|---|---|---|
+| P8-F2-01 | Create account with a real email | Toast "Account created"; "Signed in as" the email; the account in Firebase console → Users | **Not run** |
+| P8-F2-02 | Sign out, sign in again | Toast "Signed in" | **Not run** |
+| P8-F2-03 | Close/reopen; force-stop; restart the phone | Still signed in | **Not run** |
+| P8-F2-04 | Wrong password; invalid email; empty password | The fixed messages | **Not run** |
+| P8-F2-05 | Create account with an address that already has one | "Couldn't create an account with this email. If you already have one, sign in." | **Not run** |
+| P8-F2-06 | Airplane mode: sign in; the rest of the app; sign out | "Couldn't connect…"; the rest works; sign-out works | **Not run** |
+| P8-F2-07 | Sign out → Cancel; Sign out → Sign out | Data unchanged; "Signed out" | **Not run** |
+| P8-F2-08 | Light/dark, largest font, TalkBack on Account | Readable; announced; privacy line names Firebase (Google) | **Not run** |
+| P8-F2-09 | No `.env` | No Account group; no network call | **Not run** |
+| P8-F2-10 | Phone signed in on Supabase earlier → this version with the Firebase `.env` | No error; signed out | **Not run** |
+
 ## Known limitations and open items
+
+- **Roadmap F2:** device tests P8-F2-01 … 10 not run (they need the student's Firebase project and `.env`). `@supabase/supabase-js` is still installed (not imported, not in the bundle); it is uninstalled in F2 step 12. A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
 - The pre-migration copy `hisaab-backup-v1.db` is not encrypted, like the database; Reset deletes it.
@@ -183,4 +222,4 @@ No separate device test is planned for F1: the app's code is the device-tested T
 
 ## Conclusion
 
-Task 4B (account screens, D-105) is complete: implemented, its automated checks pass, and device tests TC-AUTH-01 to TC-AUTH-09 were reported Pass by the student on 18 November 2026. Task 4A (Supabase authentication foundation, D-104 — provisional, supervisor confirmation pending) is complete: its automated checks pass, and it is verified on the phone through the task 4B device tests. Task 3 (NFR-17, D-102, D-103) is complete: implemented, its automated checks pass (including PERF-3 and PERF-4), and device tests P8-12 to P8-16 were reported Pass by the student on 18 November 2026 — every timed screen load and the save within 300 ms (slowest 23 ms), slowest history query 19 ms. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).
+Roadmap F2 (email accounts on Firebase, D-109) is implemented and its automated checks pass, including the real Firebase React Native build in Jest and the Android bundle check; **its device tests P8-F2-01 to P8-F2-10 have not been run**, so F2 is not complete. Roadmap F1 (clean-up of the unfinished Task 4C work) is complete. Task 4B (account screens, D-105) is complete: implemented, its automated checks pass, and device tests TC-AUTH-01 to TC-AUTH-09 were reported Pass by the student on 18 November 2026. Task 4A (Supabase authentication foundation, D-104 — provisional, supervisor confirmation pending) is complete: its automated checks pass, and it is verified on the phone through the task 4B device tests. Task 3 (NFR-17, D-102, D-103) is complete: implemented, its automated checks pass (including PERF-3 and PERF-4), and device tests P8-12 to P8-16 were reported Pass by the student on 18 November 2026 — every timed screen load and the save within 300 ms (slowest 23 ms), slowest history query 19 ms. Task 2 is complete: implemented, its automated checks pass, and device tests P8-08 to P8-11 (including Diagnostics 31/31) were reported Pass by the student on 18 November 2026. Task 1 is complete: implemented, its automated checks pass, and device tests P8-01 to P8-07 (including Diagnostics 29/29) were reported Pass by the student on 17 November 2026. Phase 8 is in progress; Q-P8-07 still awaits supervisor confirmation (D-100).

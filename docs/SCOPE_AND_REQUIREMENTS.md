@@ -172,7 +172,7 @@ App lock / biometrics · database encryption · multiple currencies or currency 
 
 ### 3.9 Accounts and authentication (AUTH) — added by D-97
 
-Requirements as given by the supervisor. The provider is **Firebase** — Firebase Authentication and Cloud Firestore (D-108, answering Q-P8-01; it supersedes Supabase, D-104). How each requirement is met still depends on the open decisions Q-P8-02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). **Status (19 Nov 2026):** FR-AUTH-01 and FR-AUTH-05 were built and device-tested on Supabase (D-104, D-105) and are planned to move to Firebase; FR-AUTH-02, 03, 04 and 06 are planned, not implemented.
+Requirements as given by the supervisor. The provider is **Firebase** — Firebase Authentication and Cloud Firestore (D-108, answering Q-P8-01; it supersedes Supabase, D-104). How each requirement is met still depends on the open decisions Q-P8-02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). **Status (19 Nov 2026):** FR-AUTH-01 and FR-AUTH-05 were built and device-tested on Supabase (D-104, D-105) and moved to Firebase in roadmap F2 (D-109; automated checks pass, device tests not run yet); FR-AUTH-02, 03, 04 and 06 are planned, not implemented.
 
 | ID | Requirement | Priority |
 |---|---|---|

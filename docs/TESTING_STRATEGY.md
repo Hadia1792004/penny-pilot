@@ -322,9 +322,9 @@ Fixture: 30 transactions across 3 months, both types, 6 categories, notes includ
 | TC-NFR-09 | NFR-17 | PERF-5: Diagnostics times the database part of saving a new transaction, 3 runs | Slowest run ≤ 300 ms *(the same step; the Rs 1 `[dev-timing]` expense is deleted again, D-103.)* |
 | TC-NFR-10 | NFR-17, NFR-03 | PERF-6: repeat P4-PERF-2 and P4-PERF-3 (D-67) after migration 2 | No visible stutter; slowest history query ≤ 500 ms |
 
-### 7.12 Accounts (TC-AUTH) — Phase 8, D-104, D-105
+### 7.12 Accounts (TC-AUTH) — Phase 8, D-104, D-105, D-109
 
-Device cases need a real Supabase project and a `.env` with its URL and public key (D-104); the automated parts run against a mocked auth service and, for the session, the real supabase-js client (`authSession.test.ts`).
+TC-AUTH-01 … 09 were run on Supabase (D-104, D-105, device-verified 18 November 2026). Since D-108/D-109 accounts use Firebase; the Firebase device cases are P8-F2-01 … 10 at the end of this section. They need the student's Firebase project (a Web app, the Email/Password sign-in method on, email enumeration protection on) and a `.env` with its four `EXPO_PUBLIC_FIREBASE_*` values; the automated parts run against a fake of the Firebase calls and, for the session, the real Firebase React Native build on an in-memory SecureStore with a fake Identity Toolkit (`authSession.test.ts`).
 
 | ID | Req | Steps | Expected |
 |---|---|---|---|
@@ -337,6 +337,21 @@ Device cases need a real Supabase project and a `.env` with its URL and public k
 | TC-AUTH-07 | FR-AUTH-05 | Sign out → Cancel, then Sign out → Sign out | Cancel changes nothing; then toast "Signed out", the signed-out row and caption; every transaction, budget and category unchanged |
 | TC-AUTH-08 | NFR-10, NFR-11 | Light and dark theme, largest font, TalkBack on the Account screen (fields, eye button, mode switch) | Readable, nothing cut off; "Show password" / "Hide password" read out; errors announced |
 | TC-AUTH-09 | NFR-08 | Run the app with no `.env` | No Account group in Settings; the app is unchanged and makes no network call |
+
+**On Firebase (roadmap F2, D-109).** TC-AUTH-02 (sign-in before confirming) does not apply until email verification (F4): Firebase signs a new account in at once.
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-F2-01 | FR-AUTH-01 | Settings → Sign in or create account → Create account with a real email and an 8+ character password | Toast "Account created"; back on Settings; "Signed in as" shows the email; the account is listed in Firebase console → Authentication → Users |
+| P8-F2-02 | FR-AUTH-01 | Sign out, then sign in with the same account | Toast "Signed in"; "Signed in as" shows the email |
+| P8-F2-03 | FR-AUTH-01, NFR-04 | Close and reopen the app; force-stop and reopen; restart the phone | Still signed in after each; no error |
+| P8-F2-04 | FR-AUTH-01 | Sign in with a wrong password; with an invalid email; with an empty password | "Incorrect email address or password."; field messages; nothing sent for invalid input |
+| P8-F2-05 | FR-AUTH-01 | Create account with an address that already has one | "Couldn't create an account with this email. If you already have one, sign in."; stays on Create account with the email kept |
+| P8-F2-06 | NFR-07, FR-AUTH-05 | Airplane mode: sign in; use the rest of the app; sign out | "Couldn't connect. Check your internet connection and try again."; everything else works; sign-out works offline |
+| P8-F2-07 | FR-AUTH-05 | Sign out → Cancel, then Sign out → Sign out | Cancel changes nothing; then toast "Signed out"; every transaction, budget and category unchanged |
+| P8-F2-08 | NFR-10, NFR-11 | Light and dark theme, largest font, TalkBack on the Account screen | Readable, nothing cut off; announced as before; the privacy line names Firebase (Google) |
+| P8-F2-09 | NFR-08 | Run the app with no `.env` | No Account group in Settings; the app is unchanged and makes no network call |
+| P8-F2-10 | D-109 (E2) | On the phone that was signed in on Supabase (TC-AUTH tests), install this version with the Firebase `.env` and open Settings | No error; signed out (the old Supabase session is not used and is removed) |
 
 ## 8. Smoke test (run after every merge to `main`)
 

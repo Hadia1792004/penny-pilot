@@ -83,16 +83,18 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   sign-up/sign-in/sign-out service — no sync, no OAuth; commit `7622cae`) and Task 4B (account
   screens, D-105: Settings → Account, the Account screen, AuthProvider; commit `7bfbb96`) are
   complete: `npm run check` passes and device tests TC-AUTH-01 … 09 passed on 18 November 2026.
-  Tasks 4A and 4B use the superseded provider (Supabase) and are to move to Firebase.
+  Tasks 4A and 4B were built on the superseded provider (Supabase); F2 moved them to Firebase.
   Task 4C (email confirmation and password reset: 6-digit codes, D-106, then PKCE links, D-107)
   was partly implemented in the working tree, never committed or device-tested, and did not pass
   `npm run check`; it is superseded by D-108 and was removed in roadmap F1 (safety copy outside
   the repository, `hisaab-safety-copies/2026-11-19-task4c-before-F0`, next to the project folder).
   **Firebase migration roadmap F0–F13** (`DEVELOPMENT_PHASES.md`, approved by the student 19 November
   2026): F0 (decision and documents) approved by the student and committed on 19 November 2026;
-  F1 (clean-up of the Task 4C work) done 19 November 2026 — `npm run check` passes; **F2–F13
-  planned, not implemented** — start each only after approval. F1 and F2 are done together
-  (Option A, approved 19 November 2026): F2 also moves the Task 4B email account flow to Firebase.
+  F1 (clean-up of the Task 4C work) done 19 November 2026 — `npm run check` passes. **F2 in
+  progress** (D-109; Option A — it also moved the Task 4B email accounts to Firebase): implemented
+  with automated checks passing (commits `2dc7473` … `48a760d`); left: uninstalling
+  `@supabase/supabase-js` and device tests P8-F2-01 … 10 (not run). **F3–F13 planned, not
+  implemented** — start each only after approval.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -123,8 +125,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | 8     | `@supabase/supabase-js` 2.118.0, `expo-secure-store` — installed 18 Nov 2026 (D-104); file picker: Q-P8-06           |
 
 Phase 8 after D-108: `firebase` 13.1.0 installed 19 Nov 2026 (F2, `TECH_STACK_AND_LIBRARIES.md` §7.7);
-it replaces `@supabase/supabase-js`, which stays installed until the F2 code no longer uses it. A
-Google sign-in module needs a development build (F11). `expo-secure-store` stays.
+it replaces `@supabase/supabase-js`, which no code imports any more and which is uninstalled in F2
+step 12. A Google sign-in module needs a development build (F11). `expo-secure-store` stays.
 
 Rules for dependencies:
 
@@ -192,12 +194,14 @@ src/providers/           ToastProvider (showToast via useToast()), DatabaseProvi
                          ThemeSettingProvider (applies the saved theme — D-91),
                          OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion()),
                          AuthProvider (useAuth(): unavailable / signedOut / signedIn — D-105)
-src/features/auth/       services/ (supabaseConfig: `.env` settings, refuses secret keys;
-                         secureSessionStorage: chunked SecureStore adapter; supabaseClient: lazy
-                         client, connectAutoRefresh; authService: email sign-up/in/out, getAccount,
-                         onAccountChange, connectRefresh — D-104, D-105), components/AccountForm
-                         — Supabase code (Task 4B), superseded by D-108; to be replaced by
-                         Firebase in roadmap F2
+src/features/auth/       services/ (Firebase since D-108/D-109: firebaseConfig: `.env` Web app
+                         settings, refuses service-account keys; firebaseClient: getFirebaseAuth,
+                         created once on first use, removes the old Supabase session;
+                         firebaseSessionStorage: SecureStore-safe keys over secureSessionStorage, the
+                         chunked SecureStore adapter; firebaseReactNative.d.ts: type of
+                         getReactNativePersistence; authService: email sign-up/in/out, getAccount,
+                         onAccountChange on firebaseAuthApi — D-104, D-105, D-109),
+                         components/AccountForm
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
                          exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
                          useExportCsv), components/ThemeSheet
@@ -303,14 +307,15 @@ navigation (§4) and every screen (§5).
 ## 8. Security and privacy
 
 - No analytics, crash reporting, or third-party SDKs that send data. Network requests only to
-  the approved provider — Firebase (D-108; Supabase, D-104, until its code is replaced) — and
-  only after the user creates an account or signs in (NFR-08).
-- No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). Only public
-  client settings go in `.env` (`.env.example` has placeholders): today the Supabase URL and
-  anon/publishable key (`readSupabaseConfig` refuses a service-role/secret key); after F2 the
-  Firebase web config, and a service-account key must be refused the same way.
-- Session tokens live only in `expo-secure-store` (`secureSessionStorage.ts`) — never in SQLite,
-  AsyncStorage, files, logs or error messages.
+  the approved provider — Firebase (D-108, D-109) — and only after the user creates an account or
+  signs in (NFR-08). Import only the Firebase modules a feature needs (`firebase/app`,
+  `firebase/auth`; never analytics, messaging or performance).
+- No secrets in code or Git (`.gitignore` covers `.env*`, keystores, certificates). Only the four
+  public Firebase Web app values go in `.env` (`.env.example` has placeholders);
+  `readFirebaseConfig` refuses anything that looks like a service-account key, which must never be
+  in the app. Test fixtures use made-up values that do not look like real Google API keys.
+- Session tokens live only in `expo-secure-store` (`firebaseSessionStorage.ts` over
+  `secureSessionStorage.ts`) — never in SQLite, AsyncStorage, files, logs or error messages.
 - SQL uses **bound parameters only** — never concatenate user input into SQL (Phase 3+).
 - Validate all input with Zod in forms **and** in services; the database constraints are the
   final safeguard (D-19).
