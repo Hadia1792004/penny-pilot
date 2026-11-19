@@ -122,8 +122,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | 7     | `expo-file-system`, `expo-sharing` (stretch: CSV export only) — installed 16 Nov 2026 (D-94)                         |
 | 8     | `@supabase/supabase-js` 2.118.0, `expo-secure-store` — installed 18 Nov 2026 (D-104); file picker: Q-P8-06           |
 
-Phase 8 after D-108 (planned, **not installed**): `firebase` replaces `@supabase/supabase-js` in roadmap
-task F2; a Google sign-in module needs a development build (F11). `expo-secure-store` stays.
+Phase 8 after D-108: `firebase` 13.1.0 installed 19 Nov 2026 (F2, `TECH_STACK_AND_LIBRARIES.md` §7.7);
+it replaces `@supabase/supabase-js`, which stays installed until the F2 code no longer uses it. A
+Google sign-in module needs a development build (F11). `expo-secure-store` stays.
 
 Rules for dependencies:
 
