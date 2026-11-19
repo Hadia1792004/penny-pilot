@@ -152,6 +152,26 @@ Needs a Supabase project and a `.env` with its URL and public key (TECH_STACK_AN
 
 TC-AUTH-01, 03 and 04 confirm on the phone what task 4A could not: supabase-js runs on Hermes in Expo Go without a URL polyfill, and SecureStore saves and restores the session on the Galaxy A04s.
 
+## Task 4C — not delivered (D-106, D-107; superseded by D-108)
+
+Email confirmation and password reset on Supabase — first with 6-digit codes (D-106), then with PKCE email links (D-107) — were partly implemented in the working tree but **never committed, never device-tested, and `npm run check` did not pass on them** (28 type errors in the test files, one Prettier failure; 62 failing Jest tests, 19 November 2026). Device tests TC-AUTH-10 … 18 were **not run**. When Firebase replaced Supabase (D-108), the work was copied outside the repository (`hisaab-safety-copies/2026-11-19-task4c-before-F0`, next to the project folder) and removed in roadmap task F1. Email verification and password reset (FR-AUTH-04) are planned on Firebase in task F4.
+
+## Roadmap F1 — Clean-up of the unfinished Task 4C work (D-108)
+
+| # | Check | Result |
+|---|---|---|
+| F1-1 | The Task 4C changes to the auth service, provider, Account screen, validation, limits and their tests, and the Task 4C text in TESTING_STRATEGY.md, UI_UX_AND_BRANDING.md and this report, returned to the committed Task 4B version (`git restore --source=HEAD`) | Done — identical in content to commit `1f67932` |
+| F1-2 | `authLinks.ts`, `PasswordField.tsx` and `useCooldown.ts` (never committed) removed from the working tree | Done — kept in the safety copy; `PasswordField` and `useCooldown` may be brought back in F4 |
+| F1-3 | App scheme `com.hadiahassan.hisaab` in `app.json` kept (D-107 (4), carried into D-108) | Kept |
+
+### Roadmap F1 — automated checks (executed on the PC, 19 November 2026)
+
+| # | Command | Result |
+|---|---|---|
+| F1-A1 | `npm run check` (typecheck, lint, Prettier, Jest with coverage) | **Pass** — 106 of 106 suites, 1,770 of 1,770 tests; coverage thresholds met (`src/lib` 100 % lines, `src/db` 100 %, `src/features/auth/services` 97.9 %) |
+
+No separate device test is planned for F1: the app's code is the device-tested Task 4B version (TC-AUTH-01 … 09), and only the scheme in `app.json` differs from it — the scheme matters only for links into a development or release build. The F2 device tests run on top of this code.
+
 ## Known limitations and open items
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.

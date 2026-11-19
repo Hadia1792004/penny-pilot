@@ -332,7 +332,7 @@ The supervisor instructed the use of Firebase instead of Supabase (D-108). The r
 | Task | Objective | Depends on | Expo Go or development build | Status |
 |---|---|---|---|---|
 | F0 | Record the Firebase decision (D-108) and update the documentation; safety copy of the uncommitted Task 4C work outside the repository | — | Not applicable (documents only) | Done — approved by the student (19 Nov 2026) |
-| F1 | Clean up the uncommitted Task 4C work so `npm run check` passes again; keep the reusable parts (`PasswordField`, `useCooldown`, `secureSessionStorage`); may be combined with F2 | F0 | Expo Go | Planned |
+| F1 | Clean up the uncommitted Task 4C work so `npm run check` passes again; keep the reusable parts (`PasswordField`, `useCooldown`, `secureSessionStorage`); may be combined with F2 | F0 | Expo Go | Done (19 Nov 2026) — combined with F2 (Option A, approved by the student 19 Nov 2026); `PasswordField` and `useCooldown` were removed with the rest of the Task 4C work (kept in the safety copy, may return in F4) |
 | F2 | Firebase foundation: install `firebase` (with approval), Firebase settings from `.env` that refuse any service-account key, a client created on first use with the session in SecureStore; remove Supabase code and `@supabase/supabase-js` | F0, F1 | Expo Go | Planned |
 | F3 | Email/password sign-up, sign-in and sign-out on Firebase (FR-AUTH-01, FR-AUTH-05); AuthProvider and Account screen on the new service; new privacy line (wording to be approved) | F2 | Expo Go | Planned |
 | F4 | Email verification and password reset through Firebase's own email pages, without deep links (FR-AUTH-04); Firebase Console email settings | F3 | Expo Go | Planned |

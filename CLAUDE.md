@@ -85,12 +85,14 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   complete: `npm run check` passes and device tests TC-AUTH-01 … 09 passed on 18 November 2026.
   Tasks 4A and 4B use the superseded provider (Supabase) and are to move to Firebase.
   Task 4C (email confirmation and password reset: 6-digit codes, D-106, then PKCE links, D-107)
-  was partly implemented in the working tree, never committed or device-tested, and does not pass
-  `npm run check`; it is superseded by D-108 (safety copy outside the repository,
-  `hisaab-safety-copies/2026-11-19-task4c-before-F0`, next to the project folder).
+  was partly implemented in the working tree, never committed or device-tested, and did not pass
+  `npm run check`; it is superseded by D-108 and was removed in roadmap F1 (safety copy outside
+  the repository, `hisaab-safety-copies/2026-11-19-task4c-before-F0`, next to the project folder).
   **Firebase migration roadmap F0–F13** (`DEVELOPMENT_PHASES.md`, approved by the student 19 November
   2026): F0 (decision and documents) approved by the student and committed on 19 November 2026;
-  **F1–F13 planned, not implemented** — start each only after approval.
+  F1 (clean-up of the Task 4C work) done 19 November 2026 — `npm run check` passes; **F2–F13
+  planned, not implemented** — start each only after approval. F1 and F2 are done together
+  (Option A, approved 19 November 2026): F2 also moves the Task 4B email account flow to Firebase.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -193,9 +195,8 @@ src/features/auth/       services/ (supabaseConfig: `.env` settings, refuses sec
                          secureSessionStorage: chunked SecureStore adapter; supabaseClient: lazy
                          client, connectAutoRefresh; authService: email sign-up/in/out, getAccount,
                          onAccountChange, connectRefresh — D-104, D-105), components/AccountForm
-                         — Supabase code, superseded by D-108; the working tree holds an
-                         unfinished D-107 version (authLinks, PasswordField, useCooldown) to be
-                         replaced by Firebase in roadmap F1–F4
+                         — Supabase code (Task 4B), superseded by D-108; to be replaced by
+                         Firebase in roadmap F2
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
                          exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
                          useExportCsv), components/ThemeSheet
