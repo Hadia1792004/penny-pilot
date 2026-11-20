@@ -203,7 +203,7 @@ Need the student's Firebase project (a **Web app**; Authentication → Sign-in m
 | P8-F2-02 | Sign out, sign in again | Toast "Signed in" | **Pass** — reported by the student on 20 November 2026: signed out (toast "Signed out"; Settings showed "Sign in or create account"), then signed in with the same account (toast "Signed in"; back on Settings with "Signed in as" the student's email address). |
 | P8-F2-03 | Close/reopen; force-stop; restart the phone | Still signed in | **Pass** — reported by the student on 20 November 2026: still signed in ("Signed in as" the student's email address, no error) after closing and reopening Expo Go, after Force stop (Android Settings → Apps → Expo Go) and after restarting the phone. First phone-restart check on the device (TC-AUTH-04 covered close and force-stop only). |
 | P8-F2-04 | Wrong password; invalid email; empty password | The fixed messages | **Pass** — reported by the student on 20 November 2026: wrong password → banner "Incorrect email address or password."; invalid email → "Enter a valid email address." under Email; empty password → "Enter your password." under Password. Nothing is sent for invalid input: shown by the code (the form's Zod check stops `signIn`), not observable in Expo Go. |
-| P8-F2-05 | Create account with an address that already has one | "Couldn't create an account with this email. If you already have one, sign in." | **Not run** |
+| P8-F2-05 | Create account with an address that already has one | "Couldn't create an account with this email. If you already have one, sign in." | **Pass** — reported by the student on 20 November 2026: Create account with the address from P8-F2-01 showed the banner "Couldn't create an account with this email. If you already have one, sign in."; stayed on Create account with the email kept. |
 | P8-F2-06 | Airplane mode: sign in; the rest of the app; sign out | "Couldn't connect…"; the rest works; sign-out works | **Not run** |
 | P8-F2-07 | Sign out → Cancel; Sign out → Sign out | Data unchanged; "Signed out" | **Not run** |
 | P8-F2-08 | Light/dark, largest font, TalkBack on Account | Readable; announced; privacy line names Firebase (Google) | **Not run** |
@@ -212,7 +212,7 @@ Need the student's Firebase project (a **Web app**; Authentication → Sign-in m
 
 ## Known limitations and open items
 
-- **Roadmap F2:** device tests P8-F2-05 … 08 not run (they need the student's Firebase project and `.env`). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
+- **Roadmap F2:** device tests P8-F2-06 … 08 not run (they need the student's Firebase project and `.env`). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
 - The pre-migration copy `hisaab-backup-v1.db` is not encrypted, like the database; Reset deletes it.
