@@ -7,6 +7,7 @@ import {
   SCHEMA_V2_SQL,
   UUID_V4_SQL,
 } from '@/db/migrations/002_sync_groundwork';
+import { SCHEMA_V3_SQL } from '@/db/migrations/003_cloud_sync';
 
 import {
   addCustomCategory,
@@ -67,6 +68,18 @@ describe('migration 2 SQL', () => {
     expect(normalise(UUID_V4_SQL)).toBe(normalise(uuid));
     expect(normalise(SCHEMA_V2_COLUMNS_SQL)).toBe(normalise(columns));
     expect(normalise(SCHEMA_V2_SQL)).toBe(normalise(body.replaceAll('uuid_v4()', UUID_V4_SQL)));
+  });
+});
+
+describe('migration 3 SQL', () => {
+  it('is the SQL documented in DATABASE_DESIGN.md §8.5', () => {
+    const doc = readFileSync(join(__dirname, '..', '..', 'docs', 'DATABASE_DESIGN.md'), 'utf8');
+    const section = doc.slice(doc.indexOf('### 8.5 Migration 3'), doc.indexOf('## 9. Migrations'));
+    const start = section.indexOf('```sql') + '```sql'.length;
+    const documented = section.slice(start, section.indexOf('```', start));
+    const normalise = (sql: string) => sql.replace(/\s+/g, ' ').trim();
+
+    expect(normalise(SCHEMA_V3_SQL)).toBe(normalise(documented));
   });
 });
 

@@ -103,8 +103,9 @@ export const SELF_TESTS: readonly SelfTest[] = [
             [type],
           )
         )?.n;
-      // Migration 1: 4 tables, 6 indexes, 8 triggers; migration 2 adds 6 indexes, 10 triggers.
-      same(await count('table'), 4, 'tables');
+      // Migration 1: 4 tables, 6 indexes, 8 triggers; migration 2 adds 6 indexes, 10 triggers;
+      // migration 3 adds the sync_state table and replaces two triggers (D-113).
+      same(await count('table'), 5, 'tables');
       same(await count('index'), 12, 'indexes');
       same(await count('trigger'), 18, 'triggers');
       same(

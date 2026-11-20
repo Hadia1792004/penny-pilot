@@ -36,13 +36,14 @@ describe('runMigrations', () => {
     db = await openNodeDb();
     expect(await getSchemaVersion(db.client)).toBe(0);
 
-    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(2);
+    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(3);
 
-    expect(await getSchemaVersion(db.client)).toBe(2);
+    expect(await getSchemaVersion(db.client)).toBe(3);
     expect(await schemaNames(db.client, 'table')).toEqual([
       'budgets',
       'categories',
       'settings',
+      'sync_state',
       'transactions',
     ]);
     expect(await schemaNames(db.client, 'index')).toEqual([
@@ -106,7 +107,7 @@ describe('runMigrations', () => {
     ]);
 
     // Running again (every app start) changes nothing.
-    await expect(runMigrations(db.client, MIGRATIONS, () => 'later')).resolves.toBe(2);
+    await expect(runMigrations(db.client, MIGRATIONS, () => 'later')).resolves.toBe(3);
     expect(await count(db.client, 'categories')).toBe(13);
     expect(await count(db.client, 'settings')).toBe(2);
   });
@@ -192,7 +193,7 @@ describe('runMigrations', () => {
       first.close();
 
       db = await openNodeDb(path);
-      await expect(runMigrations(db.client, MIGRATIONS)).resolves.toBe(2);
+      await expect(runMigrations(db.client, MIGRATIONS)).resolves.toBe(3);
       await expect(
         db.client.getAll('SELECT amount_minor, date, note FROM transactions'),
       ).resolves.toEqual([{ amount_minor: 125050, date: '2026-11-12', note: 'Lunch' }]);
@@ -216,7 +217,7 @@ describe('runMigrations beforeMigrating (the backup step, D-101)', () => {
     await runMigrations(db.client, MIGRATIONS.slice(0, 1), () => FIXED_NOW);
     const before = jest.fn(async () => undefined);
 
-    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW, before)).resolves.toBe(2);
+    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW, before)).resolves.toBe(3);
 
     expect(before).toHaveBeenCalledTimes(1);
     expect(before).toHaveBeenCalledWith(1);

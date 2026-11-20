@@ -14,7 +14,7 @@ describe('deleteMigrationBackups', () => {
 
     await deleteMigrationBackups();
 
-    expect(remove.mock.calls).toEqual([['hisaab-backup-v1.db']]);
+    expect(remove.mock.calls).toEqual([['hisaab-backup-v1.db'], ['hisaab-backup-v2.db']]);
   });
 
   it('is quiet when there is no copy', async () => {

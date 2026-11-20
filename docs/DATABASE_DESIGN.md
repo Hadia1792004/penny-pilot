@@ -646,6 +646,79 @@ WHEN NEW.change_rev = OLD.change_rev
 BEGIN UPDATE budgets SET change_rev = OLD.change_rev + 1 WHERE id = NEW.id; END;
 ```
 
+### 8.4 Cloud copy in Cloud Firestore (D-112, D-113)
+
+When the user is signed in with a verified email, the sync (`src/features/sync/services/syncService.ts`) copies the rows to Cloud Firestore. SQLite stays the only store the screens read. **Database:** `(default)`, Standard edition, location **`me-central1` (Doha, Qatar)** — there is no Firestore location in Pakistan, so the cloud copy is stored abroad (D-112). **Security rules:** `firestore.rules` in the repository root (the console's copy must match it).
+
+**Paths:** `users/{uid}/categories/{categoryUid}`, `users/{uid}/transactions/{transactionUid}`, `users/{uid}/budgets/{categoryUid|overall}_{YYYY-MM}`. `{uid}` is the Firebase Authentication user id; there is no document at `users/{uid}` itself. A category's and a transaction's document id is the row's `uid` (D-101). **A budget is one document per category and month** (D-113), so two phones setting the same month's budget write the same document; its local `uid` is not used by the sync.
+
+| Collection | Field | Type | Rule (SQLite source) |
+|---|---|---|---|
+| categories | `name` | string | 1–30 characters, no leading or trailing spaces (`name`) |
+| | `type` | string | `income` / `expense`; cannot change (`type`) |
+| | `icon` | string | shape `^[a-z0-9-]{1,40}$`; the curated list is checked in the app (`icon`) |
+| | `color` | string | one of the 12 `cat.*` tokens (`color`) |
+| | `isDefault` | bool | cannot change (`is_default` 0/1) |
+| | `defaultKey` | string / null | a string exactly when `isDefault`; one of the 13 keys, and the document id is that key's fixed id; cannot change (`default_key`) |
+| | `isArchived` | bool | (`is_archived` 0/1) |
+| | `sortOrder` | whole number | (`sort_order`) |
+| transactions | `type` | string | `income` / `expense` (`type`) |
+| | `amountMinor` | whole number | 1 – 9,999,999,999 (`amount_minor`) |
+| | `categoryUid` | UUID | the category's `uid` (`category_id`) |
+| | `date` | string | `YYYY-MM-DD`, ≥ `2000-01-01` (`date`) |
+| | `note` | string / null | null or 1–200 characters, trimmed (`note`) |
+| budgets | `categoryUid` | UUID / null | null = overall budget; part of the document id (`category_id`) |
+| | `effectiveMonth` | string | `YYYY-MM`, ≥ `2000-01`; part of the document id (`effective_month`) |
+| | `amountMinor` | whole number / null | null = removed this month (`amount_minor`) |
+| every collection | `createdAt`, `updatedAt` | ISO string | `createdAt` cannot change (`created_at`, `updated_at`) |
+| | `deletedAt` | ISO string / null | deletion marker; never set on a default (`deleted_at`) |
+| | `version` | whole number | 1 on create, then exactly the previous version + 1 (the sync's conflict check, D-113) |
+| | `syncedAt` | server time | must equal the server's time of the write (`request.time`); downloads read changes in this order |
+
+Not uploaded: local integer ids, `change_rev`, `synced_rev`, `cloud_version`, `sync_state` and the `settings` table (theme and onboarding stay per phone).
+
+**Rules summary:** only the signed-in owner (`request.auth.uid == {uid}`) may read or delete; creating and updating also need a verified email (`request.auth.token.email_verified`). Each document must have exactly the listed fields with the types and limits above, and be the next version. Everything else is refused. Deleting is allowed for the owner, so account deletion (D-114) works without Cloud Functions. **Not enforced in the cloud** (D-112 (5)): a date after today, a real calendar date, unique category names, one budget per category and month (by design: one document), a transaction's type matching its category, a budget's category being an expense category, archived categories, and that a `categoryUid` exists. The download checks every document again with Zod (`src/validation/sync.ts`) and SQLite's constraints before writing; a document that fails is skipped.
+
+### 8.5 Migration 3 — cloud sync (D-113)
+
+Migration 3 only adds three columns, a table and two replaced triggers — no table is rebuilt and every existing value stays. Existing installs get the pre-migration copy `hisaab-backup-v2.db` first (§9).
+
+| Change | Purpose |
+|---|---|
+| `cloud_version` on `categories`, `transactions`, `budgets` (≥ 0, default 0) | The version of the row's cloud document this phone last saw; an upload writes `cloud_version + 1` (§8.4 `version`). |
+| `sync_state (key, value)` | Per-phone sync bookkeeping: `account_uid` (the account the phone's data belongs to, D-114), `cursor:<collection>` (download position, server time in ms), `last_synced_at`. |
+| The archived-category triggers skip rows written by the sync | A transaction from another phone in a category since archived here can be saved. The app never sets `synced_rev` itself, so the triggers still stop the app. Every other trigger (type match, expense-only budgets, type immutable, default categories) still applies to downloaded rows. |
+
+A downloaded row is written with `change_rev = synced_rev = old change_rev + 1` in one statement, so the change-counting trigger (§8.3) does not fire and the row is not uploaded back.
+
+```sql
+ALTER TABLE categories   ADD COLUMN cloud_version INTEGER NOT NULL DEFAULT 0 CHECK (cloud_version >= 0);
+ALTER TABLE transactions ADD COLUMN cloud_version INTEGER NOT NULL DEFAULT 0 CHECK (cloud_version >= 0);
+ALTER TABLE budgets      ADD COLUMN cloud_version INTEGER NOT NULL DEFAULT 0 CHECK (cloud_version >= 0);
+
+CREATE TABLE sync_state (
+  key    TEXT PRIMARY KEY,
+  value  TEXT NOT NULL
+) STRICT;
+
+DROP TRIGGER trg_transactions_archived_category_insert;
+CREATE TRIGGER trg_transactions_archived_category_insert
+BEFORE INSERT ON transactions
+WHEN NEW.synced_rev = 0
+ AND (SELECT is_archived FROM categories WHERE id = NEW.category_id) = 1
+BEGIN SELECT RAISE(ABORT, 'CATEGORY_ARCHIVED'); END;
+
+DROP TRIGGER trg_transactions_archived_category_update;
+CREATE TRIGGER trg_transactions_archived_category_update
+BEFORE UPDATE OF category_id ON transactions
+WHEN NEW.category_id IS NOT OLD.category_id
+ AND NEW.synced_rev IS OLD.synced_rev
+ AND (SELECT is_archived FROM categories WHERE id = NEW.category_id) = 1
+BEGIN SELECT RAISE(ABORT, 'CATEGORY_ARCHIVED'); END;
+```
+
+**Sync rules (D-113):** download first, then upload, per collection in reference order (categories, budgets, transactions). A conflict (this phone and the cloud both changed a record since they last agreed) is settled the same way on every phone: a live edit wins over a deletion; otherwise the later `updatedAt` wins, the cloud on a tie; a default category this phone seeded and never changed takes the cloud's copy. Two categories with the same name and type: the one with the larger `uid` is renamed "Name (2)" (a free number, within 30 characters). A deletion is not applied to a category live rows still use, and a category deleted here comes back when a live row from the cloud uses it. Each run uploads at most three rounds, so it cannot loop.
+
 ## 9. Migrations
 
 | Topic | Design |
@@ -657,7 +730,7 @@ BEGIN UPDATE budgets SET change_rev = OLD.change_rev + 1 WHERE id = NEW.id; END;
 | Newer database | If `user_version` is higher than the app's latest migration (a database written by a newer app version), the runner refuses with `SchemaVersionError` and changes nothing; the app shows the database error screen (D-56). |
 | Failure | If a migration fails, its transaction rolls back, the version stays unchanged, and the app shows the database error screen (no partial schema). |
 | Empty database | First launch: `user_version = 0` → migration 1 creates the schema and seeds defaults → Welcome screen. |
-| Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)); migration 2: `__tests__/db/migration002.test.ts`. |
+| Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)); migration 2: `__tests__/db/migration002.test.ts`; migration 3 and the sync: `__tests__/db/sync.test.ts`. |
 | Development resets | During development, the database can be deleted by clearing Expo Go's data or through Settings → Reset all data. |
 
 ---
@@ -666,11 +739,13 @@ BEGIN UPDATE budgets SET change_rev = OLD.change_rev + 1 WHERE id = NEW.id; END;
 
 - **Not encrypted.** The database file is stored in the app's private storage, which other normal apps cannot read, but it is **not encrypted**. A rooted device or forensic tools could read it. Encryption (SQLCipher) is future work because it requires a development build.
 - **No sensitive credentials** are stored — no passwords, card numbers, or bank logins.
-- **Uninstalling the app can delete all data.** There is no backup/restore in Version 1, and Android's system backup is not relied upon.
+- **Uninstalling the app deletes the phone's copy.** Without an account there is no backup, and Android's system backup is not relied upon. With an account, the synced data comes back after signing in again (FR-SYNC-03, FR-BAK-01, D-116); changes not yet synced are lost.
+- **Cloud copy (D-112, D-113):** when signed in with a verified email, the data is copied to Cloud Firestore in **Doha, Qatar** (`me-central1`), outside Pakistan, protected by `firestore.rules` (owner-only). Firebase encrypts stored data at rest; the phone's SQLite copy is still not encrypted. Deleting the account deletes the cloud copy (D-114).
 - **Pre-migration copy (D-101):** before a migration of existing data, a full copy `hisaab-backup-v<version>.db` is kept next to the database, in the app's private storage and **not encrypted**. Reset all data deletes it.
 - **During development in Expo Go**, the database lives inside Expo Go's storage; clearing Expo Go's data or uninstalling Expo Go deletes it.
 - **SQL injection** is prevented by always using parameter binding (`?` / `:name`), never string concatenation of user input.
 - **CSV export (stretch):** cells beginning with `=`, `+`, `-`, or `@` are prefixed with `'` to prevent spreadsheet formula injection.
+- **JSON export (D-116):** all live data as plain text; once shared it is outside the app's control. It contains no account, token or Firebase setting.
 
 ## 11. Error codes raised by the database
 
