@@ -1,6 +1,10 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
+  getIdToken,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -10,7 +14,12 @@ import {
   type User,
 } from 'firebase/auth';
 
-import { passwordResetSchema, signInSchema, signUpSchema } from '@/validation/auth';
+import {
+  passwordResetSchema,
+  reauthenticationSchema,
+  signInSchema,
+  signUpSchema,
+} from '@/validation/auth';
 
 import { getFirebaseAuth } from './firebaseClient';
 
@@ -19,7 +28,8 @@ import { getFirebaseAuth } from './firebaseClient';
  * result is a plain value — never a thrown error, never a token — and every message is one of
  * `AUTH_FAILURE_MESSAGES`, so no server text, key or token can reach the screen or a log. Signing
  * out never needs the internet: Firebase removes the session from the phone without the server.
- * Verification and password reset use Firebase's own emails and web page (D-111).
+ * Verification and password reset use Firebase's own emails and web page (D-111). Deleting the
+ * account asks for the password again first, as Firebase requires a recent sign-in (D-114).
  */
 
 export type AuthFailure =
@@ -31,6 +41,7 @@ export type AuthFailure =
   | 'WEAK_PASSWORD'
   | 'RATE_LIMITED'
   | 'SIGNUP_DISABLED'
+  | 'RECENT_SIGN_IN_REQUIRED'
   | 'UNKNOWN';
 
 export const AUTH_FAILURE_MESSAGES: Readonly<Record<AuthFailure, string>> = {
@@ -42,6 +53,7 @@ export const AUTH_FAILURE_MESSAGES: Readonly<Record<AuthFailure, string>> = {
   WEAK_PASSWORD: 'Choose a stronger password.',
   RATE_LIMITED: 'Too many attempts. Wait a few minutes and try again.',
   SIGNUP_DISABLED: "New accounts can't be created at the moment.",
+  RECENT_SIGN_IN_REQUIRED: 'For your security, sign out, sign in again, then try again.',
   UNKNOWN: 'Something went wrong. Please try again.',
 };
 
@@ -64,6 +76,12 @@ export type AuthApi = {
   /** Asks Firebase for the signed-in user again (network), e.g. whether the email is verified. */
   reloadAccount(): Promise<AccountInfo | null>;
   sendPasswordReset(email: string): Promise<void>;
+  /** The signed-in user's Firebase id (it names their cloud documents, D-112), or `null`. */
+  currentUid(): string | null;
+  /** Confirms the signed-in user's password with Firebase (needed before deleting the account). */
+  reauthenticate(password: string): Promise<void>;
+  /** Deletes the signed-in user's Firebase account; this also signs them out. */
+  deleteAccount(): Promise<void>;
 };
 
 const infoOf = (user: User): AccountInfo => ({
@@ -92,9 +110,23 @@ export function firebaseAuthApi(auth: Auth): AuthApi {
     reloadAccount: async () => {
       if (!auth.currentUser) return null;
       await reload(auth.currentUser);
-      return auth.currentUser ? infoOf(auth.currentUser) : null;
+      const user = auth.currentUser;
+      if (!user) return null;
+      // A fresh token carries the new verification, which the security rules check (D-113).
+      if (user.emailVerified) await getIdToken(user, true);
+      return infoOf(user);
     },
     sendPasswordReset: (email) => sendPasswordResetEmail(auth, email),
+    currentUid: () => auth.currentUser?.uid ?? null,
+    reauthenticate: async (password) => {
+      const user = auth.currentUser;
+      if (!user?.email) throw new Error('No signed-in account.');
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+    },
+    deleteAccount: async () => {
+      if (!auth.currentUser) throw new Error('No signed-in account.');
+      await deleteUser(auth.currentUser);
+    },
   };
 }
 
@@ -147,6 +179,8 @@ function classify(error: unknown): AuthFailure {
     case 'auth/operation-not-allowed':
     case 'auth/admin-restricted-operation':
       return 'SIGNUP_DISABLED';
+    case 'auth/requires-recent-login':
+      return 'RECENT_SIGN_IN_REQUIRED';
   }
   // A fetch that failed before Firebase could wrap it (e.g. no network at all).
   if (error instanceof TypeError) return 'NETWORK';
@@ -277,6 +311,41 @@ export function createAuthService(getApi: () => AuthApi | null = appAuthApi) {
         }
       }
       return { ok: true, email: parsed.data.email };
+    },
+
+    /** The signed-in user's Firebase id, or `null` (signed out or no settings). */
+    getAccountUid(): string | null {
+      return getApi()?.currentUid() ?? null;
+    },
+
+    /** Confirms the password before the account is deleted (D-114); nothing else changes. */
+    async reauthenticate(input: unknown): Promise<AuthResult> {
+      const api = getApi();
+      if (!api) return fail('NOT_CONFIGURED');
+      const parsed = reauthenticationSchema.safeParse(input);
+      if (!parsed.success) return fail('INVALID_INPUT');
+      try {
+        await api.reauthenticate(parsed.data.password);
+        return { ok: true };
+      } catch (error) {
+        const failure = classify(error);
+        report('Re-authentication', failure);
+        return fail(failure);
+      }
+    },
+
+    /** Deletes the signed-in Firebase account (D-114); the caller deletes the cloud data first. */
+    async deleteAccount(): Promise<AuthResult> {
+      const api = getApi();
+      if (!api) return fail('NOT_CONFIGURED');
+      try {
+        await api.deleteAccount();
+        return { ok: true };
+      } catch (error) {
+        const failure = classify(error);
+        report('Account deletion', failure);
+        return fail(failure);
+      }
     },
 
     /** Whether accounts can be used at all (valid Firebase settings in `.env`). */

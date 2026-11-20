@@ -50,6 +50,9 @@ function fakeApi() {
     sendVerification: jest.fn(async () => undefined),
     reloadAccount: jest.fn(async (): Promise<AccountInfo | null> => UNVERIFIED),
     sendPasswordReset: jest.fn(async (_email: string) => undefined),
+    currentUid: jest.fn((): string | null => 'uid-1'),
+    reauthenticate: jest.fn(async (_password: string) => undefined),
+    deleteAccount: jest.fn(async () => undefined),
   } satisfies AuthApi;
   const stop = jest.fn();
   const service = createAuthService(() => api);
@@ -447,6 +450,66 @@ describe('secrets never reach the log or a message', () => {
       ['Sending the verification email failed (UNKNOWN).'],
       ['Checking verification failed (UNKNOWN).'],
       ['Password reset failed (UNKNOWN).'],
+    ]);
+  });
+});
+
+describe('account deletion calls (D-114)', () => {
+  it('gives the signed-in user id, or none without settings', () => {
+    expect(fakeApi().service.getAccountUid()).toBe('uid-1');
+    expect(createAuthService(() => null).getAccountUid()).toBeNull();
+  });
+
+  it('confirms the password; an empty one is never sent', async () => {
+    const { api, service } = fakeApi();
+
+    await expect(service.reauthenticate({ password: PASSWORD })).resolves.toEqual({ ok: true });
+    expect(api.reauthenticate).toHaveBeenCalledWith(PASSWORD);
+    await expect(service.reauthenticate({ password: '' })).resolves.toEqual(
+      failure('INVALID_INPUT'),
+    );
+    expect(api.reauthenticate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, string, AuthFailure]>([
+    ['a wrong password', 'auth/invalid-credential', 'INVALID_CREDENTIALS'],
+    ['too many attempts', 'auth/too-many-requests', 'RATE_LIMITED'],
+    ['no network', 'auth/network-request-failed', 'NETWORK'],
+  ])('re-authentication: %s', async (_name, code, expected) => {
+    const { api, service } = fakeApi();
+    api.reauthenticate.mockRejectedValueOnce(firebaseError(code));
+    await expect(service.reauthenticate({ password: PASSWORD })).resolves.toEqual(
+      failure(expected),
+    );
+  });
+
+  it('deletes the account; a stale sign-in asks to sign in again', async () => {
+    const { api, service } = fakeApi();
+    await expect(service.deleteAccount()).resolves.toEqual({ ok: true });
+
+    api.deleteAccount.mockRejectedValueOnce(firebaseError('auth/requires-recent-login'));
+    await expect(service.deleteAccount()).resolves.toEqual(failure('RECENT_SIGN_IN_REQUIRED'));
+  });
+
+  it('without settings nothing is sent', async () => {
+    const service = createAuthService(() => null);
+    await expect(service.reauthenticate({ password: PASSWORD })).resolves.toEqual(
+      failure('NOT_CONFIGURED'),
+    );
+    await expect(service.deleteAccount()).resolves.toEqual(failure('NOT_CONFIGURED'));
+  });
+
+  it('logs only the failure code', async () => {
+    const { api, service } = fakeApi();
+    api.reauthenticate.mockRejectedValueOnce(new Error(`${PASSWORD} ${ID_TOKEN}`));
+    api.deleteAccount.mockRejectedValueOnce(new Error(ID_TOKEN));
+
+    await service.reauthenticate({ password: PASSWORD });
+    await service.deleteAccount();
+
+    expect(consoleCalls).toEqual([
+      ['Re-authentication failed (UNKNOWN).'],
+      ['Account deletion failed (UNKNOWN).'],
     ]);
   });
 });

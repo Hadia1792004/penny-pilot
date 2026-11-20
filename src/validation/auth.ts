@@ -53,4 +53,11 @@ export const signInSchema = z.object({
 /** Asking for a password-reset email: the same email rule (D-111). */
 export const passwordResetSchema = z.object({ email: emailSchema });
 
+/** Confirming the password before deleting the account (D-114): any non-empty password. */
+export const reauthenticationSchema = z.object({
+  password: z.string().refine((value) => value.length > 0, {
+    message: AUTH_MESSAGES.passwordEmpty,
+  }),
+});
+
 export type Credentials = z.output<typeof signInSchema>;

@@ -37,6 +37,11 @@ type AuthValue = AuthStatus & {
   sendVerificationEmail: () => Promise<AuthResult>;
   refreshVerification: () => Promise<AuthResult<{ account: Account | null }>>;
   requestPasswordReset: (input: unknown) => Promise<AuthResult<{ email: string }>>;
+  /** The signed-in user's Firebase id (names their cloud documents), or `null`. */
+  getAccountUid: () => string | null;
+  /** Account deletion (D-114): confirm the password, then delete the Firebase account. */
+  reauthenticate: (input: unknown) => Promise<AuthResult>;
+  deleteAccount: () => Promise<AuthResult>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -101,6 +106,12 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
     return result;
   }, [service]);
 
+  const deleteAccount = useCallback(async () => {
+    const result = await service.deleteAccount();
+    if (result.ok) setState({ status: 'signedOut' });
+    return result;
+  }, [service]);
+
   const value = useMemo(
     () => ({
       ...state,
@@ -110,8 +121,11 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
       sendVerificationEmail: service.sendVerificationEmail,
       refreshVerification,
       requestPasswordReset: service.requestPasswordReset,
+      getAccountUid: service.getAccountUid,
+      reauthenticate: service.reauthenticate,
+      deleteAccount,
     }),
-    [state, signIn, signUp, signOut, service, refreshVerification],
+    [state, signIn, signUp, signOut, service, refreshVerification, deleteAccount],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

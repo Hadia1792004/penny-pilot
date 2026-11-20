@@ -34,6 +34,9 @@ function fakeService(options: { available?: boolean; account?: Account | null } 
       account: { email: EMAIL, emailVerified: true },
     })),
     requestPasswordReset: jest.fn(async () => ({ ok: true as const, email: EMAIL })),
+    getAccountUid: jest.fn(() => 'uid-1'),
+    reauthenticate: jest.fn(async () => ({ ok: true as const })),
+    deleteAccount: jest.fn(async () => ({ ok: true as const })),
   };
   return { service, calls, emit: (account: Account | null) => listener(account) };
 }

@@ -27,7 +27,7 @@ const UNVERIFIED = { email: EMAIL, emailVerified: false };
 const VERIFIED = { email: EMAIL, emailVerified: true };
 
 /** A JWT-shaped ID token; Firebase reads its claims on the phone but never checks the signature. */
-function idToken(uid: string, email: string): string {
+function idToken(uid: string, email: string, emailVerified = false): string {
   const part = (value: unknown) =>
     btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
   const now = Math.floor(Date.now() / 1000);
@@ -40,7 +40,7 @@ function idToken(uid: string, email: string): string {
     iat: now,
     exp: now + 3600,
     email,
-    email_verified: false,
+    email_verified: emailVerified,
     firebase: { identities: { email: [email] }, sign_in_provider: 'password' },
   };
   return `${part({ alg: 'RS256', typ: 'JWT' })}.${part(claims)}.c2lnbmF0dXJl`;
@@ -69,7 +69,9 @@ function fakeServer() {
       if (!server.online) throw new TypeError('Network request failed');
       const endpoint = new URL(url).pathname.split('/').pop() ?? '';
       server.requests.push(endpoint);
-      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      // The token endpoint is sent form-encoded; every other one as JSON.
+      const text = String(init?.body ?? '{}');
+      const body = (text.startsWith('{') ? JSON.parse(text) : {}) as Record<string, unknown>;
       const signedIn = (email: string, uid: string) =>
         json({
           kind: 'identitytoolkit#VerifyPasswordResponse',
@@ -121,6 +123,26 @@ function fakeServer() {
               },
             ],
           });
+        }
+        case 'token': {
+          // Refreshing the ID token (after a verification check, D-113).
+          const [email, account] = [...accounts.entries()][0] ?? [];
+          if (!email || !account) return serverError('USER_NOT_FOUND');
+          const token = idToken(account.uid, email, account.verified ?? false);
+          return json({
+            access_token: token,
+            expires_in: '3600',
+            token_type: 'Bearer',
+            refresh_token: REFRESH_TOKEN,
+            id_token: token,
+            user_id: account.uid,
+            project_id: CONFIG.projectId,
+          });
+        }
+        case 'accounts:delete': {
+          const [email] = [...accounts.keys()];
+          if (email) accounts.delete(email);
+          return json({ kind: 'identitytoolkit#DeleteAccountResponse' });
         }
         case 'accounts:sendOobCode': {
           if (body.requestType === 'VERIFY_EMAIL') {
@@ -413,5 +435,33 @@ describe('verification and password reset on the real Firebase (D-111)', () => {
     expect(server.emails).toEqual([{ type: 'PASSWORD_RESET', email: EMAIL }]);
     expect(sessionKeys(store)).toEqual([]);
     await expect(service.getAccount()).resolves.toBeNull();
+  });
+});
+
+describe('account deletion on the real Firebase (D-114)', () => {
+  it('confirms the password, then deletes the account and its session on the phone', async () => {
+    const store = memoryStore();
+    const { service } = start(store);
+    await service.signUp({ email: EMAIL, password: PASSWORD });
+    expect(service.getAccountUid()).toBe('uid-1');
+
+    await expect(service.reauthenticate({ password: 'not the password' })).resolves.toEqual({
+      ok: false,
+      failure: 'INVALID_CREDENTIALS',
+      message: AUTH_FAILURE_MESSAGES.INVALID_CREDENTIALS,
+    });
+    await expect(service.reauthenticate({ password: PASSWORD })).resolves.toEqual({ ok: true });
+    await expect(service.deleteAccount()).resolves.toEqual({ ok: true });
+
+    expect(server.accounts.size).toBe(0);
+    expect(sessionKeys(store)).toEqual([]);
+    await expect(service.getAccount()).resolves.toBeNull();
+    expect(service.getAccountUid()).toBeNull();
+  });
+
+  it('signed out: nothing to confirm or delete', async () => {
+    const { service } = start(memoryStore());
+    expect((await service.reauthenticate({ password: PASSWORD })).ok).toBe(false);
+    expect((await service.deleteAccount()).ok).toBe(false);
   });
 });

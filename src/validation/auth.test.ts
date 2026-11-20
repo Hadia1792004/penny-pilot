@@ -1,6 +1,12 @@
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '@/constants/limits';
 
-import { AUTH_MESSAGES, passwordResetSchema, signInSchema, signUpSchema } from './auth';
+import {
+  AUTH_MESSAGES,
+  passwordResetSchema,
+  reauthenticationSchema,
+  signInSchema,
+  signUpSchema,
+} from './auth';
 
 /** Account rules (FR-AUTH-01, D-104). */
 
@@ -86,6 +92,15 @@ describe('passwordResetSchema (D-111)', () => {
   it.each(['', 'not-an-email', 'a@'])('rejects the email %p', (email) => {
     expect(messages(passwordResetSchema.safeParse({ email }))).toEqual([
       AUTH_MESSAGES.emailInvalid,
+    ]);
+  });
+});
+
+describe('reauthenticationSchema (D-114)', () => {
+  it('accepts any non-empty password and asks for one when empty', () => {
+    expect(reauthenticationSchema.parse({ password: 'x' })).toEqual({ password: 'x' });
+    expect(messages(reauthenticationSchema.safeParse({ password: '' }))).toEqual([
+      AUTH_MESSAGES.passwordEmpty,
     ]);
   });
 });
