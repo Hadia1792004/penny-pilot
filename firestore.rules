@@ -1,0 +1,184 @@
+rules_version = '2';
+
+// Hisaab: Cloud Firestore security rules (D-112, D-113; DATABASE_DESIGN.md §8.4).
+// Database: (default), location me-central1 (Doha, Qatar).
+//
+// Each signed-in user can read and delete only their own documents under users/{uid}, and write
+// them only with a verified email. Every write is checked against the SQLite schema
+// (DATABASE_DESIGN.md §4, §8.3) and must be the next version of the document, stamped with the
+// server's time, so two phones can never overwrite each other unnoticed. Everything else is
+// refused. This file is the source: the copy in the Firebase console must match it.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Writing needs a verified email (D-113); reading and deleting do not, so an account can
+    // always be deleted with its data (D-114).
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
+    // A lower-case UUID, as made by migration 2 (UUID_V4_SQL) and DEFAULT_CATEGORY_UIDS.
+    function isUuid(value) {
+      return value is string
+        && value.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    }
+
+    // An ISO UTC time as written by new Date().toISOString().
+    function isIsoTime(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$');
+    }
+
+    function isTrimmedText(value, min, max) {
+      return value is string
+        && value.size() >= min
+        && value.size() <= max
+        && value == value.trim();
+    }
+
+    // Rs 0.01 to Rs 99,999,999.99 in paisa (MAX_AMOUNT_MINOR).
+    function isAmount(value) {
+      return value is int && value >= 1 && value <= 9999999999;
+    }
+
+    // YYYY-MM-DD from 2000-01-01 (D-17); "not after today" stays in the app.
+    function isDate(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && value >= '2000-01-01';
+    }
+
+    // YYYY-MM from 2000-01 (DATABASE_DESIGN.md §4.3.1).
+    function isMonth(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+        && value >= '2000-01';
+    }
+
+    // Exactly these fields: none missing, none extra.
+    function hasExactly(fields) {
+      return request.resource.data.keys().hasOnly(fields)
+        && request.resource.data.keys().hasAll(fields);
+    }
+
+    // On update: none of these fields changes.
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function hasValidTimes(data) {
+      return isIsoTime(data.createdAt)
+        && isIsoTime(data.updatedAt)
+        && (data.deletedAt == null || isIsoTime(data.deletedAt));
+    }
+
+    // The sync fields (D-113): the next version only, stamped with the server's time.
+    function isNextVersion() {
+      return request.resource.data.version is int
+        && request.resource.data.syncedAt == request.time
+        && ((resource == null && request.resource.data.version == 1)
+            || (resource != null
+                && request.resource.data.version == resource.data.version + 1));
+    }
+
+    // The 13 defaults and their fixed ids (DEFAULT_CATEGORY_UIDS, frozen with migration 2).
+    function defaultCategoryUids() {
+      return {
+        'food_groceries': '626409fb-058c-4d1c-88c9-b81f33ec21e2',
+        'transportation': 'f5899aca-19df-40df-ae33-575e80fdda7d',
+        'shopping': 'c6e52278-ca49-4dd9-b9d6-9915d2ca6f72',
+        'education': '4b7f7120-a260-4f7d-82fd-85bf8b6025b6',
+        'bills_utilities': '061bd655-d935-471f-b9cd-c96a278797c0',
+        'healthcare': '6f6d29e3-61d8-419e-9046-7b5ed7206aff',
+        'entertainment': 'bccf2997-c2c7-4866-8183-0e6266bb3671',
+        'personal_care': '75300425-f27b-4a0c-ab89-1de03733f50b',
+        'other_expense': 'a0dccba3-f0e6-48c9-845d-5a184ae1a140',
+        'salary': '524286f3-eba8-4081-acfd-503443e85add',
+        'freelancing': '690ec61c-9810-4638-a0e0-8e1fdb01fce8',
+        'allowance': '7c6aa2c5-e7a2-42a2-9249-4d9c42d4be8e',
+        'other_income': '1f5fdf62-452f-4386-be17-f130d55e4e6c'
+      };
+    }
+
+    function isCategory(docId) {
+      let data = request.resource.data;
+      return hasExactly(['name', 'type', 'icon', 'color', 'isDefault', 'defaultKey',
+                         'isArchived', 'sortOrder', 'createdAt', 'updatedAt', 'deletedAt',
+                         'version', 'syncedAt'])
+        && isTrimmedText(data.name, 1, 30)
+        && data.type in ['income', 'expense']
+        && data.icon is string
+        && data.icon.matches('^[a-z0-9-]{1,40}$')
+        && data.color in ['cat.orange', 'cat.blue', 'cat.pink', 'cat.indigo', 'cat.amber',
+                          'cat.red', 'cat.purple', 'cat.teal', 'cat.green', 'cat.cyan',
+                          'cat.lime', 'cat.slate']
+        && data.isArchived is bool
+        && data.sortOrder is int
+        && hasValidTimes(data)
+        && isNextVersion()
+        // A default has its own key and fixed id and is never marked deleted; a custom category
+        // has no key (the SQLite CHECK is_default = 1 <=> default_key IS NOT NULL).
+        && ((data.isDefault == true
+              && data.defaultKey is string
+              && data.defaultKey in defaultCategoryUids()
+              && defaultCategoryUids()[data.defaultKey] == docId
+              && data.deletedAt == null)
+            || (data.isDefault == false && data.defaultKey == null));
+    }
+
+    function isTransaction() {
+      let data = request.resource.data;
+      return hasExactly(['type', 'amountMinor', 'categoryUid', 'date', 'note',
+                         'createdAt', 'updatedAt', 'deletedAt', 'version', 'syncedAt'])
+        && data.type in ['income', 'expense']
+        && isAmount(data.amountMinor)
+        && isUuid(data.categoryUid)
+        && isDate(data.date)
+        && (data.note == null || isTrimmedText(data.note, 1, 200))
+        && hasValidTimes(data)
+        && isNextVersion();
+    }
+
+    // One document per budget: id "<categoryUid>_<month>", or "overall_<month>" (D-113).
+    function isBudget(docId) {
+      let data = request.resource.data;
+      return hasExactly(['categoryUid', 'effectiveMonth', 'amountMinor',
+                         'createdAt', 'updatedAt', 'deletedAt', 'version', 'syncedAt'])
+        && isMonth(data.effectiveMonth)
+        && ((data.categoryUid == null && docId == 'overall_' + data.effectiveMonth)
+            || (isUuid(data.categoryUid) && docId == data.categoryUid + '_' + data.effectiveMonth))
+        && (data.amountMinor == null || isAmount(data.amountMinor))
+        && hasValidTimes(data)
+        && isNextVersion();
+    }
+
+    // No document at users/{uid} itself; only the three collections below.
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /categories/{categoryUid} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isVerifiedOwner(userId) && isUuid(categoryUid) && isCategory(categoryUid);
+        allow update: if isVerifiedOwner(userId) && isCategory(categoryUid)
+          && unchanged(['type', 'isDefault', 'defaultKey', 'createdAt']);
+      }
+
+      match /transactions/{transactionUid} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isVerifiedOwner(userId) && isUuid(transactionUid) && isTransaction();
+        allow update: if isVerifiedOwner(userId) && isTransaction() && unchanged(['createdAt']);
+      }
+
+      match /budgets/{budgetId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isVerifiedOwner(userId) && isBudget(budgetId);
+        allow update: if isVerifiedOwner(userId) && isBudget(budgetId) && unchanged(['createdAt']);
+      }
+    }
+  }
+}
