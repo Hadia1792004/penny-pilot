@@ -3,6 +3,8 @@ import { useState } from 'react';
 
 import { AppText, Card, Dialog, ErrorBanner, ListRow, Screen } from '@/components/ui';
 import { APP_VERSION } from '@/constants/app';
+import { EMAIL_RESEND_COOLDOWN_SECONDS } from '@/constants/limits';
+import { useCooldown } from '@/features/auth/hooks/useCooldown';
 import { THEME_LABELS, ThemeSheet } from '@/features/settings/components/ThemeSheet';
 import { useExportCsv } from '@/features/settings/hooks/useExportCsv';
 import { useResetAllData } from '@/features/settings/hooks/useResetAllData';
@@ -16,13 +18,17 @@ type ResetStep = 'closed' | 'first' | 'second';
 
 /**
  * Settings — UI_UX_AND_BRANDING.md §5.8. Account comes first and only when accounts are available
- * (D-105); Developer → Diagnostics shows only in development builds (§5.8, §5.12).
+ * (D-105); an unverified email gets the resend and check rows (D-111); Developer → Diagnostics
+ * shows only in development builds (§5.8, §5.12).
  */
 export default function SettingsScreen() {
   const { showToast } = useToast();
   const auth = useAuth();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [sendingVerification, setSendingVerification] = useState(false);
+  const [checkingVerification, setCheckingVerification] = useState(false);
+  const resendCooldown = useCooldown(EMAIL_RESEND_COOLDOWN_SECONDS);
   const { preference, choose } = useThemeSetting();
   const [themeOpen, setThemeOpen] = useState(false);
   const resetAllData = useResetAllData();
@@ -68,6 +74,35 @@ export default function SettingsScreen() {
     }
   };
 
+  // Email verification (FR-AUTH-04, D-111): both need the internet; nothing runs in the background.
+  const resendVerification = async () => {
+    if (sendingVerification || resendCooldown.remaining > 0) return;
+    setSendingVerification(true);
+    try {
+      const result = await auth.sendVerificationEmail();
+      if (result.ok) resendCooldown.start();
+      showToast(result.ok ? 'Verification email sent' : result.message);
+    } finally {
+      setSendingVerification(false);
+    }
+  };
+
+  const checkVerification = async () => {
+    if (checkingVerification) return;
+    setCheckingVerification(true);
+    try {
+      const result = await auth.refreshVerification();
+      if (!result.ok) showToast(result.message);
+      else if (result.account?.emailVerified) showToast('Email verified');
+      else showToast('Not verified yet. Open the link in the email first.');
+    } finally {
+      setCheckingVerification(false);
+    }
+  };
+
+  const unverifiedEmail =
+    auth.status === 'signedIn' && !auth.account.emailVerified ? auth.account.email : null;
+
   // Two confirmations (§5.8, D-26); the reset itself is one transaction that rolls back on failure.
   const confirmReset = async () => {
     setResetStep('closed');
@@ -102,8 +137,32 @@ export default function SettingsScreen() {
                 <ListRow
                   icon="person-circle-outline"
                   label="Signed in as"
-                  value={auth.account.email}
+                  value={unverifiedEmail ? `${unverifiedEmail} · Not verified` : auth.account.email}
                 />
+                {unverifiedEmail ? (
+                  <>
+                    <ListRow
+                      icon="mail-outline"
+                      label="Resend verification email"
+                      value={
+                        sendingVerification
+                          ? 'Sending…'
+                          : resendCooldown.remaining > 0
+                            ? `Resend in ${resendCooldown.remaining} s`
+                            : undefined
+                      }
+                      onPress={() => void resendVerification()}
+                      disabled={sendingVerification || resendCooldown.remaining > 0}
+                    />
+                    <ListRow
+                      icon="checkmark-circle-outline"
+                      label="I've verified my email"
+                      value={checkingVerification ? 'Checking…' : undefined}
+                      onPress={() => void checkVerification()}
+                      disabled={checkingVerification}
+                    />
+                  </>
+                ) : null}
                 <ListRow
                   icon="log-out-outline"
                   label="Sign out"
@@ -124,6 +183,11 @@ export default function SettingsScreen() {
           {auth.status === 'signedOut' ? (
             <AppText variant="caption" color="textSecondary">
               Optional. Everything in Hisaab works without an account.
+            </AppText>
+          ) : null}
+          {unverifiedEmail ? (
+            <AppText variant="caption" color="textSecondary">
+              {`We sent a link to ${unverifiedEmail}. Open it, then tap I've verified my email.`}
             </AppText>
           ) : null}
         </>

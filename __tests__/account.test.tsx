@@ -22,6 +22,7 @@ jest.setTimeout(60_000);
 const EMAIL = 'hadia@example.com';
 const PASSWORD = 'correct horse battery';
 const VERIFIED: Account = { email: EMAIL, emailVerified: true };
+const NETWORK_MESSAGE = "Couldn't connect. Check your internet connection and try again.";
 
 type FakeState = { available: boolean; account: Account | null };
 
@@ -408,5 +409,212 @@ describe('Account screen', () => {
     expect(colorOf(await screen.findByText('Incorrect email address or password.'))).toBe(
       darkColors.textPrimary,
     );
+  });
+});
+
+describe('Settings → Account: email verification (D-111)', () => {
+  const UNVERIFIED: Account = { email: EMAIL, emailVerified: false };
+  const caption = `We sent a link to ${EMAIL}. Open it, then tap I've verified my email.`;
+
+  it('an unverified email: the note in words, the two rows and the caption', async () => {
+    mockState.account = UNVERIFIED;
+    await openSettings();
+
+    expect(await screen.findByText(`${EMAIL} · Not verified`)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Resend verification email' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: "I've verified my email" })).toBeEnabled();
+    expect(screen.getByText(caption)).toBeOnTheScreen();
+  });
+
+  it('a verified email: none of it', async () => {
+    mockState.account = VERIFIED;
+    await openSettings();
+
+    expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
+    expect(screen.queryByText(/Not verified/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Resend verification email/ })).toBeNull();
+    expect(screen.queryByText(caption)).toBeNull();
+  });
+
+  it('Resend sends the email, then waits 60 seconds', async () => {
+    mockState.account = UNVERIFIED;
+    mockService.sendVerificationEmail.mockResolvedValueOnce({ ok: true });
+    await openSettings();
+    await screen.findByText(`${EMAIL} · Not verified`);
+
+    await press('Resend verification email');
+
+    expect(await screen.findByText('Verification email sent')).toBeOnTheScreen();
+    expect(mockService.sendVerificationEmail).toHaveBeenCalledTimes(1);
+    const waiting = screen.getByRole('button', {
+      name: 'Resend verification email, Resend in 60 s',
+    });
+    expect(waiting).toBeDisabled();
+    await act(async () => {
+      await fireEvent.press(waiting);
+    });
+    expect(mockService.sendVerificationEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed resend shows its message and does not wait', async () => {
+    mockState.account = UNVERIFIED;
+    mockService.sendVerificationEmail.mockResolvedValueOnce({
+      ok: false,
+      failure: 'NETWORK',
+      message: NETWORK_MESSAGE,
+    });
+    await openSettings();
+    await screen.findByText(`${EMAIL} · Not verified`);
+
+    await press('Resend verification email');
+
+    expect(await screen.findByText(NETWORK_MESSAGE)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Resend verification email' })).toBeEnabled();
+  });
+
+  it('checking before the link is opened: not verified yet, the rows stay', async () => {
+    mockState.account = UNVERIFIED;
+    mockService.refreshVerification.mockResolvedValueOnce({ ok: true, account: UNVERIFIED });
+    await openSettings();
+    await screen.findByText(`${EMAIL} · Not verified`);
+
+    await press("I've verified my email");
+
+    expect(
+      await screen.findByText('Not verified yet. Open the link in the email first.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(`${EMAIL} · Not verified`)).toBeOnTheScreen();
+  });
+
+  it('checking after the link: "Email verified", and the rows go away', async () => {
+    mockState.account = UNVERIFIED;
+    mockService.refreshVerification.mockResolvedValueOnce({ ok: true, account: VERIFIED });
+    await openSettings();
+    await screen.findByText(`${EMAIL} · Not verified`);
+
+    await press("I've verified my email");
+
+    expect(await screen.findByText('Email verified')).toBeOnTheScreen();
+    expect(screen.getByText(EMAIL)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Resend verification email/ })).toBeNull();
+    expect(screen.queryByText(caption)).toBeNull();
+  });
+
+  it('checking offline shows the network message', async () => {
+    mockState.account = UNVERIFIED;
+    mockService.refreshVerification.mockResolvedValueOnce({
+      ok: false,
+      failure: 'NETWORK',
+      message: NETWORK_MESSAGE,
+    });
+    await openSettings();
+    await screen.findByText(`${EMAIL} · Not verified`);
+
+    await press("I've verified my email");
+
+    expect(await screen.findByText(NETWORK_MESSAGE)).toBeOnTheScreen();
+    expect(screen.getByText(`${EMAIL} · Not verified`)).toBeOnTheScreen();
+  });
+
+  it('uses the dark palette for the note and the caption (NFR-10)', async () => {
+    mockState.account = UNVERIFIED;
+    await renderApp({
+      initialUrl: '/settings',
+      setup: async (client) => {
+        await setSetting(client, 'theme', 'dark', '2026-11-20T10:00:00Z');
+      },
+    });
+
+    expect(colorOf(await screen.findByText(`${EMAIL} · Not verified`))).toBe(
+      darkColors.textSecondary,
+    );
+    expect(colorOf(caption)).toBe(darkColors.textSecondary);
+  });
+});
+
+describe('Account screen: Forgot password (D-111)', () => {
+  const resetCard = `If an account exists for ${EMAIL}, we sent a link to reset the password. Open it, set a new password, then sign in here.`;
+
+  beforeEach(() => {
+    mockService.requestPasswordReset.mockReset().mockResolvedValue({ ok: true, email: EMAIL });
+  });
+
+  it('is on Sign in only', async () => {
+    await openAccount();
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeOnTheScreen();
+
+    await act(async () => {
+      await fireEvent.press(modeTab('Create account'));
+    });
+    expect(screen.queryByRole('button', { name: /Forgot password/ })).toBeNull();
+  });
+
+  it('checks the email first and sends nothing when it is wrong; no password is needed', async () => {
+    await openAccount();
+    await type('Email', 'not-an-email');
+
+    await press('Forgot password?');
+
+    expect(await screen.findByText('Enter a valid email address.')).toBeOnTheScreen();
+    expect(screen.queryByText('Enter your password.')).toBeNull();
+    expect(mockService.requestPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it('shows the same card for every address, then waits 60 seconds', async () => {
+    await openAccount();
+    await type('Email', EMAIL);
+
+    await press('Forgot password?');
+
+    expect(await screen.findByText(resetCard)).toBeOnTheScreen();
+    expect(mockService.requestPasswordReset).toHaveBeenCalledWith({ email: EMAIL });
+    expect(screen.getByRole('button', { name: 'Forgot password? (60 s)' })).toBeDisabled();
+    expect(screen).toHavePathname('/account');
+  });
+
+  it('switching to Create account hides the card', async () => {
+    await openAccount();
+    await type('Email', EMAIL);
+    await press('Forgot password?');
+    await screen.findByText(resetCard);
+
+    await act(async () => {
+      await fireEvent.press(modeTab('Create account'));
+    });
+
+    expect(screen.queryByText(resetCard)).toBeNull();
+  });
+
+  it('a failure shows the message in the banner and does not wait', async () => {
+    mockService.requestPasswordReset.mockResolvedValueOnce({
+      ok: false,
+      failure: 'RATE_LIMITED',
+      message: 'Too many attempts. Wait a few minutes and try again.',
+    });
+    await openAccount();
+    await type('Email', EMAIL);
+
+    await press('Forgot password?');
+
+    expect(
+      await screen.findByText('Too many attempts. Wait a few minutes and try again.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(resetCard)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeEnabled();
+  });
+
+  it('uses the dark palette for the card (NFR-10)', async () => {
+    await renderApp({
+      initialUrl: '/settings',
+      setup: async (client) => {
+        await setSetting(client, 'theme', 'dark', '2026-11-20T10:00:00Z');
+      },
+    });
+    await press('Sign in or create account');
+    await type('Email', EMAIL);
+
+    await press('Forgot password?');
+
+    expect(colorOf(await screen.findByText(resetCard))).toBe(darkColors.textPrimary);
   });
 });

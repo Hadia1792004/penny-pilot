@@ -1,12 +1,23 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
+import { StyleSheet } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { AppText, Button, ErrorBanner, Screen, SegmentedControl, TextField } from '@/components/ui';
-import { PASSWORD_MIN_LENGTH } from '@/constants/limits';
+import {
+  AppText,
+  Button,
+  Card,
+  ErrorBanner,
+  Screen,
+  SegmentedControl,
+  TextField,
+} from '@/components/ui';
+import { EMAIL_RESEND_COOLDOWN_SECONDS, PASSWORD_MIN_LENGTH } from '@/constants/limits';
+import { useCooldown } from '@/features/auth/hooks/useCooldown';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
+import { spacing } from '@/theme';
 import { signInSchema, signUpSchema, type Credentials } from '@/validation/auth';
 
 type Mode = 'signIn' | 'signUp';
@@ -25,11 +36,12 @@ type FormValues = { email: string; password: string };
 /**
  * Account — sign in or create an account (UI_UX_AND_BRANDING.md §5.13, FR-AUTH-01, D-105). The
  * form uses the service's own Zod schemas; a failure shows the service's fixed message in a banner
- * and keeps what was typed. Save cannot run twice at once.
+ * and keeps what was typed. Save cannot run twice at once. "Forgot password?" sends Firebase's
+ * reset email and answers the same for every address (FR-AUTH-04, D-111).
  */
 export function AccountForm() {
   const { showToast } = useToast();
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, requestPasswordReset } = useAuth();
   const [mode, setModeState] = useState<Mode>('signIn');
   // The resolver reads the current mode from a ref, so one form validates both ways; the ref is
   // only written here, never during render.
@@ -48,6 +60,8 @@ export function AccountForm() {
     control,
     handleSubmit,
     clearErrors,
+    getValues,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<FormValues, unknown, Credentials>({
     defaultValues: { email: '', password: '' },
@@ -57,6 +71,9 @@ export function AccountForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [resetSentTo, setResetSentTo] = useState<string | null>(null);
+  const [requestingReset, setRequestingReset] = useState(false);
+  const resetCooldown = useCooldown(EMAIL_RESEND_COOLDOWN_SECONDS);
   const submittingRef = useRef(false);
   const busy = isSubmitting || done !== null;
 
@@ -69,7 +86,27 @@ export function AccountForm() {
   const changeMode = (next: Mode) => {
     setMode(next);
     setBanner(null);
+    setResetSentTo(null);
     clearErrors();
+  };
+
+  // Only the email is checked; the password field is left as it is.
+  const forgotPassword = async () => {
+    if (requestingReset || resetCooldown.remaining > 0) return;
+    setBanner(null);
+    if (!(await trigger('email'))) return;
+    setRequestingReset(true);
+    try {
+      const result = await requestPasswordReset({ email: getValues('email') });
+      if (result.ok) {
+        setResetSentTo(result.email);
+        resetCooldown.start();
+      } else {
+        setBanner(result.message);
+      }
+    } finally {
+      setRequestingReset(false);
+    }
   };
 
   const submit = () => {
@@ -147,9 +184,33 @@ export function AccountForm() {
           />
         )}
       />
+      {signingUp ? null : (
+        <Button
+          label={
+            resetCooldown.remaining > 0
+              ? `Forgot password? (${resetCooldown.remaining} s)`
+              : 'Forgot password?'
+          }
+          variant="ghost"
+          onPress={() => void forgotPassword()}
+          loading={requestingReset}
+          disabled={busy || resetCooldown.remaining > 0}
+        />
+      )}
+      {resetSentTo && !signingUp ? (
+        <Card style={styles.sent} accessible accessibilityLiveRegion="polite">
+          <AppText>
+            {`If an account exists for ${resetSentTo}, we sent a link to reset the password. Open it, set a new password, then sign in here.`}
+          </AppText>
+        </Card>
+      ) : null}
       <AppText variant="caption" color="textSecondary">
         {ACCOUNT_PRIVACY_LINE}
       </AppText>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  sent: { gap: spacing.xs },
+});
