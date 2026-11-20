@@ -497,7 +497,7 @@ describe('About', () => {
 
     expect(
       screen.getByText(
-        'Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data.',
+        'Your data is stored on this phone. If you sign in, it is also copied to your Hisaab cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling Hisaab deletes all your data.',
       ),
     ).toBeOnTheScreen();
     expect(

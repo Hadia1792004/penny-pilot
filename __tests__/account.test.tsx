@@ -45,9 +45,39 @@ jest.mock('@/features/auth/services/authService', () => {
       sendVerificationEmail: jest.fn(),
       refreshVerification: jest.fn(),
       requestPasswordReset: jest.fn(),
+      getAccountUid: jest.fn(() => (state.account ? 'uid-1' : null)),
+      reauthenticate: jest.fn(),
+      deleteAccount: jest.fn(),
     },
   };
 });
+
+/**
+ * The cloud side of the sync: none by default (as in a build without Firebase settings); tests of
+ * account deletion and Sync now switch on a fake that accepts every upload.
+ */
+jest.mock('@/features/sync/services/firestoreClient', () => {
+  const cloud = { enabled: false };
+  return { cloud, getFirebaseFirestore: () => (cloud.enabled ? {} : null) };
+});
+jest.mock('@/features/sync/services/firestoreCloudStore', () => {
+  const store = {
+    pull: jest.fn(async () => []),
+    commit: jest.fn(async (_name: string, writes: { id: string }[]) => ({
+      written: writes.map((write) => write.id),
+      conflicts: [],
+    })),
+    deleteAll: jest.fn(async () => 0),
+  };
+  return { store, createFirestoreCloudStore: () => store };
+});
+
+const mockCloud = jest.requireMock<{ cloud: { enabled: boolean } }>(
+  '@/features/sync/services/firestoreClient',
+).cloud;
+const mockCloudStore = jest.requireMock<{
+  store: { pull: jest.Mock; commit: jest.Mock; deleteAll: jest.Mock };
+}>('@/features/sync/services/firestoreCloudStore').store;
 
 const mockService = jest.requireMock<{
   authService: {
@@ -59,6 +89,8 @@ const mockService = jest.requireMock<{
     sendVerificationEmail: jest.Mock;
     refreshVerification: jest.Mock;
     requestPasswordReset: jest.Mock;
+    reauthenticate: jest.Mock;
+    deleteAccount: jest.Mock;
   };
 }>('@/features/auth/services/authService').authService;
 const mockState = mockService.state;
@@ -72,6 +104,11 @@ beforeEach(() => {
   mockService.signIn.mockReset().mockResolvedValue({ ok: true, account: VERIFIED });
   mockService.signUp.mockReset().mockResolvedValue({ ok: true });
   mockService.signOut.mockReset().mockResolvedValue({ ok: true });
+  mockService.reauthenticate.mockReset().mockResolvedValue({ ok: true });
+  mockService.deleteAccount.mockReset().mockResolvedValue({ ok: true });
+  mockCloud.enabled = false;
+  mockCloudStore.deleteAll.mockClear();
+  mockCloudStore.commit.mockClear();
 });
 
 afterEach(() => {
@@ -212,7 +249,7 @@ describe('Account screen', () => {
     expect(screen.getByText(ACCOUNT_PRIVACY_LINE)).toBeOnTheScreen();
     // The approved wording names the provider (D-108).
     expect(ACCOUNT_PRIVACY_LINE).toBe(
-      'Your email and password are sent to Firebase (Google), our account provider. Your transactions stay on this phone.',
+      "Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Hisaab cloud copy (Firebase, Doha, Qatar).",
     );
     expect(screen.queryByText('At least 8 characters.')).toBeNull();
     expect(screen.getByLabelText('Email').props.autoComplete).toBe('email');
@@ -616,5 +653,131 @@ describe('Account screen: Forgot password (D-111)', () => {
     await press('Forgot password?');
 
     expect(colorOf(await screen.findByText(resetCard))).toBe(darkColors.textPrimary);
+  });
+});
+
+describe('Settings → Account: sync and account deletion (D-114, D-115)', () => {
+  it('a signed-in account has Sync now and Delete account', async () => {
+    mockState.account = VERIFIED;
+    await openSettings();
+
+    expect(await screen.findByRole('button', { name: /^Sync now/ })).toBeOnTheScreen();
+    await press('Delete account');
+    await waitFor(() => expect(screen).toHavePathname('/account-delete'));
+  });
+
+  it('Sync now uploads and says so', async () => {
+    mockState.account = VERIFIED;
+    mockCloud.enabled = true;
+    await openSettings();
+    await screen.findByRole('button', { name: /^Sync now/ });
+    await waitFor(() => expect(mockCloudStore.commit).toHaveBeenCalled());
+
+    await press(/^Sync now/);
+
+    expect(await screen.findByText('Synced')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Sync now, Synced / })).toBeOnTheScreen();
+  });
+
+  it('an unverified email cannot sync yet, in words', async () => {
+    mockState.account = { email: EMAIL, emailVerified: false };
+    mockCloud.enabled = true;
+    await openSettings();
+
+    const row = await screen.findByRole('button', { name: 'Sync now, Verify your email to sync' });
+    expect(row).toBeDisabled();
+    expect(mockCloudStore.commit).not.toHaveBeenCalled();
+  });
+
+  it('Reset all data says the cloud copy is cleared too while signed in', async () => {
+    mockState.account = VERIFIED;
+    await openSettings();
+    await press('Reset all data');
+
+    expect(
+      screen.getByText(
+        'This deletes all transactions, budgets and custom categories on this phone and in your cloud copy.',
+      ),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('Delete account screen (FR-AUTH-06, D-114)', () => {
+  async function openDelete() {
+    mockState.account = VERIFIED;
+    await openSettings();
+    await press('Delete account');
+    await screen.findByLabelText('Password');
+  }
+
+  it('says what is deleted and what is kept, and asks for the password first', async () => {
+    await openDelete();
+
+    expect(screen.getByText(/This can't be undone/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Your data on this phone is kept. To remove it too, use Reset all data in Settings.',
+      ),
+    ).toBeOnTheScreen();
+    await press(/^Delete account$/);
+    expect(await screen.findByText('Enter your password.')).toBeOnTheScreen();
+    expect(screen.queryByText('Delete your account?')).toBeNull();
+  });
+
+  it('Cancel in the confirmation deletes nothing', async () => {
+    mockCloud.enabled = true;
+    await openDelete();
+    await type('Password', PASSWORD);
+    await press(/^Delete account$/);
+    await press('Cancel');
+
+    expect(mockService.reauthenticate).not.toHaveBeenCalled();
+    expect(mockCloudStore.deleteAll).not.toHaveBeenCalled();
+  });
+
+  it('deletes the cloud copy and the account, then goes back to Settings', async () => {
+    mockCloud.enabled = true;
+    await openDelete();
+    await type('Password', PASSWORD);
+    await press(/^Delete account$/);
+    expect(screen.getByText('Delete your account?')).toBeOnTheScreen();
+
+    await press('Delete');
+
+    expect(await screen.findByText('Account deleted')).toBeOnTheScreen();
+    expect(mockService.reauthenticate).toHaveBeenCalledWith({ password: PASSWORD });
+    expect(mockCloudStore.deleteAll).toHaveBeenCalledTimes(1);
+    expect(mockService.deleteAccount).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+  });
+
+  it('a wrong password shows the message and deletes nothing', async () => {
+    mockCloud.enabled = true;
+    mockService.reauthenticate.mockResolvedValueOnce({
+      ok: false,
+      failure: 'INVALID_CREDENTIALS',
+      message: 'Incorrect email address or password.',
+    });
+    await openDelete();
+    await type('Password', 'wrong password');
+    await press(/^Delete account$/);
+    await press('Delete');
+
+    expect(await screen.findByText('Incorrect email address or password.')).toBeOnTheScreen();
+    expect(mockCloudStore.deleteAll).not.toHaveBeenCalled();
+    expect(mockService.deleteAccount).not.toHaveBeenCalled();
+    expect(screen).toHavePathname('/account-delete');
+  });
+
+  it('without the cloud (no Firebase settings) it says accounts are unavailable', async () => {
+    await openDelete();
+    await type('Password', PASSWORD);
+    await press(/^Delete account$/);
+    await press('Delete');
+
+    expect(
+      await screen.findByText('Accounts are not available in this version of the app.'),
+    ).toBeOnTheScreen();
+    expect(mockService.reauthenticate).not.toHaveBeenCalled();
   });
 });

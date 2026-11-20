@@ -29,7 +29,7 @@ const MODE_OPTIONS = [
 
 /** The privacy line under the form, exactly as approved (D-105; provider named as approved in F2). */
 export const ACCOUNT_PRIVACY_LINE =
-  'Your email and password are sent to Firebase (Google), our account provider. Your transactions stay on this phone.';
+  "Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Hisaab cloud copy (Firebase, Doha, Qatar).";
 
 type FormValues = { email: string; password: string };
 

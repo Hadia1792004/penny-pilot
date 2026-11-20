@@ -8,6 +8,7 @@ import { AuthProvider } from '@/providers/AuthProvider';
 import { DatabaseProvider } from '@/providers/DatabaseProvider';
 import { DataVersionProvider } from '@/providers/DataVersionProvider';
 import { OnboardingProvider, useOnboarding } from '@/providers/OnboardingProvider';
+import { SyncProvider } from '@/providers/SyncProvider';
 import { ThemeSettingProvider } from '@/providers/ThemeSettingProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 import { fontAssets, ThemeProvider, toNavigationTheme, typography, useTheme } from '@/theme';
@@ -55,9 +56,11 @@ export default function RootLayout() {
           <OnboardingProvider onReady={hideSplash}>
             <DataVersionProvider>
               <AuthProvider>
-                <ToastProvider>
-                  <RootStack />
-                </ToastProvider>
+                <SyncProvider>
+                  <ToastProvider>
+                    <RootStack />
+                  </ToastProvider>
+                </SyncProvider>
               </AuthProvider>
             </DataVersionProvider>
           </OnboardingProvider>
@@ -101,6 +104,7 @@ function RootStack() {
           <Stack.Screen name="categories/[id]" options={{ title: 'Edit category' }} />
           <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
           <Stack.Screen name="account" options={{ title: 'Account' }} />
+          <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
           {/* Development only: the screen itself also redirects in a release build. */}
           <Stack.Screen name="diagnostics" options={{ title: 'Diagnostics' }} />
         </Stack.Protected>

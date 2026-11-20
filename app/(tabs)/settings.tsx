@@ -5,12 +5,15 @@ import { AppText, Card, Dialog, ErrorBanner, ListRow, Screen } from '@/component
 import { APP_VERSION } from '@/constants/app';
 import { EMAIL_RESEND_COOLDOWN_SECONDS } from '@/constants/limits';
 import { useCooldown } from '@/features/auth/hooks/useCooldown';
+import { SYNC_MESSAGES, syncOutcomeMessage, syncStatusLabel } from '@/features/sync/syncStatusText';
 import { THEME_LABELS, ThemeSheet } from '@/features/settings/components/ThemeSheet';
 import { useExportCsv } from '@/features/settings/hooks/useExportCsv';
+import { useExportJson } from '@/features/settings/hooks/useExportJson';
 import { useResetAllData } from '@/features/settings/hooks/useResetAllData';
 import { useThemeSetting } from '@/features/settings/hooks/useThemeSetting';
 import { ShareUnavailableError } from '@/features/settings/services/shareFile';
 import { useAuth } from '@/providers/AuthProvider';
+import { useSync } from '@/providers/SyncProvider';
 import { useToast } from '@/providers/ToastProvider';
 import type { ThemePreference } from '@/theme';
 
@@ -18,12 +21,14 @@ type ResetStep = 'closed' | 'first' | 'second';
 
 /**
  * Settings — UI_UX_AND_BRANDING.md §5.8. Account comes first and only when accounts are available
- * (D-105); an unverified email gets the resend and check rows (D-111); Developer → Diagnostics
- * shows only in development builds (§5.8, §5.12).
+ * (D-105); an unverified email gets the resend and check rows (D-111); a signed-in account gets
+ * Sync now with the sync status and Delete account (D-115, D-114); Developer → Diagnostics shows
+ * only in development builds (§5.8, §5.12).
  */
 export default function SettingsScreen() {
   const { showToast } = useToast();
   const auth = useAuth();
+  const sync = useSync();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [sendingVerification, setSendingVerification] = useState(false);
@@ -37,6 +42,8 @@ export default function SettingsScreen() {
   const [resetFailed, setResetFailed] = useState(false);
   const exportCsv = useExportCsv();
   const [exporting, setExporting] = useState(false);
+  const exportJson = useExportJson();
+  const [exportingJson, setExportingJson] = useState(false);
 
   const selectTheme = async (next: ThemePreference) => {
     if (next === preference) return;
@@ -100,8 +107,36 @@ export default function SettingsScreen() {
     }
   };
 
+  // Sync now (FR-SYNC-01, D-115): the status is the row's value; the result is a toast.
+  const startSync = async () => {
+    const message = syncOutcomeMessage(await sync.syncNow());
+    if (message) showToast(message);
+  };
+  const syncBusy =
+    sync.status.state === 'syncing' ||
+    sync.status.state === 'needsVerification' ||
+    sync.status.state === 'otherAccount';
+
   const unverifiedEmail =
     auth.status === 'signedIn' && !auth.account.emailVerified ? auth.account.email : null;
+
+  // Export JSON (FR-SET-05, D-116): all data; the same share sheet and error messages as CSV.
+  const startJsonExport = async () => {
+    if (exportingJson) return;
+    setExportingJson(true);
+    try {
+      await exportJson();
+    } catch (error) {
+      if (error instanceof ShareUnavailableError) {
+        showToast("Sharing isn't available on this phone.");
+      } else {
+        if (__DEV__) console.error('Export JSON failed.', error);
+        showToast("Couldn't export your data. Try again.");
+      }
+    } finally {
+      setExportingJson(false);
+    }
+  };
 
   // Two confirmations (§5.8, D-26); the reset itself is one transaction that rolls back on failure.
   const confirmReset = async () => {
@@ -164,12 +199,25 @@ export default function SettingsScreen() {
                   </>
                 ) : null}
                 <ListRow
+                  icon="sync-outline"
+                  label="Sync now"
+                  value={syncStatusLabel(sync.status)}
+                  onPress={() => void startSync()}
+                  disabled={syncBusy}
+                />
+                <ListRow
                   icon="log-out-outline"
                   label="Sign out"
                   value={signingOut ? 'Signing out…' : undefined}
                   onPress={() => {
                     if (!signingOut) setConfirmingSignOut(true);
                   }}
+                />
+                <ListRow
+                  icon="trash-outline"
+                  label="Delete account"
+                  destructive
+                  onPress={() => router.push('/account-delete')}
                 />
               </>
             ) : (
@@ -183,6 +231,11 @@ export default function SettingsScreen() {
           {auth.status === 'signedOut' ? (
             <AppText variant="caption" color="textSecondary">
               Optional. Everything in Hisaab works without an account.
+            </AppText>
+          ) : null}
+          {sync.status.state === 'otherAccount' ? (
+            <AppText variant="caption" color="textSecondary">
+              {SYNC_MESSAGES.otherAccount}
             </AppText>
           ) : null}
           {unverifiedEmail ? (
@@ -219,6 +272,12 @@ export default function SettingsScreen() {
           label="Export CSV"
           value={exporting ? 'Exporting…' : undefined}
           onPress={() => void startExport()}
+        />
+        <ListRow
+          icon="document-text-outline"
+          label="Export JSON"
+          value={exportingJson ? 'Exporting…' : undefined}
+          onPress={() => void startJsonExport()}
         />
         <ListRow
           icon="trash-outline"
@@ -271,7 +330,11 @@ export default function SettingsScreen() {
       <Dialog
         visible={resetStep === 'first'}
         title="Reset all data?"
-        message="This deletes all transactions, budgets and custom categories."
+        message={
+          auth.status === 'signedIn'
+            ? 'This deletes all transactions, budgets and custom categories on this phone and in your cloud copy.'
+            : 'This deletes all transactions, budgets and custom categories.'
+        }
         actions={[
           { label: 'Cancel', onPress: () => setResetStep('closed') },
           { label: 'Continue', onPress: () => setResetStep('second'), variant: 'primary' },

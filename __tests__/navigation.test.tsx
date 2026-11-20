@@ -67,6 +67,13 @@ describe('navigation', () => {
     expect(screen.getAllByText('Manage categories').length).toBeGreaterThan(0);
   });
 
+  it('/account-delete without an account goes to Settings (D-114; flows: account.test.tsx)', async () => {
+    await renderApp({ initialUrl: '/account-delete' });
+
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+    expect(screen.getAllByText('Manage categories').length).toBeGreaterThan(0);
+  });
+
   it('opens Add Transaction from the floating Add button and closes it with Back', async () => {
     await renderApp({ initialUrl: '/' });
 
@@ -157,7 +164,7 @@ describe('navigation', () => {
     });
     expect(screen).toHavePathname('/about');
     expect(screen.getByText(`Version ${APP_VERSION}`)).toBeOnTheScreen();
-    expect(screen.getByText(/Your data is stored only on this phone/)).toBeOnTheScreen();
+    expect(screen.getByText(/Your data is stored on this phone/)).toBeOnTheScreen();
 
     await act(async () => {
       router.back();
