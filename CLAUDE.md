@@ -96,7 +96,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   uninstalled; device tests P8-F2-01 … 10 passed on 20 November 2026 (`docs/test-reports/phase-8.md`;
   P8-F2-10 with a documented limitation). **F3 complete** (D-110: Sign in has no password upper limit,
   Create account keeps 72 bytes; the password-policy error maps to "Choose a stronger password."):
-  `npm run check` passes and device test P8-F3-01 passed on 20 November 2026. **F4–F13 planned, not
+  `npm run check` passes and device test P8-F3-01 passed on 20 November 2026. **F4 complete** (D-111:
+  verification email after sign-up, Settings rows to resend and check, Forgot password? with the
+  same answer for every address; supervisor confirmation of Q-P8-09 pending): `npm run check`
+  passes and device tests P8-F4-01 … 07 passed on 20 November 2026. **F5–F13 planned, not
   implemented** — start each only after approval.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
@@ -203,8 +206,9 @@ src/features/auth/       services/ (Firebase since D-108/D-109: firebaseConfig: 
                          firebaseSessionStorage: SecureStore-safe keys over secureSessionStorage, the
                          chunked SecureStore adapter; firebaseReactNative.d.ts: type of
                          getReactNativePersistence; authService: email sign-up/in/out, getAccount,
-                         onAccountChange on firebaseAuthApi — D-104, D-105, D-109),
-                         components/AccountForm
+                         onAccountChange, verification email, reload, password reset on
+                         firebaseAuthApi — D-104, D-105, D-109, D-111), hooks/useCooldown (60 s
+                         resend wait), components/AccountForm (Forgot password?)
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
                          exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
                          useExportCsv), components/ThemeSheet

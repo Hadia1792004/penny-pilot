@@ -359,6 +359,18 @@ TC-AUTH-01 … 09 were run on Supabase (D-104, D-105, device-verified 18 Novembe
 |---|---|---|---|
 | P8-F3-01 | FR-AUTH-01, D-110 | After F3: sign out and sign in; wrong password, invalid email, empty password; Create account with an address that has an account; optionally a wrong password of 80+ characters on Sign in and on Create account | As P8-F2-02, 04 and 05; the long password gives "Incorrect email address or password." on Sign in and "Password is too long." on Create account |
 
+**Roadmap F4 (D-111).** Automated: the service sends the verification email after sign-up (an account is kept if it fails), resends it, asks Firebase again (`reload`), and sends the reset email with the same answer for every address; nothing is sent for an invalid email; the real Firebase build on the fake Identity Toolkit (`accounts:sendOobCode`) keeps the verified state after a restart offline; `useCooldown`; `ListRow` disabled; the Settings rows and the Account screen's Forgot password, in both themes.
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-F4-01 | FR-AUTH-04 | Signed in, unverified: Settings → Resend verification email | "Not verified", the rows and the caption; toast "Verification email sent"; the email arrives; the row waits 60 s, disabled |
+| P8-F4-02 | FR-AUTH-04 | I've verified before opening the link; open it; I've verified; restart | "Not verified yet…"; then "Email verified", rows gone; still verified after the restart |
+| P8-F4-03 | FR-AUTH-04 | Create account with a new ("+") address | "Account created"; Not verified; the verification email arrives on its own |
+| P8-F4-04 | FR-AUTH-04 | Signed out: Forgot password? with the account's address; set a new password on Firebase's page; sign in with it and with the old one | The reset card; the button waits 60 s; the new password signs in; the old one is refused |
+| P8-F4-05 | FR-AUTH-04 | Forgot password? with an address without an account; with an invalid email | The same card, no email; "Enter a valid email address." |
+| P8-F4-06 | NFR-07 | Airplane mode: Resend, I've verified, Forgot password? | "Couldn't connect…" each time |
+| P8-F4-07 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows, caption, button and card | Readable, nothing cut off; the waiting row read as disabled; the card announced |
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.
