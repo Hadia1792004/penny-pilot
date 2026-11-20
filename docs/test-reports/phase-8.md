@@ -207,12 +207,12 @@ Need the student's Firebase project (a **Web app**; Authentication → Sign-in m
 | P8-F2-06 | Airplane mode: sign in; the rest of the app; sign out | "Couldn't connect…"; the rest works; sign-out works | **Not run** |
 | P8-F2-07 | Sign out → Cancel; Sign out → Sign out | Data unchanged; "Signed out" | **Not run** |
 | P8-F2-08 | Light/dark, largest font, TalkBack on Account | Readable; announced; privacy line names Firebase (Google) | **Not run** |
-| P8-F2-09 | No `.env` | No Account group; no network call | **Not run** |
+| P8-F2-09 | No `.env` | No Account group; no network call | **Pass** — reported by the student on 20 November 2026. Metro started with `EXPO_NO_DOTENV=1` and `--clear` (`.env` not moved or edited): no Account group in Settings; Account group back after restarting with `.env`. No network call: shown by the code and `firebaseClient.test.ts` (Firebase not started without settings), not observable in Expo Go. |
 | P8-F2-10 | Phone signed in on Supabase earlier → this version with the Firebase `.env` | No error; signed out | **Not run** |
 
 ## Known limitations and open items
 
-- **Roadmap F2:** device tests P8-F2-01 … 10 not run (they need the student's Firebase project and `.env`). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
+- **Roadmap F2:** device tests P8-F2-01 … 08 and 10 not run (they need the student's Firebase project and `.env`). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
 - The pre-migration copy `hisaab-backup-v1.db` is not encrypted, like the database; Reset deletes it.
