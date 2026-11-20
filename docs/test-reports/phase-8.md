@@ -280,8 +280,9 @@ Cases: TESTING_STRATEGY.md §7.13 (Rules Playground) and §7.14 (phone). **None 
 | ID | What | Result |
 |---|---|---|
 | F5 console | Create the database (Standard, `(default)`, `me-central1`, production mode), paste `firestore.rules`, run P8-F5-01 … 05 and 14, publish | **Database created; P8-F5-01 … 05 and 14 Pass** — reported by the student on 20 November 2026. The student also reported: location `me-central1` (Doha), rules **published**, test document removed. |
-| P8-F6-01 | Migration 3 on the phone with data | **Not run** |
-| P8-F7-01 … 06 | Sync, edits, reinstall/second phone, conflict, offline, unverified | **Not run** |
+| P8-F6-01 | Migration 3 on the phone with data | **Pass** — reported by the student on 20 November 2026: the new version opened on the phone with data; Home, Transactions, Budgets and Reports figures unchanged; Diagnostics all passed. |
+| P8-F7-01 | First sync: Sync now; the console holds the records | **Pass** — reported by the student on 20 November 2026: the app synced and the Firebase console shows the data. Not reported: the document counts per collection, the field comparison, and whether `version` stayed at 1 after a second Sync now. This is the first evidence that the published rules accept the app's writes. |
+| P8-F7-02 … 06 | Edits, reinstall/second phone, conflict, offline, unverified | **Not run** |
 | P8-F8-01 … 03 | Sign out, another account, Reset while signed in | **Not run** |
 | P8-F9-01 … 03 | Delete a **test** account: wrong password, success, offline | **Not run** |
 | P8-F10-01 … 02 | Export JSON; themes, largest font, TalkBack | **Not run** |
@@ -290,7 +291,7 @@ Cases: TESTING_STRATEGY.md §7.13 (Rules Playground) and §7.14 (phone). **None 
 ## Known limitations and open items
 
 - **Roadmap F2:** device tests P8-F2-01 … 10 passed on 20 November 2026 (P8-F2-10 with the limitation in its row). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
-- **Roadmap F5–F13:** the Firestore database exists (20 Nov 2026), but no sync has run against it yet; the rules are untested on Firebase: the Playground checks ownership only, accepted writes are shown by the phone sync (P8-F7-01), and **the refusals of bad data stay untested until the emulator tests** (Phase 9; the student chose not to bring them forward, 20 Nov 2026). Google and Apple sign-in are not implemented (D-117, D-118). The broader UI/UX redesign is not done (D-119). A conflict keeps the later edit; the other edit of the same record is replaced (counted and reported). A second account on the same phone does not sync the phone's data (D-114). Account deletion deletes documents from the app, so a very large cloud copy takes several batches.
+- **Roadmap F5–F13:** the Firestore database exists and the first sync succeeded (P8-F7-01, 20 Nov 2026); the rules on Firebase: the Playground checked ownership, the first sync showed that the app's writes are accepted, and **the refusals of bad data stay untested until the emulator tests** (Phase 9; the student chose not to bring them forward, 20 Nov 2026). Google and Apple sign-in are not implemented (D-117, D-118). The broader UI/UX redesign is not done (D-119). A conflict keeps the later edit; the other edit of the same record is replaced (counted and reported). A second account on the same phone does not sync the phone's data (D-114). Account deletion deletes documents from the app, so a very large cloud copy takes several batches.
 - **Roadmap F4:** a password reset ends the sessions on other phones (they are signed out quietly, within about an hour); Firebase's emails may land in spam. **The supervisor has not confirmed that both verification and reset are required (Q-P8-09)**; they follow the student's stated project direction (D-111).
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
