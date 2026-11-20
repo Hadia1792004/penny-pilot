@@ -101,8 +101,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   same answer for every address; supervisor confirmation of Q-P8-09 pending): `npm run check`
   passes and device tests P8-F4-01 … 07 passed on 20 November 2026. **F5–F13 (20 Nov 2026, the
   student's instruction to finish Phase 8; commits `ed2c29f` … `283054f`):** F5 — Firestore location `me-central1`
-  (Doha) decided, `firestore.rules` written; the database is **not created and the rules not
-  published** (console steps). F6–F10 implemented with automated tests — migration 3, the sync
+  (Doha) decided, `firestore.rules` written; the database **created** and the Rules Playground
+  ownership cases passed (20 Nov 2026; location `me-central1` (Doha) confirmed, rules published and the test document removed — reported by the student). F6–F10 implemented with automated tests — migration 3, the sync
   engine, Sync now, logout/Reset rules, account deletion, Export JSON (D-113 … D-116); **their
   device tests are not run**. F11 Google and F12 Apple sign-in **not implemented** (D-117, D-118);
   FR-UIX-01 in part (D-119). `npm run check` passes (117 suites, 1,984 tests).
