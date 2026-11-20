@@ -1,11 +1,14 @@
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import type { DbClient } from '@/db/client';
+import { setSetting } from '@/db/repositories/settingsRepository';
 import { ACCOUNT_PRIVACY_LINE } from '@/features/auth/components/AccountForm';
 import type { Account } from '@/features/auth/services/authService';
 import { createTransaction } from '@/features/transactions/services/transactionService';
 import { todayKey } from '@/lib/dates';
+import { darkColors } from '@/theme';
 import { renderApp } from '@/test/renderApp';
 
 /**
@@ -78,6 +81,13 @@ const type = async (label: string, text: string) => {
     await fireEvent.changeText(screen.getByLabelText(label), text);
   });
 };
+
+type HostElement = ReturnType<typeof screen.getByText>;
+
+/** The text colour of an element, or of the element showing `text`. */
+const colorOf = (target: string | HostElement) =>
+  StyleSheet.flatten((typeof target === 'string' ? screen.getByText(target) : target).props.style)
+    .color;
 
 async function openSettings() {
   await renderApp({
@@ -349,6 +359,7 @@ describe('Account screen', () => {
     ).toBeOnTheScreen();
     expect(modeTab('Create account')).toBeSelected();
     expect(screen.queryByText('Check your email')).toBeNull();
+    expect(screen.getByLabelText('Email').props.value).toBe(EMAIL);
     expect(screen.getByLabelText('Password').props.value).toBe(PASSWORD);
   });
 
@@ -385,5 +396,34 @@ describe('Account screen', () => {
 
     await waitFor(() => expect(screen).toHavePathname('/settings'));
     expect(screen.queryByLabelText('Email')).toBeNull();
+  });
+
+  it('uses the dark palette in the Dark theme, errors included (NFR-10)', async () => {
+    mockService.signIn.mockResolvedValueOnce({
+      ok: false,
+      failure: 'INVALID_CREDENTIALS',
+      message: 'Incorrect email address or password.',
+    });
+    await renderApp({
+      initialUrl: '/settings',
+      setup: async (client) => {
+        await setSetting(client, 'theme', 'dark', '2026-11-20T10:00:00Z');
+      },
+    });
+    await press('Sign in or create account');
+    await screen.findByLabelText('Email');
+
+    expect(colorOf(ACCOUNT_PRIVACY_LINE)).toBe(darkColors.textSecondary);
+    expect(colorOf('Email')).toBe(darkColors.textSecondary);
+
+    await press(/^Sign in$/);
+    expect(colorOf(await screen.findByText('Enter a valid email address.'))).toBe(darkColors.error);
+
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+    await press(/^Sign in$/);
+    expect(colorOf(await screen.findByText('Incorrect email address or password.'))).toBe(
+      darkColors.textPrimary,
+    );
   });
 });
