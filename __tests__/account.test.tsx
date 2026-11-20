@@ -21,6 +21,7 @@ jest.setTimeout(60_000);
 
 const EMAIL = 'hadia@example.com';
 const PASSWORD = 'correct horse battery';
+const VERIFIED: Account = { email: EMAIL, emailVerified: true };
 
 type FakeState = { available: boolean; account: Account | null };
 
@@ -40,6 +41,9 @@ jest.mock('@/features/auth/services/authService', () => {
       signIn: jest.fn(),
       signUp: jest.fn(),
       signOut: jest.fn(),
+      sendVerificationEmail: jest.fn(),
+      refreshVerification: jest.fn(),
+      requestPasswordReset: jest.fn(),
     },
   };
 });
@@ -51,6 +55,9 @@ const mockService = jest.requireMock<{
     signIn: jest.Mock;
     signUp: jest.Mock;
     signOut: jest.Mock;
+    sendVerificationEmail: jest.Mock;
+    refreshVerification: jest.Mock;
+    requestPasswordReset: jest.Mock;
   };
 }>('@/features/auth/services/authService').authService;
 const mockState = mockService.state;
@@ -61,8 +68,8 @@ beforeEach(() => {
   mockState.available = true;
   mockState.account = null;
   mockService.getAccount.mockClear();
-  mockService.signIn.mockReset().mockResolvedValue({ ok: true, email: EMAIL });
-  mockService.signUp.mockReset().mockResolvedValue({ ok: true, needsConfirmation: true });
+  mockService.signIn.mockReset().mockResolvedValue({ ok: true, account: VERIFIED });
+  mockService.signUp.mockReset().mockResolvedValue({ ok: true });
   mockService.signOut.mockReset().mockResolvedValue({ ok: true });
 });
 
@@ -134,7 +141,7 @@ describe('Settings → Account', () => {
   });
 
   it('signed in: the email and Sign out', async () => {
-    mockState.account = { email: EMAIL };
+    mockState.account = VERIFIED;
     await openSettings();
 
     expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
@@ -144,7 +151,7 @@ describe('Settings → Account', () => {
   });
 
   it('Sign out asks first; Cancel keeps the account', async () => {
-    mockState.account = { email: EMAIL };
+    mockState.account = VERIFIED;
     await openSettings();
     await screen.findByText(EMAIL);
 
@@ -158,7 +165,7 @@ describe('Settings → Account', () => {
   });
 
   it('signing out shows "Signed out" and changes no data on the phone', async () => {
-    mockState.account = { email: EMAIL };
+    mockState.account = VERIFIED;
     await renderApp({
       initialUrl: '/settings',
       setup: async (client) => {
@@ -280,7 +287,7 @@ describe('Account screen', () => {
       fireEvent.press(button);
       fireEvent.press(button);
     });
-    await act(async () => finish({ ok: true, email: EMAIL }));
+    await act(async () => finish({ ok: true, account: VERIFIED }));
 
     expect(mockService.signIn).toHaveBeenCalledTimes(1);
   });
@@ -301,37 +308,14 @@ describe('Account screen', () => {
     expect(mockService.signUp).not.toHaveBeenCalled();
   });
 
-  it('create account with email confirmation: "Check your email", then Sign in with the email kept', async () => {
+  it('create account: toast "Account created", back to Settings (D-111)', async () => {
     await openAccount();
     await act(async () => {
       await fireEvent.press(modeTab('Create account'));
     });
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
-
-    await press(/^Create account$/);
-
-    expect(await screen.findByText('Check your email')).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        `We sent a link to ${EMAIL}. Open it to confirm your account, then sign in here.`,
-      ),
-    ).toBeOnTheScreen();
-    expect(modeTab('Sign in')).toBeSelected();
-    expect(screen.getByLabelText('Email').props.value).toBe(EMAIL);
-    expect(screen.getByLabelText('Password').props.value).toBe('');
-    expect(screen).toHavePathname('/account');
-  });
-
-  it('create account without confirmation: toast "Account created", back to Settings', async () => {
-    mockService.signUp.mockResolvedValueOnce({ ok: true, needsConfirmation: false });
-    await openAccount();
-    await act(async () => {
-      await fireEvent.press(modeTab('Create account'));
-    });
-    await type('Email', EMAIL);
-    await type('Password', PASSWORD);
-    mockState.account = { email: EMAIL };
+    mockState.account = VERIFIED;
 
     await press(/^Create account$/);
 
@@ -358,7 +342,6 @@ describe('Account screen', () => {
       await screen.findByText('Too many attempts. Wait a few minutes and try again.'),
     ).toBeOnTheScreen();
     expect(modeTab('Create account')).toBeSelected();
-    expect(screen.queryByText('Check your email')).toBeNull();
     expect(screen.getByLabelText('Email').props.value).toBe(EMAIL);
     expect(screen.getByLabelText('Password').props.value).toBe(PASSWORD);
   });

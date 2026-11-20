@@ -10,7 +10,8 @@ import type { SecureKeyValueStore } from './secureSessionStorage';
  * SecureStore and a fake Identity Toolkit server behind `fetch`: the session is written only to
  * SecureStore, under SecureStore-safe keys and in chunks; it survives a restart, even offline;
  * signing out without internet removes it; failures give the right message and store nothing;
- * and nothing secret is logged.
+ * and nothing secret is logged. Verification and password-reset emails (D-111) go through the same
+ * fake server.
  */
 
 const CONFIG = {
@@ -22,6 +23,8 @@ const CONFIG = {
 const EMAIL = 'hadia@example.com';
 const PASSWORD = 'correct horse battery';
 const REFRESH_TOKEN = 'refresh-token-abcdefghijklmnopqrstuvwxyz';
+const UNVERIFIED = { email: EMAIL, emailVerified: false };
+const VERIFIED = { email: EMAIL, emailVerified: true };
 
 /** A JWT-shaped ID token; Firebase reads its claims on the phone but never checks the signature. */
 function idToken(uid: string, email: string): string {
@@ -50,14 +53,16 @@ const json = (body: unknown, status = 200) =>
 const serverError = (message: string) => json({ error: { code: 400, message, errors: [] } }, 400);
 
 /**
- * A tiny Identity Toolkit: sign-up, password sign-in and account lookup, with accounts kept in
- * memory. `online = false` makes every request fail like a phone without internet.
+ * A tiny Identity Toolkit: sign-up, password sign-in, account lookup and the verification and
+ * reset emails, with accounts kept in memory. `online = false` makes every request fail like a
+ * phone without internet. `emails` lists the emails "sent", by type and address.
  */
 function fakeServer() {
-  const accounts = new Map<string, { uid: string; password: string }>();
+  const accounts = new Map<string, { uid: string; password: string; verified?: boolean }>();
   const server = {
     online: true,
     requests: [] as string[],
+    emails: [] as { type: string; email: string }[],
     accounts,
     fetch: async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const url = String(input instanceof Request ? input.url : input);
@@ -103,7 +108,7 @@ function fakeServer() {
               {
                 localId: account.uid,
                 email,
-                emailVerified: false,
+                emailVerified: account.verified ?? false,
                 // A long profile, so the saved session is larger than one SecureStore chunk.
                 displayName: 'x'.repeat(2500),
                 providerUserInfo: [
@@ -116,6 +121,18 @@ function fakeServer() {
               },
             ],
           });
+        }
+        case 'accounts:sendOobCode': {
+          if (body.requestType === 'VERIFY_EMAIL') {
+            const [email] = [...accounts.keys()];
+            if (!email || typeof body.idToken !== 'string') return serverError('INVALID_ID_TOKEN');
+            server.emails.push({ type: 'VERIFY_EMAIL', email });
+            return json({ kind: 'identitytoolkit#GetOobConfirmationCodeResponse', email });
+          }
+          const email = String(body.email);
+          // Email enumeration protection: the same answer whether or not the address exists.
+          if (accounts.has(email)) server.emails.push({ type: 'PASSWORD_RESET', email });
+          return json({ kind: 'identitytoolkit#GetOobConfirmationCodeResponse', email });
         }
         default:
           return serverError('UNEXPECTED_REQUEST');
@@ -205,11 +222,11 @@ describe('the real Firebase Authentication on secure storage', () => {
 
     await expect(service.signUp({ email: EMAIL, password: PASSWORD })).resolves.toEqual({
       ok: true,
-      needsConfirmation: false,
     });
-    await expect(service.getAccount()).resolves.toEqual({ email: EMAIL });
+    await expect(service.getAccount()).resolves.toEqual(UNVERIFIED);
 
-    expect(server.requests).toEqual(['accounts:signUp', 'accounts:lookup']);
+    expect(server.requests).toEqual(['accounts:signUp', 'accounts:lookup', 'accounts:sendOobCode']);
+    expect(server.emails).toEqual([{ type: 'VERIFY_EMAIL', email: EMAIL }]);
     expect(server.accounts.has(EMAIL)).toBe(true);
     for (const key of store.values.keys()) {
       expect(key.startsWith(FIREBASE_KEY_PREFIX)).toBe(true);
@@ -236,7 +253,7 @@ describe('the real Firebase Authentication on secure storage', () => {
     server.online = false;
     const second = start(store, 'restart');
 
-    await expect(second.service.getAccount()).resolves.toEqual({ email: EMAIL });
+    await expect(second.service.getAccount()).resolves.toEqual(UNVERIFIED);
     expect(sessionKeys(store).length).toBeGreaterThan(0);
   });
 
@@ -251,7 +268,7 @@ describe('the real Firebase Authentication on secure storage', () => {
     stopListening();
     await service.signIn({ email: EMAIL, password: PASSWORD });
 
-    expect(seen).toEqual([null, { email: EMAIL }, null]);
+    expect(seen).toEqual([null, UNVERIFIED, null]);
   });
 
   it('signs in to an existing account', async () => {
@@ -262,9 +279,9 @@ describe('the real Firebase Authentication on secure storage', () => {
 
     await expect(service.signIn({ email: EMAIL, password: PASSWORD })).resolves.toEqual({
       ok: true,
-      email: EMAIL,
+      account: UNVERIFIED,
     });
-    await expect(service.getAccount()).resolves.toEqual({ email: EMAIL });
+    await expect(service.getAccount()).resolves.toEqual(UNVERIFIED);
   });
 
   it('signing out without internet still removes the session from the phone', async () => {
@@ -317,5 +334,84 @@ describe('the real Firebase Authentication on secure storage', () => {
       message: AUTH_FAILURE_MESSAGES.NETWORK,
     });
     expect(sessionKeys(store)).toEqual([]);
+  });
+});
+
+describe('verification and password reset on the real Firebase (D-111)', () => {
+  it('sees the verification once Firebase is asked again, and keeps it after a restart offline', async () => {
+    const store = memoryStore();
+    const first = start(store, 'verify');
+    await first.service.signUp({ email: EMAIL, password: PASSWORD });
+
+    await expect(first.service.refreshVerification()).resolves.toEqual({
+      ok: true,
+      account: UNVERIFIED,
+    });
+    const account = server.accounts.get(EMAIL);
+    if (account) account.verified = true; // The user opened the link on Firebase's page.
+    await expect(first.service.refreshVerification()).resolves.toEqual({
+      ok: true,
+      account: VERIFIED,
+    });
+    await expect(first.service.getAccount()).resolves.toEqual(VERIFIED);
+    await stop(first.auth.app);
+
+    server.online = false;
+    const second = start(store, 'verify');
+    await expect(second.service.getAccount()).resolves.toEqual(VERIFIED);
+  });
+
+  it('sends the verification email again; offline it gives the network message', async () => {
+    const { service } = start(memoryStore());
+    await service.signUp({ email: EMAIL, password: PASSWORD });
+
+    await expect(service.sendVerificationEmail()).resolves.toEqual({ ok: true });
+    expect(server.emails).toEqual([
+      { type: 'VERIFY_EMAIL', email: EMAIL },
+      { type: 'VERIFY_EMAIL', email: EMAIL },
+    ]);
+
+    server.online = false;
+    await expect(service.sendVerificationEmail()).resolves.toEqual({
+      ok: false,
+      failure: 'NETWORK',
+      message: AUTH_FAILURE_MESSAGES.NETWORK,
+    });
+    await expect(service.refreshVerification()).resolves.toEqual({
+      ok: false,
+      failure: 'NETWORK',
+      message: AUTH_FAILURE_MESSAGES.NETWORK,
+    });
+  });
+
+  it('signed out: nothing to verify, no email sent', async () => {
+    const { service } = start(memoryStore());
+
+    await expect(service.sendVerificationEmail()).resolves.toEqual({
+      ok: false,
+      failure: 'UNKNOWN',
+      message: AUTH_FAILURE_MESSAGES.UNKNOWN,
+    });
+    await expect(service.refreshVerification()).resolves.toEqual({ ok: true, account: null });
+    expect(server.emails).toEqual([]);
+  });
+
+  it('asks for a reset email while signed out: same answer for every address, nothing stored', async () => {
+    server.accounts.set(EMAIL, { uid: 'uid-1', password: PASSWORD });
+    const store = memoryStore();
+    const { service } = start(store);
+
+    await expect(service.requestPasswordReset({ email: EMAIL })).resolves.toEqual({
+      ok: true,
+      email: EMAIL,
+    });
+    await expect(service.requestPasswordReset({ email: 'nobody@example.com' })).resolves.toEqual({
+      ok: true,
+      email: 'nobody@example.com',
+    });
+
+    expect(server.emails).toEqual([{ type: 'PASSWORD_RESET', email: EMAIL }]);
+    expect(sessionKeys(store)).toEqual([]);
+    await expect(service.getAccount()).resolves.toBeNull();
   });
 });

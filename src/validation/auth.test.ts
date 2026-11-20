@@ -1,6 +1,6 @@
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '@/constants/limits';
 
-import { AUTH_MESSAGES, signInSchema, signUpSchema } from './auth';
+import { AUTH_MESSAGES, passwordResetSchema, signInSchema, signUpSchema } from './auth';
 
 /** Account rules (FR-AUTH-01, D-104). */
 
@@ -73,5 +73,19 @@ describe('signInSchema', () => {
   it('rejects anything that is not an object of two strings', () => {
     expect(signInSchema.safeParse(null).success).toBe(false);
     expect(signInSchema.safeParse({ email: 'a@b.com', password: 12345678 }).success).toBe(false);
+  });
+});
+
+describe('passwordResetSchema (D-111)', () => {
+  it('needs only the email, trimmed and lower-cased', () => {
+    expect(passwordResetSchema.parse({ email: '  Hadia@Example.COM ' })).toEqual({
+      email: 'hadia@example.com',
+    });
+  });
+
+  it.each(['', 'not-an-email', 'a@'])('rejects the email %p', (email) => {
+    expect(messages(passwordResetSchema.safeParse({ email }))).toEqual([
+      AUTH_MESSAGES.emailInvalid,
+    ]);
   });
 });

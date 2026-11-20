@@ -7,11 +7,13 @@ import { AuthProvider, useAuth } from './AuthProvider';
 
 /**
  * Account state (D-105; Firebase since D-108): unavailable without settings, otherwise read from
- * the saved session and kept current by auth events; sign-in, sign-up and sign-out update it;
- * listening stops when the provider goes away. The auth service is a recording fake.
+ * the saved session and kept current by auth events; sign-in, sign-up, sign-out and the
+ * verification check (D-111) update it; listening stops when the provider goes away. The auth
+ * service is a recording fake.
  */
 
 const EMAIL = 'hadia@example.com';
+const ACCOUNT: Account = { email: EMAIL, emailVerified: false };
 
 function fakeService(options: { available?: boolean; account?: Account | null } = {}) {
   let listener: (account: Account | null) => void = () => {};
@@ -23,9 +25,15 @@ function fakeService(options: { available?: boolean; account?: Account | null } 
       listener = next;
       return () => calls.push('stopListening');
     }),
-    signIn: jest.fn(async () => ({ ok: true as const, email: EMAIL })),
-    signUp: jest.fn(async () => ({ ok: true as const, needsConfirmation: true })),
+    signIn: jest.fn(async () => ({ ok: true as const, account: ACCOUNT })),
+    signUp: jest.fn(async () => ({ ok: true as const })),
     signOut: jest.fn(async () => ({ ok: true as const })),
+    sendVerificationEmail: jest.fn(async () => ({ ok: true as const })),
+    refreshVerification: jest.fn(async () => ({
+      ok: true as const,
+      account: { email: EMAIL, emailVerified: true },
+    })),
+    requestPasswordReset: jest.fn(async () => ({ ok: true as const, email: EMAIL })),
   };
   return { service, calls, emit: (account: Account | null) => listener(account) };
 }
@@ -49,11 +57,11 @@ describe('AuthProvider', () => {
   });
 
   it('reads a saved session: signed in with the email', async () => {
-    const { service } = fakeService({ account: { email: EMAIL } });
+    const { service } = fakeService({ account: ACCOUNT });
 
     const { result } = await renderAuth(service);
 
-    expect(result.current).toMatchObject({ status: 'signedIn', account: { email: EMAIL } });
+    expect(result.current).toMatchObject({ status: 'signedIn', account: ACCOUNT });
     expect(service.onAccountChange).toHaveBeenCalledTimes(1);
   });
 
@@ -63,13 +71,13 @@ describe('AuthProvider', () => {
   });
 
   it('follows auth events (e.g. a session that expired elsewhere)', async () => {
-    const { service, emit } = fakeService({ account: { email: EMAIL } });
+    const { service, emit } = fakeService({ account: ACCOUNT });
     const { result } = await renderAuth(service);
 
     await act(async () => emit(null));
     expect(result.current.status).toBe('signedOut');
 
-    await act(async () => emit({ email: 'other@example.com' }));
+    await act(async () => emit({ email: 'other@example.com', emailVerified: true }));
     expect(result.current).toMatchObject({ account: { email: 'other@example.com' } });
   });
 
@@ -81,7 +89,7 @@ describe('AuthProvider', () => {
       await result.current.signIn({ email: EMAIL, password: 'password1' });
     });
 
-    expect(result.current).toMatchObject({ status: 'signedIn', account: { email: EMAIL } });
+    expect(result.current).toMatchObject({ status: 'signedIn', account: ACCOUNT });
   });
 
   it('a failed sign-in leaves the user signed out', async () => {
@@ -100,8 +108,25 @@ describe('AuthProvider', () => {
     expect(result.current.status).toBe('signedOut');
   });
 
-  it('creating an account that needs confirmation stays signed out', async () => {
+  it('creating an account reads the new, unverified session (D-111)', async () => {
     const { service } = fakeService();
+    const { result } = await renderAuth(service);
+    jest.mocked(service.getAccount).mockResolvedValueOnce(ACCOUNT);
+
+    await act(async () => {
+      await result.current.signUp({ email: EMAIL, password: 'password1' });
+    });
+
+    expect(result.current).toMatchObject({ status: 'signedIn', account: ACCOUNT });
+  });
+
+  it('a failed sign-up leaves the user signed out', async () => {
+    const { service } = fakeService();
+    jest.mocked(service.signUp).mockResolvedValueOnce({
+      ok: false,
+      failure: 'EMAIL_IN_USE',
+      message: 'in use',
+    });
     const { result } = await renderAuth(service);
 
     await act(async () => {
@@ -109,23 +134,54 @@ describe('AuthProvider', () => {
     });
 
     expect(result.current.status).toBe('signedOut');
+    expect(service.getAccount).toHaveBeenCalledTimes(1);
   });
 
-  it('creating an account without confirmation reads the new session', async () => {
-    const { service } = fakeService();
-    jest.mocked(service.signUp).mockResolvedValueOnce({ ok: true, needsConfirmation: false });
+  it('a verification check that finds the email verified updates the account (D-111)', async () => {
+    const { service } = fakeService({ account: ACCOUNT });
     const { result } = await renderAuth(service);
-    jest.mocked(service.getAccount).mockResolvedValueOnce({ email: EMAIL });
 
     await act(async () => {
-      await result.current.signUp({ email: EMAIL, password: 'password1' });
+      await result.current.refreshVerification();
     });
 
-    expect(result.current).toMatchObject({ status: 'signedIn', account: { email: EMAIL } });
+    expect(result.current).toMatchObject({
+      status: 'signedIn',
+      account: { email: EMAIL, emailVerified: true },
+    });
+  });
+
+  it('a failed verification check changes nothing', async () => {
+    const { service } = fakeService({ account: ACCOUNT });
+    jest.mocked(service.refreshVerification).mockResolvedValueOnce({
+      ok: false,
+      failure: 'NETWORK',
+      message: 'offline',
+    });
+    const { result } = await renderAuth(service);
+
+    await act(async () => {
+      await result.current.refreshVerification();
+    });
+
+    expect(result.current).toMatchObject({ status: 'signedIn', account: ACCOUNT });
+  });
+
+  it('passes the verification email and the password reset through to the service', async () => {
+    const { service } = fakeService({ account: ACCOUNT });
+    const { result } = await renderAuth(service);
+
+    await act(async () => {
+      await result.current.sendVerificationEmail();
+      await result.current.requestPasswordReset({ email: EMAIL });
+    });
+
+    expect(service.sendVerificationEmail).toHaveBeenCalledTimes(1);
+    expect(service.requestPasswordReset).toHaveBeenCalledWith({ email: EMAIL });
   });
 
   it('signing out shows signed out', async () => {
-    const { service } = fakeService({ account: { email: EMAIL } });
+    const { service } = fakeService({ account: ACCOUNT });
     const { result } = await renderAuth(service);
 
     await act(async () => {

@@ -30,3 +30,6 @@ export const PASSWORD_MIN_LENGTH = 8;
  * password set on Firebase's own pages (F4) always works (D-110).
  */
 export const PASSWORD_MAX_BYTES = 72;
+
+/** Seconds before a verification or password-reset email can be sent again (D-111). */
+export const EMAIL_RESEND_COOLDOWN_SECONDS = 60;

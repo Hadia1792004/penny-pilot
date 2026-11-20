@@ -30,9 +30,13 @@ export type AuthStatus =
   | { status: 'signedIn'; account: Account };
 
 type AuthValue = AuthStatus & {
-  signIn: (input: unknown) => Promise<AuthResult<{ email: string }>>;
-  signUp: (input: unknown) => Promise<AuthResult<{ needsConfirmation: boolean }>>;
+  signIn: (input: unknown) => Promise<AuthResult<{ account: Account }>>;
+  signUp: (input: unknown) => Promise<AuthResult>;
   signOut: () => Promise<AuthResult>;
+  /** Email verification and password reset (D-111). */
+  sendVerificationEmail: () => Promise<AuthResult>;
+  refreshVerification: () => Promise<AuthResult<{ account: Account | null }>>;
+  requestPasswordReset: (input: unknown) => Promise<AuthResult<{ email: string }>>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -69,7 +73,7 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
   const signIn = useCallback(
     async (input: unknown) => {
       const result = await service.signIn(input);
-      if (result.ok) setState(statusOf({ email: result.email }));
+      if (result.ok) setState(statusOf(result.account));
       return result;
     },
     [service],
@@ -78,8 +82,8 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
   const signUp = useCallback(
     async (input: unknown) => {
       const result = await service.signUp(input);
-      // Signed in at once when no email confirmation is needed (always, on Firebase, until F4).
-      if (result.ok && !result.needsConfirmation) setState(statusOf(await service.getAccount()));
+      // Firebase signs a new account in at once, unverified (D-111).
+      if (result.ok) setState(statusOf(await service.getAccount()));
       return result;
     },
     [service],
@@ -91,9 +95,23 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
     return result;
   }, [service]);
 
+  const refreshVerification = useCallback(async () => {
+    const result = await service.refreshVerification();
+    if (result.ok) setState(statusOf(result.account));
+    return result;
+  }, [service]);
+
   const value = useMemo(
-    () => ({ ...state, signIn, signUp, signOut }),
-    [state, signIn, signUp, signOut],
+    () => ({
+      ...state,
+      signIn,
+      signUp,
+      signOut,
+      sendVerificationEmail: service.sendVerificationEmail,
+      refreshVerification,
+      requestPasswordReset: service.requestPasswordReset,
+    }),
+    [state, signIn, signUp, signOut, service, refreshVerification],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

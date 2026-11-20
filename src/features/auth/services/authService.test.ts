@@ -3,6 +3,7 @@ import { FirebaseError } from 'firebase/app';
 import {
   AUTH_FAILURE_MESSAGES,
   createAuthService,
+  type AccountInfo,
   type AuthApi,
   type AuthFailure,
 } from './authService';
@@ -27,21 +28,32 @@ const ID_TOKEN = 'id-token-should-never-leak';
 const firebaseError = (code: string, message = `Firebase: Error (${code}).`) =>
   new FirebaseError(code, message);
 
+const UNVERIFIED: AccountInfo = { email: EMAIL, emailVerified: false };
+
 function fakeApi() {
-  let listener: (email: string | null) => void = () => {};
+  let listener: (info: AccountInfo | null) => void = () => {};
   const api = {
-    createAccount: jest.fn(async (email: string, _password: string) => ({ email })),
-    signIn: jest.fn(async (email: string, _password: string) => ({ email })),
+    createAccount: jest.fn(async (email: string, _password: string): Promise<AccountInfo> => ({
+      email,
+      emailVerified: false,
+    })),
+    signIn: jest.fn(async (email: string, _password: string): Promise<AccountInfo> => ({
+      email,
+      emailVerified: false,
+    })),
     signOut: jest.fn(async () => undefined),
-    currentEmail: jest.fn(async (): Promise<string | null> => EMAIL),
-    onEmailChange: jest.fn((next: (email: string | null) => void) => {
+    currentAccount: jest.fn(async (): Promise<AccountInfo | null> => UNVERIFIED),
+    onAccountChange: jest.fn((next: (info: AccountInfo | null) => void) => {
       listener = next;
       return stop;
     }),
+    sendVerification: jest.fn(async () => undefined),
+    reloadAccount: jest.fn(async (): Promise<AccountInfo | null> => UNVERIFIED),
+    sendPasswordReset: jest.fn(async (_email: string) => undefined),
   } satisfies AuthApi;
   const stop = jest.fn();
   const service = createAuthService(() => api);
-  return { api, service, stop, emit: (email: string | null) => listener(email) };
+  return { api, service, stop, emit: (info: AccountInfo | null) => listener(info) };
 }
 
 let consoleCalls: unknown[][];
@@ -66,13 +78,32 @@ const failure = (code: AuthFailure) => ({
 });
 
 describe('sign-up', () => {
-  it('sends the trimmed, lower-cased email; Firebase signs the new account in at once', async () => {
+  it('sends the trimmed, lower-cased email, then the verification email (D-111)', async () => {
     const { api, service } = fakeApi();
 
     await expect(
       service.signUp({ email: ' Hadia@Example.com ', password: PASSWORD }),
-    ).resolves.toEqual({ ok: true, needsConfirmation: false });
+    ).resolves.toEqual({ ok: true });
     expect(api.createAccount).toHaveBeenCalledWith(EMAIL, PASSWORD);
+    expect(api.sendVerification).toHaveBeenCalledTimes(1);
+  });
+
+  it('still creates the account when the verification email fails (D-111)', async () => {
+    const { api, service } = fakeApi();
+    api.sendVerification.mockRejectedValueOnce(firebaseError('auth/too-many-requests'));
+
+    await expect(service.signUp({ email: EMAIL, password: PASSWORD })).resolves.toEqual({
+      ok: true,
+    });
+  });
+
+  it('sends no verification email when the account was not created', async () => {
+    const { api, service } = fakeApi();
+    api.createAccount.mockRejectedValueOnce(firebaseError('auth/email-already-in-use'));
+
+    await service.signUp({ email: EMAIL, password: PASSWORD });
+
+    expect(api.sendVerification).not.toHaveBeenCalled();
   });
 
   it('sends nothing for invalid input', async () => {
@@ -85,6 +116,7 @@ describe('sign-up', () => {
       failure('INVALID_INPUT'),
     );
     expect(api.createAccount).not.toHaveBeenCalled();
+    expect(api.sendVerification).not.toHaveBeenCalled();
   });
 
   it.each<[string, string, AuthFailure]>([
@@ -112,12 +144,12 @@ describe('sign-up', () => {
 });
 
 describe('sign-in', () => {
-  it('signs in and returns only the email, never a token', async () => {
+  it('signs in and returns only the email and its verification, never a token', async () => {
     const { api, service } = fakeApi();
 
     const result = await service.signIn({ email: ' Hadia@Example.com ', password: PASSWORD });
 
-    expect(result).toEqual({ ok: true, email: EMAIL });
+    expect(result).toEqual({ ok: true, account: UNVERIFIED });
     expect(JSON.stringify(result)).not.toMatch(/token/i);
     expect(api.signIn).toHaveBeenCalledWith(EMAIL, PASSWORD);
   });
@@ -128,18 +160,18 @@ describe('sign-in', () => {
 
     await expect(service.signIn({ email: EMAIL, password: long })).resolves.toEqual({
       ok: true,
-      email: EMAIL,
+      account: UNVERIFIED,
     });
     expect(api.signIn).toHaveBeenCalledWith(EMAIL, long);
   });
 
   it('falls back to the typed email when Firebase returns none', async () => {
     const { api, service } = fakeApi();
-    api.signIn.mockResolvedValueOnce({ email: null } as never);
+    api.signIn.mockResolvedValueOnce({ email: null, emailVerified: true });
 
     await expect(service.signIn({ email: EMAIL, password: PASSWORD })).resolves.toEqual({
       ok: true,
-      email: EMAIL,
+      account: { email: EMAIL, emailVerified: true },
     });
   });
 
@@ -206,21 +238,21 @@ describe('the signed-in account (D-105)', () => {
     expect(fakeApi().service.isAvailable()).toBe(true);
   });
 
-  it('reads the account from the saved session: only the email, never a token', async () => {
+  it('reads the account from the saved session: the email and its verification, no token', async () => {
     const { service } = fakeApi();
 
     const account = await service.getAccount();
 
-    expect(account).toEqual({ email: EMAIL });
+    expect(account).toEqual(UNVERIFIED);
     expect(JSON.stringify(account)).not.toMatch(/token/i);
   });
 
   it('is null when signed out, or when the session cannot be read', async () => {
     const { api, service } = fakeApi();
-    api.currentEmail.mockResolvedValueOnce(null);
+    api.currentAccount.mockResolvedValueOnce(null);
     await expect(service.getAccount()).resolves.toBeNull();
 
-    api.currentEmail.mockRejectedValueOnce(new Error('Keystore unavailable'));
+    api.currentAccount.mockRejectedValueOnce(new Error('Keystore unavailable'));
     await expect(service.getAccount()).resolves.toBeNull();
   });
 
@@ -229,12 +261,101 @@ describe('the signed-in account (D-105)', () => {
     const seen: unknown[] = [];
 
     const stopListening = service.onAccountChange((account) => seen.push(account));
-    emit(EMAIL);
+    emit(UNVERIFIED);
+    emit({ email: null, emailVerified: false });
     emit(null);
     stopListening();
 
-    expect(seen).toEqual([{ email: EMAIL }, null]);
+    expect(seen).toEqual([UNVERIFIED, null, null]);
     expect(stop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('email verification (D-111)', () => {
+  it('sends the verification email again', async () => {
+    const { api, service } = fakeApi();
+
+    await expect(service.sendVerificationEmail()).resolves.toEqual({ ok: true });
+    expect(api.sendVerification).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, unknown, AuthFailure]>([
+    ['too many emails', firebaseError('auth/too-many-requests'), 'RATE_LIMITED'],
+    ['no network', firebaseError('auth/network-request-failed'), 'NETWORK'],
+    ['no signed-in account', new Error('No signed-in account.'), 'UNKNOWN'],
+  ])('turns %s into its message when sending', async (_name, thrown, expected) => {
+    const { api, service } = fakeApi();
+    api.sendVerification.mockRejectedValueOnce(thrown);
+
+    await expect(service.sendVerificationEmail()).resolves.toEqual(failure(expected));
+  });
+
+  it('asks Firebase again and returns the account with its verification', async () => {
+    const { api, service } = fakeApi();
+    api.reloadAccount.mockResolvedValueOnce({ email: EMAIL, emailVerified: true });
+
+    await expect(service.refreshVerification()).resolves.toEqual({
+      ok: true,
+      account: { email: EMAIL, emailVerified: true },
+    });
+  });
+
+  it('returns no account when nobody is signed in', async () => {
+    const { api, service } = fakeApi();
+    api.reloadAccount.mockResolvedValueOnce(null);
+
+    await expect(service.refreshVerification()).resolves.toEqual({ ok: true, account: null });
+  });
+
+  it('offline, the check gives the network message', async () => {
+    const { api, service } = fakeApi();
+    api.reloadAccount.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(service.refreshVerification()).resolves.toEqual(failure('NETWORK'));
+  });
+});
+
+describe('password reset (D-111)', () => {
+  it('sends the reset email to the trimmed, lower-cased address', async () => {
+    const { api, service } = fakeApi();
+
+    await expect(service.requestPasswordReset({ email: ' Hadia@Example.com ' })).resolves.toEqual({
+      ok: true,
+      email: EMAIL,
+    });
+    expect(api.sendPasswordReset).toHaveBeenCalledWith(EMAIL);
+  });
+
+  it('sends nothing for an invalid address', async () => {
+    const { api, service } = fakeApi();
+
+    await expect(service.requestPasswordReset({ email: 'nope' })).resolves.toEqual(
+      failure('INVALID_INPUT'),
+    );
+    expect(api.sendPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it('answers the same for an address without an account', async () => {
+    const { api, service } = fakeApi();
+    api.sendPasswordReset.mockRejectedValueOnce(firebaseError('auth/user-not-found'));
+
+    await expect(service.requestPasswordReset({ email: EMAIL })).resolves.toEqual({
+      ok: true,
+      email: EMAIL,
+    });
+  });
+
+  it.each<[string, string, AuthFailure]>([
+    ['too many emails', 'auth/too-many-requests', 'RATE_LIMITED'],
+    ['no network', 'auth/network-request-failed', 'NETWORK'],
+    ['an address Firebase refuses', 'auth/invalid-email', 'INVALID_INPUT'],
+  ])('turns %s into its message', async (_name, code, expected) => {
+    const { api, service } = fakeApi();
+    api.sendPasswordReset.mockRejectedValueOnce(firebaseError(code));
+
+    await expect(service.requestPasswordReset({ email: EMAIL })).resolves.toEqual(
+      failure(expected),
+    );
   });
 });
 
@@ -254,6 +375,11 @@ describe('without Firebase settings', () => {
       failure('NOT_CONFIGURED'),
     );
     await expect(service.signIn({ email: EMAIL, password: PASSWORD })).resolves.toEqual(
+      failure('NOT_CONFIGURED'),
+    );
+    await expect(service.sendVerificationEmail()).resolves.toEqual(failure('NOT_CONFIGURED'));
+    await expect(service.refreshVerification()).resolves.toEqual(failure('NOT_CONFIGURED'));
+    await expect(service.requestPasswordReset({ email: EMAIL })).resolves.toEqual(
       failure('NOT_CONFIGURED'),
     );
   });
@@ -296,11 +422,17 @@ describe('secrets never reach the log or a message', () => {
     api.createAccount.mockRejectedValueOnce(firebaseError('auth/internal-error', serverText));
     api.signIn.mockRejectedValueOnce(new Error(`${ID_TOKEN} ${PASSWORD}`));
     api.signOut.mockRejectedValueOnce(firebaseError('auth/internal-error', serverText));
+    api.sendVerification.mockRejectedValueOnce(firebaseError('auth/internal-error', serverText));
+    api.reloadAccount.mockRejectedValueOnce(firebaseError('auth/internal-error', serverText));
+    api.sendPasswordReset.mockRejectedValueOnce(firebaseError('auth/internal-error', serverText));
 
     const results = [
       await service.signUp({ email: EMAIL, password: PASSWORD }),
       await service.signIn({ email: EMAIL, password: PASSWORD }),
       await service.signOut(),
+      await service.sendVerificationEmail(),
+      await service.refreshVerification(),
+      await service.requestPasswordReset({ email: EMAIL }),
     ];
 
     const everything = JSON.stringify({ results, consoleCalls });
@@ -312,6 +444,9 @@ describe('secrets never reach the log or a message', () => {
       ['Sign-up failed (UNKNOWN).'],
       ['Sign-in failed (UNKNOWN).'],
       ['Sign-out failed (UNKNOWN).'],
+      ['Sending the verification email failed (UNKNOWN).'],
+      ['Checking verification failed (UNKNOWN).'],
+      ['Password reset failed (UNKNOWN).'],
     ]);
   });
 });

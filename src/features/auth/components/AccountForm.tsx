@@ -1,22 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
-import { StyleSheet, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import {
-  AppText,
-  Button,
-  Card,
-  ErrorBanner,
-  Screen,
-  SegmentedControl,
-  TextField,
-} from '@/components/ui';
+import { AppText, Button, ErrorBanner, Screen, SegmentedControl, TextField } from '@/components/ui';
 import { PASSWORD_MIN_LENGTH } from '@/constants/limits';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
-import { spacing } from '@/theme';
 import { signInSchema, signUpSchema, type Credentials } from '@/validation/auth';
 
 type Mode = 'signIn' | 'signUp';
@@ -57,7 +47,6 @@ export function AccountForm() {
   const {
     control,
     handleSubmit,
-    setValue,
     clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<FormValues, unknown, Credentials>({
@@ -67,7 +56,6 @@ export function AccountForm() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const busy = isSubmitting || done !== null;
@@ -81,7 +69,6 @@ export function AccountForm() {
   const changeMode = (next: Mode) => {
     setMode(next);
     setBanner(null);
-    setSentTo(null);
     clearErrors();
   };
 
@@ -97,15 +84,8 @@ export function AccountForm() {
         return;
       }
       const result = await signUp(credentials);
-      if (!result.ok) {
-        setBanner(result.message);
-      } else if (result.needsConfirmation) {
-        setSentTo(credentials.email);
-        setMode('signIn');
-        setValue('password', '');
-      } else {
-        setDone('Account created');
-      }
+      if (result.ok) setDone('Account created');
+      else setBanner(result.message);
     })().finally(() => {
       submittingRef.current = false;
     });
@@ -131,16 +111,6 @@ export function AccountForm() {
         onChange={changeMode}
         accessibilityLabel="Sign in or create an account"
       />
-      {sentTo ? (
-        <Card style={styles.sent}>
-          <View accessible accessibilityRole="header">
-            <AppText variant="title">Check your email</AppText>
-          </View>
-          <AppText>
-            {`We sent a link to ${sentTo}. Open it to confirm your account, then sign in here.`}
-          </AppText>
-        </Card>
-      ) : null}
       <Controller
         control={control}
         name="email"
@@ -183,7 +153,3 @@ export function AccountForm() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  sent: { gap: spacing.xs },
-});

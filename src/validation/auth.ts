@@ -50,4 +50,7 @@ export const signInSchema = z.object({
   }),
 });
 
+/** Asking for a password-reset email: the same email rule (D-111). */
+export const passwordResetSchema = z.object({ email: emailSchema });
+
 export type Credentials = z.output<typeof signInSchema>;
