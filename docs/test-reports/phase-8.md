@@ -200,7 +200,7 @@ Need the student's Firebase project (a **Web app**; Authentication → Sign-in m
 | ID | Steps on the phone | Expected | Result |
 |---|---|---|---|
 | P8-F2-01 | Create account with a real email | Toast "Account created"; "Signed in as" the email; the account in Firebase console → Users | **Pass** — reported by the student on 20 November 2026: account created with the student's email address; toast "Account created", back on Settings with "Signed in as" the address; the account listed in Firebase console → Authentication → Users. No confirmation email, as expected until F4. |
-| P8-F2-02 | Sign out, sign in again | Toast "Signed in" | **Not run** |
+| P8-F2-02 | Sign out, sign in again | Toast "Signed in" | **Pass** — reported by the student on 20 November 2026: signed out (toast "Signed out"; Settings showed "Sign in or create account"), then signed in with the same account (toast "Signed in"; back on Settings with "Signed in as" the student's email address). |
 | P8-F2-03 | Close/reopen; force-stop; restart the phone | Still signed in | **Not run** |
 | P8-F2-04 | Wrong password; invalid email; empty password | The fixed messages | **Not run** |
 | P8-F2-05 | Create account with an address that already has one | "Couldn't create an account with this email. If you already have one, sign in." | **Not run** |
@@ -212,7 +212,7 @@ Need the student's Firebase project (a **Web app**; Authentication → Sign-in m
 
 ## Known limitations and open items
 
-- **Roadmap F2:** device tests P8-F2-02 … 08 not run (they need the student's Firebase project and `.env`). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
+- **Roadmap F2:** device tests P8-F2-03 … 08 not run (they need the student's Firebase project and `.env`). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.
 - The pre-migration copy `hisaab-backup-v1.db` is not encrypted, like the database; Reset deletes it.
