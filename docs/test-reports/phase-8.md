@@ -283,7 +283,9 @@ Cases: TESTING_STRATEGY.md §7.13 (Rules Playground) and §7.14 (phone). **None 
 | P8-F6-01 | Migration 3 on the phone with data | **Pass** — reported by the student on 20 November 2026: the new version opened on the phone with data; Home, Transactions, Budgets and Reports figures unchanged; Diagnostics all passed. |
 | P8-F7-01 | First sync: Sync now; the console holds the records | **Pass** — reported by the student on 20 November 2026: the app synced and the Firebase console shows the data. Not reported: the document counts per collection, the field comparison, and whether `version` stayed at 1 after a second Sync now. This is the first evidence that the published rules accept the app's writes. |
 | P8-F7-02 | Add, edit, delete a transaction; the console follows | **Pass** — reported by the student on 20 November 2026: the transaction's cloud document had `version` 1 after adding, 2 after editing and 3 after deleting. Not reported: the `deletedAt` value, and whether each upload was automatic or by Sync now. |
-| P8-F7-03 … 06 | Reinstall/second phone, conflict, offline, unverified | **Not run** |
+| P8-F7-03, 04 | Reinstall/second phone, conflict | **Not run** |
+| P8-F7-05 | Airplane mode: add a transaction, Sync now; then online again | **Pass** — reported by the student on 20 November 2026. The individual observations (the row and toast texts offline, the number of Sync now taps back online, the console document's `version`) were not reported separately. The app retries on Sync now, on returning to the foreground or after another change, not by itself when the connection returns. |
+| P8-F7-06 | Unverified account | **Not run** |
 | P8-F8-01 … 03 | Sign out, another account, Reset while signed in | **Not run** |
 | P8-F9-01 … 03 | Delete a **test** account: wrong password, success, offline | **Not run** |
 | P8-F10-01 … 02 | Export JSON; themes, largest font, TalkBack | **Not run** |
