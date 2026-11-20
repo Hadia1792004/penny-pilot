@@ -90,8 +90,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   the repository, `hisaab-safety-copies/2026-11-19-task4c-before-F0`, next to the project folder).
   **Firebase migration roadmap F0–F13** (`DEVELOPMENT_PHASES.md`, approved by the student 19 November
   2026): F0 (decision and documents) approved by the student and committed on 19 November 2026;
-  F1 (clean-up of the Task 4C work) done 19 November 2026 — `npm run check` passes. **F2 in
-  progress** (D-109; Option A — it also moved the Task 4B email accounts to Firebase): implemented
+  F1 (clean-up of the Task 4C work) done 19 November 2026 — `npm run check` passes. **F2
+  complete** (D-109; Option A — it also moved the Task 4B email accounts to Firebase): implemented
   with automated checks passing (commits `2dc7473` … `48a760d`), `@supabase/supabase-js`
   uninstalled; device tests P8-F2-01 … 10 passed on 20 November 2026 (`docs/test-reports/phase-8.md`;
   P8-F2-10 with a documented limitation). **F3–F13 planned, not
