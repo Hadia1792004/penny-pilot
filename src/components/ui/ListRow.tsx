@@ -14,13 +14,22 @@ type ListRowProps = {
   onPress?: () => void;
   /** Destructive action such as "Reset all data": label and icon in the error colour (§5.8). */
   destructive?: boolean;
+  /** A pressable row that cannot be used right now (e.g. during a resend wait): dimmed, ignored. */
+  disabled?: boolean;
 };
 
 /**
  * A single row in a grouped settings-style list: at least 64 dp tall (§2.3, D-43). The icons are
  * decorative, so TalkBack reads only the label and value.
  */
-export function ListRow({ icon, label, value, onPress, destructive = false }: ListRowProps) {
+export function ListRow({
+  icon,
+  label,
+  value,
+  onPress,
+  destructive = false,
+  disabled = false,
+}: ListRowProps) {
   const { colors } = useTheme();
   const accessibilityLabel = value ? `${label}, ${value}` : label;
   const content = (
@@ -51,8 +60,10 @@ export function ListRow({ icon, label, value, onPress, destructive = false }: Li
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
     >
       {content}
     </Pressable>
@@ -67,5 +78,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   pressed: { opacity: opacity.pressed },
+  disabled: { opacity: opacity.disabled },
   label: { flex: 1 },
 });

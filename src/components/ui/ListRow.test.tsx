@@ -9,7 +9,7 @@ import {
 import { StyleSheet } from 'react-native';
 
 import { touchEvent } from '@/test/press';
-import { lightColors, size, ThemeProvider } from '@/theme';
+import { lightColors, opacity as opacityTokens, size, ThemeProvider } from '@/theme';
 
 import { ListRow } from './ListRow';
 
@@ -86,6 +86,26 @@ describe('ListRow', () => {
     await fireEvent(row(), 'responderRelease', touchEvent());
     // Pressable keeps the pressed state for its minimum press duration (130 ms) after release.
     await waitFor(() => expect(opacity()).toBeUndefined());
+  });
+
+  it('a disabled row is dimmed, reported as disabled and ignores presses', async () => {
+    const onPress = jest.fn();
+    await render(
+      <ListRow
+        icon="mail-outline"
+        label="Resend verification email"
+        value="Resend in 45 s"
+        onPress={onPress}
+        disabled
+      />,
+      { wrapper: ThemeProvider },
+    );
+    const row = screen.getByRole('button', { name: 'Resend verification email, Resend in 45 s' });
+
+    expect(row).toBeDisabled();
+    expect(StyleSheet.flatten(row.props.style).opacity).toBe(opacityTokens.disabled);
+    await fireEvent.press(row);
+    expect(onPress).not.toHaveBeenCalled();
   });
 
   it('shows a destructive row in the error colour', async () => {
