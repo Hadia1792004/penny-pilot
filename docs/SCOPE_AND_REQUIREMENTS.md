@@ -181,7 +181,7 @@ Requirements as given by the supervisor. The provider is **Firebase** — Fireba
 | FR-AUTH-03 | Sign in with Apple. | Must (feasibility: Q-P8-09) — **not implemented**: needs the paid Apple Developer Program (D-118) |
 | FR-AUTH-04 | Email verification and password recovery, where specified. | Must (extent: Q-P8-09) |
 | FR-AUTH-05 | Log out. | Must (local data: Q-P8-05, provisionally D-114: the phone's data is kept) |
-| FR-AUTH-06 | Delete the account. | Must (local and cloud data: Q-P8-05) — implemented (D-114): the cloud copy and the account are deleted, the phone's data kept; device tests not run |
+| FR-AUTH-06 | Delete the account. | Must (local and cloud data: Q-P8-05) — implemented (D-114): the cloud copy and the account are deleted, the phone's data kept; device tests P8-F9-01 … 03 passed (20 Nov 2026) |
 
 ### 3.10 Cloud storage and synchronisation (SYNC) — added by D-97
 
