@@ -93,8 +93,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   F1 (clean-up of the Task 4C work) done 19 November 2026 — `npm run check` passes. **F2 in
   progress** (D-109; Option A — it also moved the Task 4B email accounts to Firebase): implemented
   with automated checks passing (commits `2dc7473` … `48a760d`), `@supabase/supabase-js`
-  uninstalled; device test P8-F2-09 (no `.env`) passed on 20 November 2026; left: device tests
-  P8-F2-01 … 08 and 10 (not run). **F3–F13 planned, not
+  uninstalled; device tests P8-F2-09 (no `.env`) and P8-F2-10 (Supabase session removal) passed
+  on 20 November 2026; left: device tests P8-F2-01 … 08 (not run). **F3–F13 planned, not
   implemented** — start each only after approval.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
