@@ -94,7 +94,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   complete** (D-109; Option A — it also moved the Task 4B email accounts to Firebase): implemented
   with automated checks passing (commits `2dc7473` … `48a760d`), `@supabase/supabase-js`
   uninstalled; device tests P8-F2-01 … 10 passed on 20 November 2026 (`docs/test-reports/phase-8.md`;
-  P8-F2-10 with a documented limitation). **F3–F13 planned, not
+  P8-F2-10 with a documented limitation). **F3 complete** (D-110: Sign in has no password upper limit,
+  Create account keeps 72 bytes; the password-policy error maps to "Choose a stronger password."):
+  `npm run check` passes and device test P8-F3-01 passed on 20 November 2026. **F4–F13 planned, not
   implemented** — start each only after approval.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`

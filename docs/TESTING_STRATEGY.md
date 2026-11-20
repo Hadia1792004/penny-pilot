@@ -353,6 +353,12 @@ TC-AUTH-01 … 09 were run on Supabase (D-104, D-105, device-verified 18 Novembe
 | P8-F2-09 | NFR-08 | Run the app with no `.env` | No Account group in Settings; the app is unchanged and makes no network call |
 | P8-F2-10 | D-109 (E2) | On the phone that was signed in on Supabase (TC-AUTH tests), install this version with the Firebase `.env` and open Settings | No error; signed out (the old Supabase session is not used and is removed) |
 
+**Roadmap F3 (D-110).** Automated: sign-in accepts a password over 72 bytes and sends it unchanged; Create account still refuses one ("Password is too long."); `auth/password-does-not-meet-requirements` → "Choose a stronger password."; the Account screen in the Dark theme; the email kept after a failed sign-up.
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-F3-01 | FR-AUTH-01, D-110 | After F3: sign out and sign in; wrong password, invalid email, empty password; Create account with an address that has an account; optionally a wrong password of 80+ characters on Sign in and on Create account | As P8-F2-02, 04 and 05; the long password gives "Incorrect email address or password." on Sign in and "Password is too long." on Create account |
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.
