@@ -78,6 +78,7 @@
           "^expo-sqlite$": "<rootDir>/__tests__/db/expoSqliteMock.ts",
           "^firebase/app$": "@firebase/app",
           "^firebase/auth$": "<rootDir>/node_modules/@firebase/auth/dist/rn/index.js",
+          "^firebase/firestore$": "<rootDir>/node_modules/@firebase/firestore/dist/index.cjs.js",
           "^@/assets/(.*)$": "<rootDir>/assets/$1",
           "^@/(.*)$": "<rootDir>/src/$1"
         }
@@ -117,6 +118,9 @@
         "lines": 85
       },
       "./src/features/reports/services/": {
+        "lines": 85
+      },
+      "./src/features/sync/services/": {
         "lines": 85
       },
       "./src/features/settings/services/": {
