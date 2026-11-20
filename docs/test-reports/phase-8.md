@@ -285,7 +285,7 @@ Cases: TESTING_STRATEGY.md §7.13 (Rules Playground) and §7.14 (phone). **None 
 | P8-F7-02 | Add, edit, delete a transaction; the console follows | **Pass** — reported by the student on 20 November 2026: the transaction's cloud document had `version` 1 after adding, 2 after editing and 3 after deleting. Not reported: the `deletedAt` value, and whether each upload was automatic or by Sync now. |
 | P8-F7-03, 04 | Reinstall/second phone, conflict | **Not run** |
 | P8-F7-05 | Airplane mode: add a transaction, Sync now; then online again | **Pass** — reported by the student on 20 November 2026. The individual observations (the row and toast texts offline, the number of Sync now taps back online, the console document's `version`) were not reported separately. The app retries on Sync now, on returning to the foreground or after another change, not by itself when the connection returns. |
-| P8-F7-06 | Unverified account | **Not run** |
+| P8-F7-06 | Unverified account | **Pass** — reported by the student on 20 November 2026: with a new, unverified test account the Sync now row was disabled, and the Firebase console had no data for that account. Not reported: the row's exact text, and whether sync resumed for the main account afterwards. |
 | P8-F8-01 … 03 | Sign out, another account, Reset while signed in | **Not run** |
 | P8-F9-01 … 03 | Delete a **test** account: wrong password, success, offline | **Not run** |
 | P8-F10-01 … 02 | Export JSON; themes, largest font, TalkBack | **Not run** |
