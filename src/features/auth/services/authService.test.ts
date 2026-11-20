@@ -90,6 +90,11 @@ describe('sign-up', () => {
   it.each<[string, string, AuthFailure]>([
     ['an address that already has an account', 'auth/email-already-in-use', 'EMAIL_IN_USE'],
     ['a weak password', 'auth/weak-password', 'WEAK_PASSWORD'],
+    [
+      "a password the project's policy refuses",
+      'auth/password-does-not-meet-requirements',
+      'WEAK_PASSWORD',
+    ],
     ['email sign-up switched off', 'auth/operation-not-allowed', 'SIGNUP_DISABLED'],
     ['sign-ups restricted to admins', 'auth/admin-restricted-operation', 'SIGNUP_DISABLED'],
     ['too many attempts', 'auth/too-many-requests', 'RATE_LIMITED'],

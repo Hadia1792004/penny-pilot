@@ -107,6 +107,8 @@ function classify(error: unknown): AuthFailure {
     case 'auth/email-already-in-use':
       return 'EMAIL_IN_USE';
     case 'auth/weak-password':
+    // The Firebase project's password policy asks for more than the app does (D-110).
+    case 'auth/password-does-not-meet-requirements':
       return 'WEAK_PASSWORD';
     case 'auth/invalid-email':
     case 'auth/missing-email':
