@@ -263,7 +263,7 @@ Implemented on 20 November 2026 in commits `ed2c29f` (decisions), `533f5da` (rul
 
 | # | Check | Result |
 |---|---|---|
-| F5-A1 | `firestore.rules` written (owner-only, verified email for writes, exact fields, next version, server time; default categories by fixed id) | Written; **not yet run on Firebase** (Rules Playground P8-F5-01 … 14 and the emulator are pending) |
+| F5-A1 | `firestore.rules` written (owner-only, verified email for writes, exact fields, next version, server time; default categories by fixed id) | Written; **not yet run on Firebase**. The Rules Playground can check ownership only (P8-F5-01 … 05, 14); the field-validation refusals **cannot be tested until the emulator tests** (Phase 9), because every simulated write is refused for its server time (TESTING_STRATEGY.md §7.13) |
 | F6-A1 | Migration 3: every existing migration, schema, self-test and DB test updated for version 3 (5 tables); `schema.test.ts` checks the migration 3 SQL against DATABASE_DESIGN.md §8.5; a populated version-2 database upgrades with every row unchanged; the archived-category triggers still stop the app | **Pass** |
 | F7-A1 | `__tests__/db/sync.test.ts` (real SQLite, two phones, a fake cloud with the rules' version check): first upload in the documented layout and never twice; a fresh phone and a reinstall get everything, defaults matched; first sign-in merges; edits and deletions travel; two edits — the later wins, counted; an edit beats a deletion; duplicate category names renamed alike; one budget per month; archived categories; a category deleted while in use comes back; Reset all data; invalid and waiting documents; offline and a lost reply; 1,000 transactions; the account claim; detaching | **Pass** — a bug found and fixed on the way: a phone's own new budget lost to the cloud's older one; the "cloud wins over an untouched row" rule now applies to seeded default categories only |
 | F7-A2 | `firestoreCloudStore.test.ts`, `firestoreClient.test.ts`, `SyncProvider.test.tsx`, `syncStatusText.test.ts`, `validation/sync.test.ts`; `authSession.test.ts` (verification needs a fresh token: the fake Identity Toolkit gained the token endpoint) | **Pass** |
@@ -279,7 +279,7 @@ Cases: TESTING_STRATEGY.md §7.13 (Rules Playground) and §7.14 (phone). **None 
 
 | ID | What | Result |
 |---|---|---|
-| F5 console | Create the database (`me-central1`, production mode), paste `firestore.rules`, run P8-F5-01 … 14, publish | **Not done** |
+| F5 console | Create the database (Standard, `(default)`, `me-central1`, production mode), paste `firestore.rules`, run P8-F5-01 … 05 and 14, publish | **Not done** |
 | P8-F6-01 | Migration 3 on the phone with data | **Not run** |
 | P8-F7-01 … 06 | Sync, edits, reinstall/second phone, conflict, offline, unverified | **Not run** |
 | P8-F8-01 … 03 | Sign out, another account, Reset while signed in | **Not run** |
@@ -290,7 +290,7 @@ Cases: TESTING_STRATEGY.md §7.13 (Rules Playground) and §7.14 (phone). **None 
 ## Known limitations and open items
 
 - **Roadmap F2:** device tests P8-F2-01 … 10 passed on 20 November 2026 (P8-F2-10 with the limitation in its row). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
-- **Roadmap F5–F13:** the Firestore database is not created yet, so no sync has run against Firebase; the rules are untested on Firebase (the Playground cannot make an allowed write; emulator tests are planned for Phase 9). Google and Apple sign-in are not implemented (D-117, D-118). The broader UI/UX redesign is not done (D-119). A conflict keeps the later edit; the other edit of the same record is replaced (counted and reported). A second account on the same phone does not sync the phone's data (D-114). Account deletion deletes documents from the app, so a very large cloud copy takes several batches.
+- **Roadmap F5–F13:** the Firestore database is not created yet, so no sync has run against Firebase; the rules are untested on Firebase: the Playground checks ownership only, accepted writes are shown by the phone sync (P8-F7-01), and **the refusals of bad data stay untested until the emulator tests** (Phase 9; the student chose not to bring them forward, 20 Nov 2026). Google and Apple sign-in are not implemented (D-117, D-118). The broader UI/UX redesign is not done (D-119). A conflict keeps the later edit; the other edit of the same record is replaced (counted and reported). A second account on the same phone does not sync the phone's data (D-114). Account deletion deletes documents from the app, so a very large cloud copy takes several batches.
 - **Roadmap F4:** a password reset ends the sessions on other phones (they are signed out quietly, within about an hour); Firebase's emails may land in spam. **The supervisor has not confirmed that both verification and reset are required (Q-P8-09)**; they follow the student's stated project direction (D-111).
 
 - **Task 2 device verification:** `VACUUM INTO ?` and the UUID expression are verified on Node's SQLite and, by DEV-17 in P8-09 (31/31, 18 November 2026), on the phone.

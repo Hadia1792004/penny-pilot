@@ -371,30 +371,29 @@ TC-AUTH-01 … 09 were run on Supabase (D-104, D-105, device-verified 18 Novembe
 | P8-F4-06 | NFR-07 | Airplane mode: Resend, I've verified, Forgot password? | "Couldn't connect…" each time |
 | P8-F4-07 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows, caption, button and card | Readable, nothing cut off; the waiting row read as disabled; the card announced |
 
-### 7.13 Cloud Firestore rules — Rules Playground (roadmap F5, D-112)
+### 7.13 Cloud Firestore set-up and rules — Rules Playground (roadmap F5, D-112)
 
-Run in Firebase console → Firestore Database → **Rules**, after pasting `firestore.rules` and **before publishing** (the Playground tests the rules in the editor). Authenticated cases: provider *password*, Firebase UID `test-owner`. **Limit:** a write the rules allow must carry `syncedAt` equal to the server's time, which the Playground cannot produce — so every *allowed* create or update is shown by the app's own sync on the phone (§7.14, P8-F7-01) and, later, by emulator tests (Phase 9). The Playground covers reads, deletes and refusals.
+**Creating the database** (Firebase console, checked against Firebase's documentation on 20 Nov 2026): **Databases & Storage → Firestore → Create database** → **Standard** edition (not Enterprise) → database ID **`(default)`** (the app uses the default database, and the free quota covers one database per project) → location **`me-central1` (Doha)** → **production mode** → Create. If the location cannot be chosen (the project's default Google Cloud location is already set) or the console asks for billing, stop: nothing is created. The location cannot be changed afterwards. No index is needed (the sync's `syncedAt` query uses the automatic single-field index). Leave App Check enforcement off.
 
-For the read, update and delete cases, first add one test document in **Data** (the console writes as an administrator): `users/test-owner/transactions/11111111-1111-4111-8111-111111111111` with `type` "expense", `amountMinor` 45000 (number), `categoryUid` "626409fb-058c-4d1c-88c9-b81f33ec21e2", `date` "2026-11-20", `note` null, `createdAt`/`updatedAt` "2026-11-20T10:00:00.000Z", `deletedAt` null, `version` 1 (number), `syncedAt` (timestamp, any). Delete it afterwards.
+**Rules:** Rules tab → replace everything with `firestore.rules` → run the cases below in **Rules Playground** (it tests the rules in the editor) → **Publish** (changes can take about a minute to apply).
+
+**What the Playground can and cannot show.** Every write the rules allow must carry `syncedAt` equal to the server's time of the write, which the Playground cannot produce, so **every simulated create or update is refused whatever its fields** — a Playground "Deny" for a write proves nothing about the field checks, and whether it can set the `email_verified` claim is not documented. The Playground therefore covers **ownership: reads, deletes and refused paths** (below). The rest is checked elsewhere:
+
+- **accepted writes** — by the app's own sync on the phone (§7.14, P8-F7-01: a wrongly refused write shows "Couldn't sync");
+- **refused bad data** (amounts, dates, notes, names, ids, extra or missing fields, versions, verified email) — **not tested until the emulator tests** (`@firebase/rules-unit-testing`, Phase 9, D-112 (6)); the app never sends such data, so the phone tests do not reach these rules.
+
+For the cases below, first add one test document in **Data** (the console writes as an administrator): `users/test-owner/transactions/11111111-1111-4111-8111-111111111111` with `type` "expense", `amountMinor` 45000 (number), `categoryUid` "626409fb-058c-4d1c-88c9-b81f33ec21e2", `date` "2026-11-20", `note` null, `createdAt`/`updatedAt` "2026-11-20T10:00:00.000Z", `deletedAt` null, `version` 1 (number), `syncedAt` (timestamp, any). Afterwards delete it **and check that no `users/test-owner` document or subcollection is left**. Authenticated cases: provider *password*, Firebase UID `test-owner`.
 
 | ID | Simulation | Path | Change | Expected |
 |---|---|---|---|---|
 | P8-F5-01 | get | `users/test-owner/transactions/1111…` | — | **Allow** |
 | P8-F5-02 | get | same | UID `someone-else`; then unauthenticated | **Deny** (both) |
 | P8-F5-03 | get | `users/test-owner`; `users/test-owner/notes/4444…` | — | **Deny** (both) |
-| P8-F5-04 | delete | `users/test-owner/transactions/1111…` | UID `someone-else`; unauthenticated | **Deny** (both) |
+| P8-F5-04 | delete | `users/test-owner/transactions/1111…` | UID `someone-else`; then unauthenticated | **Deny** (both) |
 | P8-F5-05 | delete | same | UID `test-owner` | **Allow** |
-| P8-F5-06 | create | `users/test-owner/transactions/5555…` | the test document's fields, **unverified** email (no `email_verified` claim) | **Deny** |
-| P8-F5-07 | create | `users/someone-else/transactions/5555…` | UID `test-owner`, `email_verified` true | **Deny** |
-| P8-F5-08 | create | transactions, `email_verified` true | each: `amountMinor` 0, 10000000000, 12.5; `type` "transfer" | **Deny** (each) |
-| P8-F5-09 | create | transactions, `email_verified` true | each: `date` "1999-12-31", "2026-13-01"; `note` "", " Lunch", 201 characters | **Deny** (each) |
-| P8-F5-10 | create | transactions, `email_verified` true | each: extra field `foo`; no `deletedAt`; document id `abc`; `categoryUid` "abc"; `version` 2 | **Deny** (each) |
-| P8-F5-11 | create | `users/test-owner/categories/6666…`, `email_verified` true | `name` 31 characters; `name` " Rent"; `color` "cat.black"; `isDefault` true with `defaultKey` "salary" at id `6666…` | **Deny** (each) |
-| P8-F5-12 | create | `users/test-owner/budgets/overall_2026-1` and `users/test-owner/budgets/abc_2026-11` | valid budget fields otherwise | **Deny** (both) |
-| P8-F5-13 | update | `users/test-owner/transactions/1111…`, `email_verified` true | `createdAt` changed; `version` 1 (not the next) | **Deny** (both) |
 | P8-F5-14 | get | `users/test-owner/budgets/overall_2026-11` | UID `someone-else` | **Deny** |
 
-Automated (Phase 9, D-112 (6)): the same cases plus every allowed write on the Firebase emulator with `@firebase/rules-unit-testing`.
+Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved to the emulator tests**: in the Playground they would be refused for the server-time reason alone.
 
 ### 7.14 Cloud sync, account deletion and JSON export (roadmap F6–F10, D-113 … D-116)
 
@@ -405,7 +404,7 @@ Automated (Phase 9, D-112 (6)): the same cases plus every allowed write on the F
 | ID | Req | Steps | Expected |
 |---|---|---|---|
 | P8-F6-01 | NFR-05, D-113 | Update the app on the phone that has data (migration 3); open every tab; Diagnostics | Figures unchanged; no error; Diagnostics all pass |
-| P8-F7-01 | FR-SYNC-01 | Verified account → Settings → Sync now | "Synced"; row shows "Synced <date, time>"; Firebase console → Firestore → `users/<uid>/categories`, `transactions`, `budgets` hold the records |
+| P8-F7-01 | FR-SYNC-01 | Verified account: **sign out and sign in once** (so the sign-in token carries the verification the rules check) → Settings → Sync now | "Synced"; row shows "Synced <date, time>"; Firebase console → Firestore → `users/<uid>/categories`, `transactions`, `budgets` hold the records |
 | P8-F7-02 | FR-SYNC-01 | Add, edit and delete a transaction; wait about 10 seconds (or Sync now) | The console shows the change (`version` up by 1; a deletion has `deletedAt`) |
 | P8-F7-03 | FR-SYNC-03, 04, FR-BAK-01 | Reinstall Expo Go's Hisaab (or a second phone) → sign in with the same account | All transactions, categories (renamed defaults included) and budgets come back |
 | P8-F7-04 | FR-SYNC-02 | Two phones (or reinstall + one): edit the same transaction differently on both, sync both | Both show the later edit; the toast mentions 1 record changed on two phones |
