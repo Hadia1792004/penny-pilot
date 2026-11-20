@@ -94,8 +94,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   progress** (D-109; Option A — it also moved the Task 4B email accounts to Firebase): implemented
   with automated checks passing (commits `2dc7473` … `48a760d`), `@supabase/supabase-js`
   uninstalled; device tests P8-F2-01 (create account), P8-F2-02 (sign out and in), P8-F2-03
-  (session persistence), P8-F2-09 (no `.env`) and P8-F2-10 (Supabase session removal) passed on
-  20 November 2026; left: device tests P8-F2-04 … 08 (not run). **F3–F13 planned, not
+  (session persistence), P8-F2-04 (sign-in errors), P8-F2-09 (no `.env`) and P8-F2-10 (Supabase
+  session removal) passed on 20 November 2026; left: device tests P8-F2-05 … 08 (not run). **F3–F13 planned, not
   implemented** — start each only after approval.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
