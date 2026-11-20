@@ -117,6 +117,17 @@ describe('sign-in', () => {
     expect(api.signIn).toHaveBeenCalledWith(EMAIL, PASSWORD);
   });
 
+  it('sends a password longer than the sign-up limit unchanged (D-110)', async () => {
+    const { api, service } = fakeApi();
+    const long = 'p'.repeat(200);
+
+    await expect(service.signIn({ email: EMAIL, password: long })).resolves.toEqual({
+      ok: true,
+      email: EMAIL,
+    });
+    expect(api.signIn).toHaveBeenCalledWith(EMAIL, long);
+  });
+
   it('falls back to the typed email when Firebase returns none', async () => {
     const { api, service } = fakeApi();
     api.signIn.mockResolvedValueOnce({ email: null } as never);

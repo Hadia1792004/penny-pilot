@@ -57,6 +57,13 @@ describe('signInSchema', () => {
     expect(signInSchema.parse({ email: 'a@b.com', password: 'short' }).password).toBe('short');
   });
 
+  it('has no upper limit (D-110)', () => {
+    const long = 'a'.repeat(PASSWORD_MAX_BYTES + 1);
+    const multiByte = 'é'.repeat(100); // 200 UTF-8 bytes
+    expect(signInSchema.parse({ email: 'a@b.com', password: long }).password).toBe(long);
+    expect(signInSchema.parse({ email: 'a@b.com', password: multiByte }).password).toBe(multiByte);
+  });
+
   it('asks for a password when it is empty', () => {
     expect(messages(signInSchema.safeParse({ email: 'a@b.com', password: '' }))).toEqual([
       AUTH_MESSAGES.passwordEmpty,

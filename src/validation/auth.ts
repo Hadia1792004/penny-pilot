@@ -25,19 +25,24 @@ const emailSchema = z
   .pipe(z.email({ message: AUTH_MESSAGES.emailInvalid }));
 
 /** A password is never trimmed: spaces are part of it. */
-const passwordSchema = z.string().refine((value) => utf8Bytes(value) <= PASSWORD_MAX_BYTES, {
-  message: AUTH_MESSAGES.passwordTooLong,
-});
+const passwordSchema = z.string();
 
-/** Creating an account: the minimum length applies. */
+/** Creating an account: the minimum length and the byte limit apply. */
 export const signUpSchema = z.object({
   email: emailSchema,
-  password: passwordSchema.refine((value) => value.length >= PASSWORD_MIN_LENGTH, {
-    message: AUTH_MESSAGES.passwordTooShort,
-  }),
+  password: passwordSchema
+    .refine((value) => utf8Bytes(value) <= PASSWORD_MAX_BYTES, {
+      message: AUTH_MESSAGES.passwordTooLong,
+    })
+    .refine((value) => value.length >= PASSWORD_MIN_LENGTH, {
+      message: AUTH_MESSAGES.passwordTooShort,
+    }),
 });
 
-/** Signing in: any non-empty password (an older account may predate the minimum). */
+/**
+ * Signing in: any non-empty password, of any length — an older account may predate the minimum,
+ * and a password set on Firebase's own pages may be longer than the sign-up limit (D-110).
+ */
 export const signInSchema = z.object({
   email: emailSchema,
   password: passwordSchema.refine((value) => value.length > 0, {

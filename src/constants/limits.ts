@@ -25,7 +25,8 @@ export const EMAIL_MAX_LENGTH = 254;
 export const PASSWORD_MIN_LENGTH = 8;
 
 /**
- * Longest password in UTF-8 bytes. The limit came from Supabase (bcrypt ignores anything after 72
- * bytes); it is kept unchanged with Firebase (D-108, F2 decision E4), to be reviewed in F3.
+ * Longest password in UTF-8 bytes, for a new account only. The limit came from Supabase (bcrypt
+ * ignores anything after 72 bytes) and is kept for Create account; Sign in has no upper limit, so a
+ * password set on Firebase's own pages (F4) always works (D-110).
  */
 export const PASSWORD_MAX_BYTES = 72;
