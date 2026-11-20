@@ -371,6 +371,56 @@ TC-AUTH-01 … 09 were run on Supabase (D-104, D-105, device-verified 18 Novembe
 | P8-F4-06 | NFR-07 | Airplane mode: Resend, I've verified, Forgot password? | "Couldn't connect…" each time |
 | P8-F4-07 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows, caption, button and card | Readable, nothing cut off; the waiting row read as disabled; the card announced |
 
+### 7.13 Cloud Firestore rules — Rules Playground (roadmap F5, D-112)
+
+Run in Firebase console → Firestore Database → **Rules**, after pasting `firestore.rules` and **before publishing** (the Playground tests the rules in the editor). Authenticated cases: provider *password*, Firebase UID `test-owner`. **Limit:** a write the rules allow must carry `syncedAt` equal to the server's time, which the Playground cannot produce — so every *allowed* create or update is shown by the app's own sync on the phone (§7.14, P8-F7-01) and, later, by emulator tests (Phase 9). The Playground covers reads, deletes and refusals.
+
+For the read, update and delete cases, first add one test document in **Data** (the console writes as an administrator): `users/test-owner/transactions/11111111-1111-4111-8111-111111111111` with `type` "expense", `amountMinor` 45000 (number), `categoryUid` "626409fb-058c-4d1c-88c9-b81f33ec21e2", `date` "2026-11-20", `note` null, `createdAt`/`updatedAt` "2026-11-20T10:00:00.000Z", `deletedAt` null, `version` 1 (number), `syncedAt` (timestamp, any). Delete it afterwards.
+
+| ID | Simulation | Path | Change | Expected |
+|---|---|---|---|---|
+| P8-F5-01 | get | `users/test-owner/transactions/1111…` | — | **Allow** |
+| P8-F5-02 | get | same | UID `someone-else`; then unauthenticated | **Deny** (both) |
+| P8-F5-03 | get | `users/test-owner`; `users/test-owner/notes/4444…` | — | **Deny** (both) |
+| P8-F5-04 | delete | `users/test-owner/transactions/1111…` | UID `someone-else`; unauthenticated | **Deny** (both) |
+| P8-F5-05 | delete | same | UID `test-owner` | **Allow** |
+| P8-F5-06 | create | `users/test-owner/transactions/5555…` | the test document's fields, **unverified** email (no `email_verified` claim) | **Deny** |
+| P8-F5-07 | create | `users/someone-else/transactions/5555…` | UID `test-owner`, `email_verified` true | **Deny** |
+| P8-F5-08 | create | transactions, `email_verified` true | each: `amountMinor` 0, 10000000000, 12.5; `type` "transfer" | **Deny** (each) |
+| P8-F5-09 | create | transactions, `email_verified` true | each: `date` "1999-12-31", "2026-13-01"; `note` "", " Lunch", 201 characters | **Deny** (each) |
+| P8-F5-10 | create | transactions, `email_verified` true | each: extra field `foo`; no `deletedAt`; document id `abc`; `categoryUid` "abc"; `version` 2 | **Deny** (each) |
+| P8-F5-11 | create | `users/test-owner/categories/6666…`, `email_verified` true | `name` 31 characters; `name` " Rent"; `color` "cat.black"; `isDefault` true with `defaultKey` "salary" at id `6666…` | **Deny** (each) |
+| P8-F5-12 | create | `users/test-owner/budgets/overall_2026-1` and `users/test-owner/budgets/abc_2026-11` | valid budget fields otherwise | **Deny** (both) |
+| P8-F5-13 | update | `users/test-owner/transactions/1111…`, `email_verified` true | `createdAt` changed; `version` 1 (not the next) | **Deny** (both) |
+| P8-F5-14 | get | `users/test-owner/budgets/overall_2026-11` | UID `someone-else` | **Deny** |
+
+Automated (Phase 9, D-112 (6)): the same cases plus every allowed write on the Firebase emulator with `@firebase/rules-unit-testing`.
+
+### 7.14 Cloud sync, account deletion and JSON export (roadmap F6–F10, D-113 … D-116)
+
+**Automated:** `__tests__/db/sync.test.ts` (real SQLite, a fake cloud with the rules' version check: first upload in the documented layout and never twice; a fresh phone and a reinstall get every record with defaults matched; first sign-in merges; edits, deletions, two edits (later wins, counted), edit over deletion, duplicate category names, one budget per month, archived categories, a deleted category in use, Reset all data, invalid and waiting documents, offline and a lost reply, 1,000 transactions, the account claim, detaching, migration 3); `accountDeletion.test.ts`; `jsonExport.test.ts`; `schema.test.ts` (migration 3 SQL = §8.5); `firestoreCloudStore.test.ts`, `firestoreClient.test.ts`, `SyncProvider.test.tsx`, `syncStatusText.test.ts`, `validation/sync.test.ts`; `authService.test.ts` and `authSession.test.ts` (re-authentication and deletion on the real Firebase build); route tests in `__tests__/account.test.tsx` and `__tests__/settings-export.test.tsx`.
+
+**On the phone** (needs the database and published rules of D-112, a verified account, and for P8-F7-03 a second phone or a reinstall):
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-F6-01 | NFR-05, D-113 | Update the app on the phone that has data (migration 3); open every tab; Diagnostics | Figures unchanged; no error; Diagnostics all pass |
+| P8-F7-01 | FR-SYNC-01 | Verified account → Settings → Sync now | "Synced"; row shows "Synced <date, time>"; Firebase console → Firestore → `users/<uid>/categories`, `transactions`, `budgets` hold the records |
+| P8-F7-02 | FR-SYNC-01 | Add, edit and delete a transaction; wait about 10 seconds (or Sync now) | The console shows the change (`version` up by 1; a deletion has `deletedAt`) |
+| P8-F7-03 | FR-SYNC-03, 04, FR-BAK-01 | Reinstall Expo Go's Hisaab (or a second phone) → sign in with the same account | All transactions, categories (renamed defaults included) and budgets come back |
+| P8-F7-04 | FR-SYNC-02 | Two phones (or reinstall + one): edit the same transaction differently on both, sync both | Both show the later edit; the toast mentions 1 record changed on two phones |
+| P8-F7-05 | NFR-07 | Airplane mode: add a transaction; Sync now; then online again | "Offline · will try again"; the app works; later the change uploads |
+| P8-F7-06 | D-113 | Unverified account | Row "Verify your email to sync", disabled; nothing in the console |
+| P8-F8-01 | FR-AUTH-05, D-114 | Sign out | Data stays on the phone; the console still has the cloud copy |
+| P8-F8-02 | D-114 | Another account signs in on the same phone | Row "Off for this account" and the caption; nothing uploaded to the other account |
+| P8-F8-03 | FR-SET-03, D-114 | Signed in: Reset all data (the dialog mentions the cloud copy); sync | Phone reset; the console's documents are marked deleted; defaults restored |
+| P8-F9-01 | FR-AUTH-06 | **A test account only:** Settings → Delete account → wrong password → Delete | "Incorrect email address or password."; nothing deleted |
+| P8-F9-02 | FR-AUTH-06 | Same test account: correct password → Delete | "Account deleted"; back on Settings signed out; the console shows no `users/<uid>` documents and no user in Authentication; the phone's data is still there |
+| P8-F9-03 | NFR-07 | Airplane mode: Delete account | The offline message; the account still exists |
+| P8-F10-01 | FR-SET-05 | Settings → Export JSON → save or share | `hisaab-data-<date>.json` opens as text with the format header, categories, transactions and budgets; Export CSV still works |
+| P8-F10-02 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows and the Delete account screen | Readable; statuses read as words; disabled rows announced as disabled |
+
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.

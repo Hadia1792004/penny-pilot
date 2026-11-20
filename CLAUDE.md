@@ -99,8 +99,13 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   `npm run check` passes and device test P8-F3-01 passed on 20 November 2026. **F4 complete** (D-111:
   verification email after sign-up, Settings rows to resend and check, Forgot password? with the
   same answer for every address; supervisor confirmation of Q-P8-09 pending): `npm run check`
-  passes and device tests P8-F4-01 … 07 passed on 20 November 2026. **F5–F13 planned, not
-  implemented** — start each only after approval.
+  passes and device tests P8-F4-01 … 07 passed on 20 November 2026. **F5–F13 (20 Nov 2026, the
+  student's instruction to finish Phase 8; commits `ed2c29f` … `283054f`):** F5 — Firestore location `me-central1`
+  (Doha) decided, `firestore.rules` written; the database is **not created and the rules not
+  published** (console steps). F6–F10 implemented with automated tests — migration 3, the sync
+  engine, Sync now, logout/Reset rules, account deletion, Export JSON (D-113 … D-116); **their
+  device tests are not run**. F11 Google and F12 Apple sign-in **not implemented** (D-117, D-118);
+  FR-UIX-01 in part (D-119). `npm run check` passes (117 suites, 1,984 tests).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -171,7 +176,7 @@ app/                     Expo Router routes — every file here is a screen
   (tabs)/                The five tabs and their _layout.tsx
   transaction/           new.tsx (modal), [id].tsx
   categories/            index.tsx, new.tsx, [id].tsx
-  welcome.tsx, about.tsx, account.tsx (D-105), +not-found.tsx
+  welcome.tsx, about.tsx, account.tsx (D-105), account-delete.tsx (D-114), +not-found.tsx
 src/components/ui/       Design system: AppText, Button, IconButton, Icon, Card, TextField,
                          AmountInput, SegmentedControl, Chip, StatusChip, ProgressBar,
                          EmptyState, ErrorBanner, Toast, Sheet, Dialog, ListRow, Screen,
@@ -188,10 +193,12 @@ src/features/reports/    services/reportService.ts (loadReport — D-86), hooks/
                          formatShareTenths)
 src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
-                         migrations/ (001_initial.ts, 002_sync_groundwork.ts — D-101, index.ts),
+                         migrations/ (001_initial.ts, 002_sync_groundwork.ts — D-101,
+                         003_cloud_sync.ts — D-113, index.ts),
                          migrationBackup.ts + migrationBackupFiles.ts (pre-migration copy — D-101),
                          seed.ts (frozen defaults — D-56),
-                         repositories/ (settings, category, transaction), errors.ts (user messages)
+                         repositories/ (settings, category, transaction, budget, sync — D-113,
+                         export — D-116), errors.ts (user messages)
 src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-18, 31 checks
                          with AC since Phase 8), expoSelfTestDatabase.ts, historySeed.ts (1,000 test
                          transactions — D-67), screenTiming.ts (NFR-17 timing — D-103) — Diagnostics,
@@ -199,7 +206,8 @@ src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV
 src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
                          ThemeSettingProvider (applies the saved theme — D-91),
                          OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion()),
-                         AuthProvider (useAuth(): unavailable / signedOut / signedIn — D-105)
+                         AuthProvider (useAuth(): unavailable / signedOut / signedIn — D-105),
+                         SyncProvider (useSync(): status, syncNow, pause — D-115)
 src/features/auth/       services/ (Firebase since D-108/D-109: firebaseConfig: `.env` Web app
                          settings, refuses service-account keys; firebaseClient: getFirebaseAuth,
                          created once on first use, removes the old Supabase session;
@@ -208,10 +216,15 @@ src/features/auth/       services/ (Firebase since D-108/D-109: firebaseConfig: 
                          getReactNativePersistence; authService: email sign-up/in/out, getAccount,
                          onAccountChange, verification email, reload, password reset on
                          firebaseAuthApi — D-104, D-105, D-109, D-111), hooks/useCooldown (60 s
-                         resend wait), components/AccountForm (Forgot password?)
+                         resend wait), components/AccountForm (Forgot password?),
+                         DeleteAccountForm (D-114)
+src/features/sync/       services/ (syncService: download/upload, conflict rule — D-113;
+                         firestoreClient, firestoreCloudStore (Firestore adapter), syncErrors,
+                         accountDeletion — D-114), syncStatusText (D-115)
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
-                         exportService, shareFile — D-94), hooks/ (useThemeSetting, useResetAllData,
-                         useExportCsv), components/ThemeSheet
+                         exportService, shareFile — D-94; jsonExportService — D-116), hooks/
+                         (useThemeSetting, useResetAllData, useExportCsv, useExportJson),
+                         components/ThemeSheet
 src/features/transactions/ services/transactionService.ts, hooks/ (useTransactionData — useAsyncData,
                          useDashboard), components/TransactionForm.tsx (React Hook Form + Zod)
 src/features/categories/ categoryVisual.ts (stored icon/colour → typed UI values)
@@ -229,6 +242,7 @@ __tests__/               Route-level tests (navigation, screens, fonts, dark the
 __tests__/db/            Real-SQLite tests (Jest project `db`, D-54); nodeClient.ts is the only
                          user of node:sqlite
 assets/images/           Icon, adaptive icon, splash, favicon
+firestore.rules          Cloud Firestore security rules (D-112; pasted into the console)
 docs/                    Planning documents and test-reports/phase-N.md
 ```
 

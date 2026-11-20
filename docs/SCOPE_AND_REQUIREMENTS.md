@@ -168,35 +168,35 @@ App lock / biometrics · database encryption · multiple currencies or currency 
 | FR-SET-02 | Open Manage Categories. | Must |
 | FR-SET-03 | **Reset all data**: after two confirmations, delete all transactions, budgets, and custom categories and restore default categories to their original state; theme is kept. | Must |
 | FR-SET-04 | About screen: app name, version, purpose, technology summary, developer acknowledgement, data-storage notice (not encrypted; uninstalling can delete data). *(The supervisor acknowledgement was removed by D-96, pending supervisor review.)* | Must |
-| FR-SET-05 | Export all transactions to a CSV file and open the Android share sheet. Also meets D-97 requirement 11 (user-accessible data export) unless the supervisor asks for more (Q-P8-08). | Could |
+| FR-SET-05 | Export all transactions to a CSV file and open the Android share sheet. Also meets D-97 requirement 11 (user-accessible data export) unless the supervisor asks for more (Q-P8-08). Since D-116 also **Export JSON**: every live category, transaction and budget. | Could |
 
 ### 3.9 Accounts and authentication (AUTH) — added by D-97
 
-Requirements as given by the supervisor. The provider is **Firebase** — Firebase Authentication and Cloud Firestore (D-108, answering Q-P8-01; it supersedes Supabase, D-104). How each requirement is met still depends on the open decisions Q-P8-02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). **Status (20 Nov 2026):** FR-AUTH-01 and FR-AUTH-05 were built and device-tested on Supabase (D-104, D-105) and moved to Firebase in roadmap F2 (D-109; automated checks pass; device tests P8-F2-01 … 10 passed on 20 November 2026); FR-AUTH-04 (email verification and password reset) is implemented in roadmap F4 (D-111; device tests P8-F4-01 … 07 passed on 20 November 2026; whether both are required awaits the supervisor, Q-P8-09); FR-AUTH-02, 03 and 06 are planned, not implemented.
+Requirements as given by the supervisor. The provider is **Firebase** — Firebase Authentication and Cloud Firestore (D-108, answering Q-P8-01; it supersedes Supabase, D-104). How each requirement is met still depends on the open decisions Q-P8-02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). **Status (20 Nov 2026):** FR-AUTH-01, 04 and 05 are implemented and device-tested on Firebase (D-109 … D-111); FR-AUTH-06 and FR-SYNC-01 … 04 / FR-BAK-01 are implemented with automated tests (D-113 … D-116) — their device tests need the Firestore database of D-112 (location `me-central1`, Doha), not yet created; FR-AUTH-02 and 03 are not implemented (D-117, D-118).
 
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-AUTH-01 | Create an account and sign in with email and password. | Must |
-| FR-AUTH-02 | Sign in with Google. | Must (feasibility: Q-P8-09) |
-| FR-AUTH-03 | Sign in with Apple. | Must (feasibility: Q-P8-09) |
+| FR-AUTH-02 | Sign in with Google. | Must (feasibility: Q-P8-09) — **not implemented**: needs a native module and a development build (D-117) |
+| FR-AUTH-03 | Sign in with Apple. | Must (feasibility: Q-P8-09) — **not implemented**: needs the paid Apple Developer Program (D-118) |
 | FR-AUTH-04 | Email verification and password recovery, where specified. | Must (extent: Q-P8-09) |
-| FR-AUTH-05 | Log out. | Must (local data: Q-P8-05) |
-| FR-AUTH-06 | Delete the account. | Must (local and cloud data: Q-P8-05) |
+| FR-AUTH-05 | Log out. | Must (local data: Q-P8-05, provisionally D-114: the phone's data is kept) |
+| FR-AUTH-06 | Delete the account. | Must (local and cloud data: Q-P8-05) — implemented (D-114): the cloud copy and the account are deleted, the phone's data kept; device tests not run |
 
 ### 3.10 Cloud storage and synchronisation (SYNC) — added by D-97
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Cloud Firestore, D-108; offline: Q-P8-02) — planned, not implemented |
-| FR-SYNC-02 | Changes made on different phones are combined by a documented conflict rule. | Must (rule: Q-P8-04) |
-| FR-SYNC-03 | After uninstalling and reinstalling, the user's data returns when they sign in again. | Must (existing data: Q-P8-03) |
-| FR-SYNC-04 | After signing in on another phone, the user's data is available there. | Must |
+| FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Cloud Firestore in Doha, D-108, D-112; offline: Q-P8-02) — implemented (D-113, D-115); device tests not run |
+| FR-SYNC-02 | Changes made on different phones are combined by a documented conflict rule. | Must (rule: Q-P8-04, provisionally D-113) — implemented; device tests not run |
+| FR-SYNC-03 | After uninstalling and reinstalling, the user's data returns when they sign in again. | Must (existing data: Q-P8-03, provisionally D-113: merge) — implemented; device tests not run |
+| FR-SYNC-04 | After signing in on another phone, the user's data is available there. | Must — implemented (D-113); device tests not run |
 
 ### 3.11 Backup and restore (BAK) — added by D-97
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-BAK-01 | Back up the user's data and restore it. | Must (form: Q-P8-06) |
+| FR-BAK-01 | Back up the user's data and restore it. | Must (form: Q-P8-06, provisionally D-116: the cloud copy is the backup; no restore-from-file) — implemented through sync; device tests not run |
 
 ### 3.12 Home month navigation and UI/UX (DSH, UIX) — added by D-97
 
@@ -204,7 +204,7 @@ Requirements as given by the supervisor. The provider is **Firebase** — Fireba
 |---|---|---|
 | FR-DSH-08 | Home can move between months by swiping; the same action is also available without a swipe gesture for TalkBack users (NFR-10). Implemented in Phase 8 task 1 (D-100). | Must |
 | FR-DSH-09 | Home shows the available balance, income and expenses for the selected month. Implemented in Phase 8 task 1: the current month keeps the all-time balance (BR-01); a past month shows its end-of-month balance (D-100). | Must (Q-P8-07 provisionally answered by D-100) |
-| FR-UIX-01 | Improve the UI/UX with an original design inspired by professional finance apps such as Spendee, without copying their name, artwork or layout. | Must (screens and criteria: Q-P8-10) |
+| FR-UIX-01 | Improve the UI/UX with an original design inspired by professional finance apps such as Spendee, without copying their name, artwork or layout. | Must (screens and criteria: Q-P8-10) — **in part** (D-119): new Phase 8 screens only; the redesign needs a specification |
 
 ---
 
