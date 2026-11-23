@@ -108,8 +108,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   FR-UIX-01 in part (D-119). `npm run check` passes (117 suites, 1,984 tests).
   **D-123 (22 Nov 2026):** account deletion recovery — sync gate, deletion order, persistent
   deletion stages, Settings notice (Try again / Keep my account), metadata-preserving cloud
-  restore, recreated-document conflict rule; `forgetCloudCopy` removed. Automated checks only;
-  **device tests not run** (`TESTING_STRATEGY.md` §7.15).
+  restore, recreated-document conflict rule; `forgetCloudCopy` removed. **D-123 amendment
+  (23 Nov 2026):** deletion and restore never run at the same time (`SyncGate.tryExclusive()`;
+  a second one is refused with a busy message). `npm run check` passes (127 suites, 2,202 tests).
+  Automated checks only; **device tests not run** (`TESTING_STRATEGY.md` §7.15, incl. P8-D123-09).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

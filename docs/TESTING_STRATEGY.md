@@ -425,6 +425,8 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 
 **Automated:** `__tests__/db/accountDeletion.test.ts` (real SQLite, the fake cloud: success; wrong password; no confirmation; offline in each collection and part-way; Try again; a legacy started marker; the app stopped before any delete, during transactions, budgets and categories, after the cloud copy, and after Firebase deleted the account — each followed by opening the file again; recent sign-in once and twice; account failures never taken for a deletion; waiting for a running sync; another phone uploading during the deletion, documents that keep appearing, and a document uploaded after the last check (the known limitation); held rows, guest and other-account files untouched; Keep my account after a partial and a complete deletion, a deletion not yet uploaded, another phone's deletion, another phone editing or deleting during the restore, a deletion after the restore, repeating the restore, a missing and a newer cloud document, an earlier uploaded deletion, the app stopped during the restore, offline, unverified, held rows and ids), `__tests__/db/sync.test.ts` (`decide` and two phones for documents deleted and created again), `src/features/sync/services/syncGate.test.ts`, `src/providers/SyncProvider.test.tsx` (gate, remount, paused while a stage is set), `__tests__/account.test.tsx` and `__tests__/profiles.test.tsx` (the Settings card, Try again, Keep my account with its progress dialog, failures, dark theme; the marker kept after sign-in).
 
+**Deletion and restore one at a time:** `accountDeletion.test.ts` (Keep my account while a deletion runs, a deletion while the restore runs, two restores at once, Keep after a finished deletion, the gate free again afterwards), `syncGate.test.ts` (`tryExclusive`) and `__tests__/account.test.tsx` (Back from Try again, then Keep my account).
+
 **On the phone** (a **test** account only — never the main account; two phones for P8-D123-06):
 
 | ID | Req | Steps | Expected |
@@ -437,6 +439,59 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-D123-06 | D-123 | Two phones, same test account: phone B edits a transaction while phone A runs Keep my account; sync both | Both show the later edit |
 | P8-D123-07 | D-123 (8) | After P8-D123-01 on a phone that was offline while deleting the account elsewhere: open it online | Signed out (Firebase's own sign-out); the account's file is not opened |
 | P8-D123-08 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the card, its dialogs and the Delete account texts | Readable; header announced; buttons labelled; nothing cut off |
+| P8-D123-09 | D-123 | Test account with a stage set (as in 02): Try again → password → Delete; while "Deleting your account…" shows, Android Back, then Keep my account → Keep account | "Your account deletion or restore is still running. Wait for it to finish."; no progress dialog stays open; the deletion then ends as usual ("Account deleted", console empty) |
+
+### 7.16 Rebrand to Penny-Pilot (D-120)
+
+**Automated:** `src/theme/contrast.test.ts` (the documented ratios for the new palette, both themes), `src/theme/colors.test.ts`, `src/components/common/common.test.tsx` (a long category name hyphenates), and the route tests that show the app name.
+
+**On the phone** (Expo Go shows its own launcher icon and package, so P8-D120-05 needs a development or release build):
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D120-01 | D-120 (1) | Open Home, Settings, About, Account, Delete account (test account) and, after Log out, Welcome | "Penny-Pilot" wherever the app's name appears; "Hisaab" in none of the app's texts |
+| P8-D120-02 | D-120 (3), NFR-10 | Light and Dark theme: Home, Transactions, Budgets, Reports, Settings, a dialog and a toast | The navy and amber palette; amounts, buttons, chips and captions readable; nothing faint |
+| P8-D120-03 | D-120 (6), NFR-11 | Manage Categories and the Add Transaction category grid, with a long name (e.g. "Transportation"), at the default and the largest font size | A long name breaks with a hyphen or fits; never split mid-word without one |
+| P8-D120-04 | D-120 (5) | After installing this build over the previous one: the data, the theme, the signed-in account; Export CSV and Export JSON | Data, theme and sign-in unchanged (the slug is kept, so Expo Go keeps the data); file names still `hisaab-transactions-*.csv` and `hisaab-data-*.json` |
+| P8-D120-05 | D-120 (2), (4) | **Development or release build only (Phase 10):** launcher icon, adaptive icon, splash in both themes, the installed package | The supplied coin logo; splash on navy `#0A1230` in both themes; package `com.ziaships.pennypilot` |
+
+### 7.17 Welcome with accounts, guest mode and Log out (D-121)
+
+**Automated:** `__tests__/account.test.tsx` ("Welcome and the account (D-121)"), `__tests__/welcome.test.tsx`, `__tests__/navigation.test.tsx`, `src/features/settings/services/settingsService.test.ts`.
+
+**On the phone** (test accounts only — never the main account):
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D121-01 | FR-ONB-01, D-121 (2) | Signed out, with `.env`: close and reopen the app | Welcome: logo, "Penny-Pilot", "Every rupee, accounted for.", **Log in**, **Create account**, **Continue without account**, caption "Without an account, your data stays on this phone. You can log in or create an account later in Settings." |
+| P8-D121-02 | FR-AUTH-01, D-121 (3) | Welcome → Log in → sign in with a verified test account | Account opens on Sign in; after signing in Home opens; Back does not return to Account or Welcome |
+| P8-D121-03 | FR-AUTH-01, D-121 (3) | Welcome → Create account with a new test address | Account opens on Create account; after creating it Home opens |
+| P8-D121-04 | FR-ONB-02, D-121 (4) | Welcome → Continue without account; open Settings | Home; Settings shows **Log in** and **Create account**; no data deleted |
+| P8-D121-05 | D-121 (1) | Signed in: close and reopen; force-stop and reopen | Home directly, no Welcome |
+| P8-D121-06 | FR-AUTH-05, D-121 (4) | Settings → Log out → Cancel; then Log out → Log out | Cancel changes nothing; dialog "Log out?" · "Your data stays on this phone."; the row reads "Logging out…"; toast "Logged out"; Welcome shows |
+| P8-D121-07 | D-121 (3), D-105 | Guest: Settings → Log in → sign in | Back on Settings, signed in (not Home) |
+| P8-D121-08 | D-121 (2) | Start Metro with `EXPO_NO_DOTENV=1` (`.env` not moved or edited) and log out first | Welcome offers only **Continue without account**, caption "Your data stays on this phone." |
+| P8-D121-09 | NFR-10, NFR-11 | Light and Dark, the largest font, TalkBack on Welcome | Readable, nothing cut off; the logo is skipped by TalkBack; the name is read as a header; the three buttons are labelled |
+
+### 7.18 Guest data protection and profile isolation (D-122)
+
+**Automated:** `__tests__/db/migration004.test.ts`, `src/db/profileDatabase.test.ts`, `src/db/trackedClient.test.ts`, `src/components/common/ProfileStatusView.test.tsx`, `__tests__/db/heldRecords.test.ts`, `__tests__/heldRecords.test.tsx`, `__tests__/profiles.test.tsx`, `__tests__/profileQueue.test.tsx`, `__tests__/db/lintRules.test.ts`, DEV-19 in `selfTests.test.ts`.
+
+**On the phone.** Before starting: with the main account signed in, Sync now, then Export JSON and Export CSV and keep the files off the phone (the counts are the reference for P8-D122-04). Use two verified **test** accounts, A and B; the main account is only signed in to check that its data is unchanged. The cases assume the phone's `hisaab.db` belongs to the main account (the state after P8-F7-03).
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D122-01 | D-122 (1), (4) | Main account signed in: Settings → Log out | Welcome shows the note "Data from your account stays with that account. Log in to see it." |
+| P8-D122-02 | D-122 (1) | Continue without account; look at Home and Transactions; then Log in from Settings with the main account and Log out again | The guest starts empty (13 default categories, no transactions); none of the main account's records; the Welcome note does not show again |
+| P8-D122-03 | FR-SYNC-03, D-122 (1) | As the guest add a transaction; then log in with test account A and Sync now | A sees none of the guest's records (it starts with the defaults and fills by download); console: the guest's transaction is not under A's `users/<uid>` |
+| P8-D122-04 | D-122 (1) | Log out of A; log in with the main account | The main account's records equal the counts exported before the test; neither the guest's nor A's records appear |
+| P8-D122-05 | D-122 (2) | Switch profiles from Settings (log in, log out) and from Welcome | "Opening your data…" with a spinner while it switches; Back does nothing meanwhile; lands on Settings (logged in from Settings), Home (from Welcome), Welcome (after Log out) |
+| P8-D122-06 | D-122 (1) | Change the theme, then log in and out | The theme stays the same in every profile |
+| P8-D122-07 | D-122 (6), FR-SET-03 | As the guest: Reset all data; then log in with the main account | Only the guest's data is reset; the main account's records are unchanged |
+| P8-D122-08 | D-122 (3), (4) | **Only if the phone held records at the upgrade** (Settings shows "N records stay on this phone only."): open one; delete one that was uploaded before | The caption "This record stays on this phone only. Changes aren't synced."; the delete dialog says "This deletes it on this phone only. A copy may remain in your cloud copy and on your other phones."; toast "Deleted on this phone only". If nothing is held: not applicable (covered by the automated held-record tests) |
+| P8-D122-09 | D-122 (6) | Diagnostics → Run database self-tests | All pass, including DEV-19 |
+| P8-D122-10 | D-122 | Repeat P8-F7-01 … 06, P8-F8-01 … 03, P8-F9-01 … 03 and P8-F10-01 … 02 (§7.14) with test account B | As in §7.14, except where D-122 supersedes D-114: another account has its own file, so P8-F8-02's "Off for this account" no longer applies |
+| P8-D122-11 | NFR-10, NFR-11 | Light and Dark, the largest font, TalkBack on the loading view, the Welcome note and (if any) the held-record caption and Settings count | Readable; the loading view is announced as progress; nothing cut off |
 
 ## 8. Smoke test (run after every merge to `main`)
 
