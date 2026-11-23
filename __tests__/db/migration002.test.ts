@@ -140,7 +140,7 @@ describe('DBT-MIG-04: a populated version-1 database upgrades with its data unch
     const { client } = await populatedVersion1();
     const before = await snapshot(client);
 
-    await expect(runMigrations(client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(3);
+    await expect(runMigrations(client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(4);
 
     expect(await snapshot(client)).toEqual(before);
     expect(before.transactions).toHaveLength(1006);

@@ -65,9 +65,9 @@ describe('runSelfTests', () => {
     expect(report.cleanedUp).toBe(true);
   });
 
-  it('defines DEV-01 to DEV-18 in order (DEV-17 and DEV-18 for migration 2, D-101)', () => {
+  it('defines DEV-01 to DEV-19 in order (DEV-17 and DEV-18 for migration 2, D-101; DEV-19 D-122)', () => {
     expect(SELF_TESTS.map((test) => test.id)).toEqual(
-      Array.from({ length: 18 }, (_, i) => `DEV-${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 19 }, (_, i) => `DEV-${String(i + 1).padStart(2, '0')}`),
     );
   });
 

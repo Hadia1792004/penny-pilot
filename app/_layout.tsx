@@ -4,10 +4,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { AuthProvider } from '@/providers/AuthProvider';
+import { APP_NAME } from '@/constants/app';
+import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 import { DatabaseProvider } from '@/providers/DatabaseProvider';
 import { DataVersionProvider } from '@/providers/DataVersionProvider';
 import { OnboardingProvider, useOnboarding } from '@/providers/OnboardingProvider';
+import { ProfileDatabaseProvider } from '@/providers/ProfileDatabaseProvider';
 import { SyncProvider } from '@/providers/SyncProvider';
 import { ThemeSettingProvider } from '@/providers/ThemeSettingProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
@@ -31,8 +33,10 @@ function hideSplashOnDatabaseError(status: 'ready' | 'error') {
 }
 
 /**
- * Root layout: loads the fonts, opens the database and reads the saved theme and the onboarding
- * flag (APP_ARCHITECTURE.md §3.1), then provides the theme, database and toasts to the whole app.
+ * Root layout: loads the fonts, opens the device database and reads the saved theme and the
+ * onboarding flag (APP_ARCHITECTURE.md §3.1), then opens the profile's database (the guest's or
+ * the signed-in account's, D-122) and provides the theme, database and toasts to the whole app.
+ * Toasts sit above the profile, so a message survives switching profiles.
  */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -56,11 +60,13 @@ export default function RootLayout() {
           <OnboardingProvider onReady={hideSplash}>
             <DataVersionProvider>
               <AuthProvider>
-                <SyncProvider>
-                  <ToastProvider>
-                    <RootStack />
-                  </ToastProvider>
-                </SyncProvider>
+                <ToastProvider>
+                  <ProfileDatabaseProvider>
+                    <SyncProvider>
+                      <RootStack />
+                    </SyncProvider>
+                  </ProfileDatabaseProvider>
+                </ToastProvider>
               </AuthProvider>
             </DataVersionProvider>
           </OnboardingProvider>
@@ -71,13 +77,16 @@ export default function RootLayout() {
 }
 
 /**
- * Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). Until
- * Get Started is tapped only Welcome is reachable; afterwards Welcome is not (D-58), so a link to
- * it opens Home and Back never returns to it.
+ * Root stack: the tab navigator plus modal and pushed screens (UI_UX_AND_BRANDING.md §4). Signed
+ * out, until the user continues without an account or signs in, only Welcome and Account are
+ * reachable; afterwards Welcome is not (D-58, D-121), so a link to it opens Home and Back never
+ * returns to it. A restored session always opens the app, even if the flag was never saved.
  */
 function RootStack() {
   const theme = useTheme();
   const { complete } = useOnboarding();
+  const auth = useAuth();
+  const inApp = complete || auth.status === 'signedIn';
 
   return (
     <NavigationThemeProvider value={toNavigationTheme(theme)}>
@@ -92,7 +101,7 @@ function RootStack() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
-        <Stack.Protected guard={complete} redirectTo="/welcome">
+        <Stack.Protected guard={inApp} redirectTo="/welcome">
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
             name="transaction/new"
@@ -102,15 +111,16 @@ function RootStack() {
           <Stack.Screen name="categories/index" options={{ title: 'Manage categories' }} />
           <Stack.Screen name="categories/new" options={{ title: 'New category' }} />
           <Stack.Screen name="categories/[id]" options={{ title: 'Edit category' }} />
-          <Stack.Screen name="about" options={{ title: 'About Hisaab' }} />
-          <Stack.Screen name="account" options={{ title: 'Account' }} />
+          <Stack.Screen name="about" options={{ title: `About ${APP_NAME}` }} />
           <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
           {/* Development only: the screen itself also redirects in a release build. */}
           <Stack.Screen name="diagnostics" options={{ title: 'Diagnostics' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!complete}>
+        <Stack.Protected guard={!inApp}>
           <Stack.Screen name="welcome" options={{ headerShown: false }} />
         </Stack.Protected>
+        {/* Sign in / create account: from Welcome (D-121) and from Settings (D-105). */}
+        <Stack.Screen name="account" options={{ title: 'Account' }} />
         <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
       </Stack>
     </NavigationThemeProvider>

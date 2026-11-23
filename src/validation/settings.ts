@@ -12,9 +12,13 @@ export const themeSchema = z.enum(['system', 'light', 'dark']);
 
 export type ThemeSetting = z.infer<typeof themeSchema>;
 
+/** Whether Welcome's one-time note about account data was shown (D-122). */
+export const profileNoticeShownSchema = z.enum(['0', '1']);
+
 export const SETTING_SCHEMAS = {
   onboarding_complete: onboardingCompleteSchema,
   theme: themeSchema,
+  profile_notice_shown: profileNoticeShownSchema,
 } as const;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;

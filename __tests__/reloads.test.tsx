@@ -19,7 +19,9 @@ jest.setTimeout(60_000);
 type Counts = { home: number; transactions: number; budgets: number; reports: number };
 
 let spies: Record<keyof Counts, jest.SpyInstance>;
-let onAppState: (state: string) => void = () => {};
+// Every listener hears the change (data refresh and sync both listen, D-122).
+let appStateListeners: ((state: string) => void)[] = [];
+const onAppState = (state: string) => appStateListeners.forEach((listener) => listener(state));
 
 const counts = (): Counts => ({
   home: spies.home.mock.calls.length,
@@ -67,8 +69,9 @@ const oneEach = (before: Counts): Counts => ({
 });
 
 beforeEach(async () => {
+  appStateListeners = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-    onAppState = listener as (state: string) => void;
+    appStateListeners.push(listener as (state: string) => void);
     return { remove: () => {} };
   });
   spies = {

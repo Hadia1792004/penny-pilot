@@ -27,6 +27,15 @@ jest.mock('./AuthProvider', () => ({ useAuth: () => mockAuth }));
 const mockDb = { name: 'db' };
 jest.mock('./DatabaseProvider', () => ({ useDb: () => mockDb }));
 jest.mock('./DataVersionProvider', () => ({ useDataVersion: () => mockVersion }));
+const mockRelease = jest.fn();
+const mockProfile: {
+  selection: { role: { kind: 'guest' } | { kind: 'account'; uid: string } };
+  holdProfile: jest.Mock;
+} = {
+  selection: { role: { kind: 'account', uid: 'uid-1' } },
+  holdProfile: jest.fn(() => mockRelease),
+};
+jest.mock('./ProfileDatabaseProvider', () => ({ useProfile: () => mockProfile }));
 jest.mock('@/features/sync/services/firestoreClient', () => ({ getFirebaseFirestore: () => null }));
 jest.mock('@/db/repositories/syncRepository', () => ({
   hasPendingChanges: jest.fn(async () => true),
@@ -61,6 +70,9 @@ beforeEach(() => {
   mockAuth.status = 'signedIn';
   mockAuth.account = { email: 'hadia@example.com', emailVerified: true };
   mockAuth.getAccountUid = () => 'uid-1';
+  mockProfile.selection = { role: { kind: 'account', uid: 'uid-1' } };
+  mockProfile.holdProfile.mockClear();
+  mockRelease.mockClear();
   mockVersion.version = 0;
   mockVersion.bump.mockClear();
   createStore = jest.fn(() => store);
@@ -85,6 +97,63 @@ describe('SyncProvider', () => {
     });
     expect(result.current.status).toEqual({ state: 'off' });
     expect(createStore).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the guest profile', { kind: 'guest' } as const],
+    ["another account's profile", { kind: 'account', uid: 'uid-2' } as const],
+  ])('signed in but on %s it never syncs (D-122)', async (_case, role) => {
+    mockProfile.selection = { role };
+    const { result } = await renderSync();
+
+    await act(async () => {
+      await expect(result.current.syncNow()).resolves.toEqual({ ok: false, reason: 'off' });
+    });
+    expect(result.current.status).toEqual({ state: 'off' });
+    expect(createStore).not.toHaveBeenCalled();
+    expect(engine.claimSyncAccount).not.toHaveBeenCalled();
+    expect(engine.syncNow).not.toHaveBeenCalled();
+  });
+
+  it("holds the profile's database for the whole run, network included (D-122)", async () => {
+    let finish: (value: unknown) => void = () => {};
+    engine.syncNow.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { result } = await renderSync();
+    await waitFor(() => expect(engine.syncNow).toHaveBeenCalledTimes(1));
+
+    // While the sync waits for the network, the hold is taken and not released.
+    expect(mockProfile.holdProfile).toHaveBeenCalledTimes(1);
+    expect(mockRelease).not.toHaveBeenCalled();
+
+    await act(async () =>
+      finish({ downloaded: 0, uploaded: 0, conflicts: 0, skipped: 0, held: 0 }),
+    );
+    await waitFor(() => expect(result.current.status.state).toBe('idle'));
+    expect(mockRelease).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the hold when the sync fails', async () => {
+    engine.syncNow.mockRejectedValueOnce(new SyncError('offline'));
+    const { result } = await renderSync();
+
+    await waitFor(() => expect(result.current.status.state).toBe('failed'));
+    expect(mockProfile.holdProfile).toHaveBeenCalledTimes(1);
+    expect(mockRelease).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no hold when it does not run', async () => {
+    mockAuth.status = 'signedOut';
+    const { result } = await renderSync();
+
+    await act(async () => {
+      await result.current.syncNow();
+    });
+    expect(mockProfile.holdProfile).not.toHaveBeenCalled();
   });
 
   it('with an unverified email it waits for verification and sends nothing', async () => {

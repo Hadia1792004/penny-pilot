@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { AppText, Card, Dialog, ErrorBanner, ListRow, Screen } from '@/components/ui';
-import { APP_VERSION } from '@/constants/app';
+import { APP_NAME, APP_VERSION } from '@/constants/app';
 import { EMAIL_RESEND_COOLDOWN_SECONDS } from '@/constants/limits';
 import { useCooldown } from '@/features/auth/hooks/useCooldown';
+import { HELD_RECORD_MESSAGES, keptOnPhoneText } from '@/features/sync/heldRecordText';
+import { useKeptOnPhoneCount } from '@/features/sync/hooks/useHeldStatus';
 import { SYNC_MESSAGES, syncOutcomeMessage, syncStatusLabel } from '@/features/sync/syncStatusText';
 import { THEME_LABELS, ThemeSheet } from '@/features/settings/components/ThemeSheet';
 import { useExportCsv } from '@/features/settings/hooks/useExportCsv';
@@ -13,6 +15,7 @@ import { useResetAllData } from '@/features/settings/hooks/useResetAllData';
 import { useThemeSetting } from '@/features/settings/hooks/useThemeSetting';
 import { ShareUnavailableError } from '@/features/settings/services/shareFile';
 import { useAuth } from '@/providers/AuthProvider';
+import { useProfile } from '@/providers/ProfileDatabaseProvider';
 import { useSync } from '@/providers/SyncProvider';
 import { useToast } from '@/providers/ToastProvider';
 import type { ThemePreference } from '@/theme';
@@ -28,7 +31,10 @@ type ResetStep = 'closed' | 'first' | 'second';
 export default function SettingsScreen() {
   const { showToast } = useToast();
   const auth = useAuth();
+  const profile = useProfile();
   const sync = useSync();
+  // Records that stay on this phone only (D-122); only an account's database can hold any.
+  const keptOnPhone = useKeptOnPhoneCount(profile.selection.role.kind === 'account');
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [sendingVerification, setSendingVerification] = useState(false);
@@ -68,14 +74,19 @@ export default function SettingsScreen() {
     }
   };
 
-  // Sign out (FR-AUTH-05, D-105): works offline and changes no data on this phone.
+  // Log out (FR-AUTH-05, D-105, D-121, D-122): works offline and changes no data; the guest's
+  // database opens and Welcome shows again. On failure the user stays signed in here.
   const confirmSignOut = async () => {
     setConfirmingSignOut(false);
     if (signingOut) return;
     setSigningOut(true);
     try {
+      profile.expectSwitch({ toast: 'Logged out', onboarding: 'restart' });
       const result = await auth.signOut();
-      showToast(result.ok ? 'Signed out' : result.message);
+      if (!result.ok) {
+        profile.cancelSwitch();
+        showToast(result.message);
+      }
     } finally {
       setSigningOut(false);
     }
@@ -207,8 +218,9 @@ export default function SettingsScreen() {
                 />
                 <ListRow
                   icon="log-out-outline"
-                  label="Sign out"
-                  value={signingOut ? 'Signing out…' : undefined}
+                  label="Log out"
+                  value={signingOut ? 'Logging out…' : undefined}
+                  disabled={signingOut}
                   onPress={() => {
                     if (!signingOut) setConfirmingSignOut(true);
                   }}
@@ -221,21 +233,33 @@ export default function SettingsScreen() {
                 />
               </>
             ) : (
-              <ListRow
-                icon="person-circle-outline"
-                label="Sign in or create account"
-                onPress={() => router.push('/account')}
-              />
+              <>
+                <ListRow
+                  icon="log-in-outline"
+                  label="Log in"
+                  onPress={() => router.push('/account')}
+                />
+                <ListRow
+                  icon="person-add-outline"
+                  label="Create account"
+                  onPress={() => router.push('/account?mode=signUp')}
+                />
+              </>
             )}
           </Card>
           {auth.status === 'signedOut' ? (
             <AppText variant="caption" color="textSecondary">
-              Optional. Everything in Hisaab works without an account.
+              Optional. Everything in {APP_NAME} works without an account.
             </AppText>
           ) : null}
           {sync.status.state === 'otherAccount' ? (
             <AppText variant="caption" color="textSecondary">
               {SYNC_MESSAGES.otherAccount}
+            </AppText>
+          ) : null}
+          {keptOnPhone > 0 ? (
+            <AppText variant="caption" color="textSecondary">
+              {keptOnPhoneText(keptOnPhone)}
             </AppText>
           ) : null}
           {unverifiedEmail ? (
@@ -296,7 +320,7 @@ export default function SettingsScreen() {
       <Card>
         <ListRow
           icon="information-circle-outline"
-          label="About Hisaab"
+          label={`About ${APP_NAME}`}
           onPress={() => router.push('/about')}
         />
         <ListRow icon="code-outline" label="Version" value={APP_VERSION} />
@@ -319,11 +343,11 @@ export default function SettingsScreen() {
 
       <Dialog
         visible={confirmingSignOut}
-        title="Sign out?"
+        title="Log out?"
         message="Your data stays on this phone."
         actions={[
           { label: 'Cancel', onPress: () => setConfirmingSignOut(false) },
-          { label: 'Sign out', onPress: () => void confirmSignOut(), variant: 'primary' },
+          { label: 'Log out', onPress: () => void confirmSignOut(), variant: 'primary' },
         ]}
         onDismiss={() => setConfirmingSignOut(false)}
       />
@@ -344,7 +368,11 @@ export default function SettingsScreen() {
       <Dialog
         visible={resetStep === 'second'}
         title="Are you absolutely sure?"
-        message="This can't be undone."
+        message={
+          keptOnPhone > 0
+            ? `This can't be undone. ${HELD_RECORD_MESSAGES.resetExtra}`
+            : "This can't be undone."
+        }
         actions={[
           { label: 'Cancel', onPress: () => setResetStep('closed') },
           { label: 'Reset', onPress: () => void confirmReset(), variant: 'destructive' },

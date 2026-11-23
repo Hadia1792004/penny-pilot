@@ -7,7 +7,7 @@ import {
 
 /** What Settings says about the sync (D-115): words for every state, never a raw error. */
 
-const summary = (conflicts = 0) => ({ downloaded: 0, uploaded: 0, conflicts, skipped: 0 });
+const summary = (conflicts = 0) => ({ downloaded: 0, uploaded: 0, conflicts, skipped: 0, held: 0 });
 
 describe('syncStatusLabel', () => {
   it.each([

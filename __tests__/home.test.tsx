@@ -136,9 +136,11 @@ describe('Home', () => {
   });
 
   it('re-reads the figures when the app returns to the foreground (§5.1)', async () => {
-    let onChange: (state: string) => void = () => {};
+    // Every listener hears the change (data refresh and sync both listen, D-122).
+    const listeners: ((state: string) => void)[] = [];
+    const onChange = (state: string) => listeners.forEach((listener) => listener(state));
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-      onChange = listener as (state: string) => void;
+      listeners.push(listener as (state: string) => void);
       return { remove: () => {} };
     });
     await openHome();

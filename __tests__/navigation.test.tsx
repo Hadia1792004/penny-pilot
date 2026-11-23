@@ -48,9 +48,9 @@ describe('navigation', () => {
     ['/categories', 'Show archived'],
     ['/categories/new', 'Preview'],
     ['/categories/7', "Default categories can't be deleted, but you can archive them."],
-    ['/about', 'What Hisaab does'],
+    ['/about', 'What Penny-Pilot does'],
     ['/diagnostics', 'Run database self-tests'],
-    ['/welcome', 'Get Started'],
+    ['/welcome', 'Continue without account'],
   ])('renders %s', async (url, text) => {
     // Welcome is reachable only before onboarding; every other route only after it (D-58).
     // One real transaction (id 1) exists, so Edit Transaction has something to open.
@@ -160,7 +160,7 @@ describe('navigation', () => {
     await renderApp({ initialUrl: '/settings' });
 
     await act(async () => {
-      await fireEvent.press(screen.getByRole('button', { name: /About Hisaab/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /About Penny-Pilot/ }));
     });
     expect(screen).toHavePathname('/about');
     expect(screen.getByText(`Version ${APP_VERSION}`)).toBeOnTheScreen();

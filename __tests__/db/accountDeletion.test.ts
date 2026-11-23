@@ -9,7 +9,7 @@ import { claimSyncAccount, type CloudStore } from '@/features/sync/services/sync
 import { categoryId, insertTransaction, openMigratedDb } from './fixtures';
 import type { NodeDb } from './nodeClient';
 
-/** Account deletion (FR-AUTH-06, D-114) with a fake account and cloud, on real SQLite. */
+/** Account deletion (FR-AUTH-06, D-114, D-122) with a fake account and cloud, on real SQLite. */
 
 let db: NodeDb;
 
@@ -40,25 +40,36 @@ function fakes() {
   return { auth, store };
 }
 
-const syncState = () => db.client.getAll('SELECT * FROM sync_state');
+const syncState = () => db.client.getAll('SELECT * FROM sync_state ORDER BY key');
+const NOW = '2026-11-21T10:00:00.000Z';
+const clock = () => NOW;
 const transactions = () => db.client.getAll('SELECT synced_rev, cloud_version FROM transactions');
 
 describe('deleteAccountAndCloudData', () => {
-  it('confirms the password, deletes the cloud data, then the account; keeps the phone data', async () => {
+  it('confirms the password, deletes the cloud data, then the account; marks the database deleted', async () => {
     const { auth, store } = fakes();
     const order: string[] = [];
     auth.reauthenticate.mockImplementation(async () => (order.push('password'), ok));
-    jest.mocked(store.deleteAll).mockImplementation(async () => (order.push('cloud'), 3));
-    auth.deleteAccount.mockImplementation(async () => (order.push('account'), ok));
-
-    await expect(deleteAccountAndCloudData(db.client, auth, store, 'secret')).resolves.toEqual({
-      ok: true,
+    jest.mocked(store.deleteAll).mockImplementation(async () => {
+      // The marker is written before anything is deleted.
+      order.push(`cloud (started: ${(await syncState()).length})`);
+      return 3;
     });
+    auth.deleteAccount.mockImplementation(async () => (order.push('account'), ok));
+    const before = await db.client.getAll('SELECT * FROM transactions');
 
-    expect(order).toEqual(['password', 'cloud', 'account']);
+    await expect(
+      deleteAccountAndCloudData(db.client, auth, store, 'secret', clock),
+    ).resolves.toEqual({ ok: true });
+
+    expect(order).toEqual(['password', 'cloud (started: 2)', 'account']);
     expect(auth.reauthenticate).toHaveBeenCalledWith({ password: 'secret' });
-    expect(await transactions()).toEqual([{ synced_rev: 0, cloud_version: 0 }]);
-    expect(await syncState()).toEqual([]);
+    // Every row and the owner are kept; the database is never turned into guest data.
+    await expect(db.client.getAll('SELECT * FROM transactions')).resolves.toEqual(before);
+    expect(await syncState()).toEqual([
+      { key: 'account_deleted_at', value: NOW },
+      { key: 'account_uid', value: 'uid-1' },
+    ]);
   });
 
   it('a wrong password deletes nothing', async () => {
@@ -71,7 +82,7 @@ describe('deleteAccountAndCloudData', () => {
     });
     expect(store.deleteAll).not.toHaveBeenCalled();
     expect(auth.deleteAccount).not.toHaveBeenCalled();
-    expect(await syncState()).toHaveLength(1);
+    expect(await syncState()).toEqual([{ key: 'account_uid', value: 'uid-1' }]);
   });
 
   it('offline while deleting the cloud data: the account stays and the phone will upload again', async () => {
@@ -84,6 +95,8 @@ describe('deleteAccountAndCloudData', () => {
     });
     expect(auth.deleteAccount).not.toHaveBeenCalled();
     expect(await transactions()).toEqual([{ synced_rev: 0, cloud_version: 0 }]);
+    // No marker is left and the owner stays: the account still opens its database.
+    expect(await syncState()).toEqual([{ key: 'account_uid', value: 'uid-1' }]);
   });
 
   it('another failure while deleting the cloud data', async () => {
@@ -105,5 +118,17 @@ describe('deleteAccountAndCloudData', () => {
       message: ACCOUNT_DELETION_MESSAGES.accountFailed,
     });
     expect(await transactions()).toEqual([{ synced_rev: 0, cloud_version: 0 }]);
+    expect(await syncState()).toEqual([{ key: 'account_uid', value: 'uid-1' }]);
+  });
+
+  it('a failed deletion never touches a held row', async () => {
+    const { auth, store } = fakes();
+    await db.client.run('UPDATE transactions SET local_only = 1');
+    const before = await db.client.getAll('SELECT * FROM transactions');
+    auth.deleteAccount.mockResolvedValueOnce(failed('x'));
+
+    await deleteAccountAndCloudData(db.client, auth, store, 'secret', clock);
+
+    await expect(db.client.getAll('SELECT * FROM transactions')).resolves.toEqual(before);
   });
 });

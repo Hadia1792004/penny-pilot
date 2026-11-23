@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 
 import { AppText, EmptyState, ErrorBanner, IconButton, Screen } from '@/components/ui';
 import type { TransactionRecord } from '@/db/repositories/transactionRepository';
+import { useHeldStatus } from '@/features/sync/hooks/useHeldStatus';
 import { TransactionForm } from '@/features/transactions/components/TransactionForm';
 import {
   useTransaction,
@@ -46,6 +47,7 @@ export default function EditTransactionScreen() {
   const id = parseId(params.id);
   const loaded = useTransaction(id);
   const { update, remove } = useTransactionActions();
+  const held = useHeldStatus(id === null ? null : { kind: 'transaction', id });
   const transaction = loaded.status === 'ready' ? loaded.data : null;
   const initial = useMemo(() => (transaction ? toFormValues(transaction) : null), [transaction]);
 
@@ -82,6 +84,7 @@ export default function EditTransactionScreen() {
     <TransactionForm
       initial={initial}
       keptCategoryId={transaction.categoryId}
+      held={held}
       onSave={(input) => update(id, input)}
       onDelete={() => remove(id)}
     />

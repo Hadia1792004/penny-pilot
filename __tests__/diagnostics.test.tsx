@@ -43,7 +43,7 @@ describe('Diagnostics', () => {
 
     await press('Run database self-tests');
 
-    expect(await screen.findByText('31/31 passed')).toBeOnTheScreen();
+    expect(await screen.findByText('32/32 passed')).toBeOnTheScreen();
     expect(screen.getByText(/^SQLite version: 3\.\d+\.\d+$/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^DEV-01 .*, passed$/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^DEV-15 .*, passed$/)).toBeOnTheScreen();
@@ -77,7 +77,7 @@ describe('Diagnostics', () => {
     await screen.findByText(`Schema version: ${MIGRATIONS.length}`);
 
     await press('Run database self-tests');
-    await screen.findByText('31/31 passed');
+    await screen.findByText('32/32 passed');
 
     expect(new Set(opened)).toEqual(new Set([SELF_TEST_DATABASE_NAME]));
     await expect(db.getAll('SELECT note FROM transactions')).resolves.toEqual([

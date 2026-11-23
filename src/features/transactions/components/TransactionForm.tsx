@@ -20,6 +20,8 @@ import {
 } from '@/components/ui';
 import { EARLIEST_TRANSACTION_DATE, NOTE_MAX_LENGTH } from '@/constants/limits';
 import { logError, userMessage } from '@/db/errors';
+import { deletesOnPhoneOnly, HELD_RECORD_MESSAGES } from '@/features/sync/heldRecordText';
+import type { HeldStatus } from '@/features/sync/services/heldRecords';
 import { formatDateLabel, parseDateKey, toDateKey, todayKey } from '@/lib/dates';
 import { formatAmountInputText, type TransactionType } from '@/lib/money';
 import { useToast } from '@/providers/ToastProvider';
@@ -58,6 +60,8 @@ type TransactionFormProps = {
   onSave: (input: TransactionInput) => Promise<void>;
   /** Edit mode: deletes the transaction after confirmation (FR-TXN-08). */
   onDelete?: () => Promise<void>;
+  /** Edit mode: whether its changes stay on this phone (D-122). */
+  held?: HeldStatus;
 };
 
 /** Splits the category list into rows of four, padding the last row so tiles keep their width. */
@@ -81,8 +85,10 @@ export function TransactionForm({
   keptCategoryId = null,
   onSave,
   onDelete,
+  held,
 }: TransactionFormProps) {
   const { colors } = useTheme();
+  const phoneOnly = held !== undefined && deletesOnPhoneOnly(held);
   const { showToast } = useToast();
   const navigation = useNavigation();
   const today = todayKey();
@@ -166,7 +172,7 @@ export function TransactionForm({
     setDeleting(true);
     try {
       await onDelete();
-      setDone('Transaction deleted');
+      setDone(phoneOnly ? HELD_RECORD_MESSAGES.deletedToast : 'Transaction deleted');
     } catch (error) {
       logError('The transaction could not be deleted.', error);
       setDeleting(false);
@@ -210,6 +216,11 @@ export function TransactionForm({
         footer={<Button label="Save" onPress={save} loading={isSubmitting} disabled={busy} />}
       >
         {saveError ? <ErrorBanner message={saveError} /> : null}
+        {held?.keptOnPhone ? (
+          <AppText variant="caption" color="textSecondary">
+            {HELD_RECORD_MESSAGES.caption}
+          </AppText>
+        ) : null}
         <SegmentedControl
           options={TYPE_OPTIONS}
           value={type}
@@ -345,7 +356,7 @@ export function TransactionForm({
       <Dialog
         visible={confirmingDelete}
         title="Delete this transaction?"
-        message="This can't be undone."
+        message={phoneOnly ? HELD_RECORD_MESSAGES.deleteMessage : "This can't be undone."}
         onDismiss={() => setConfirmingDelete(false)}
         actions={[
           { label: 'Cancel', onPress: () => setConfirmingDelete(false) },

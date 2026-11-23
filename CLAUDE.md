@@ -103,8 +103,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   student's instruction to finish Phase 8; commits `ed2c29f` … `283054f`):** F5 — Firestore location `me-central1`
   (Doha) decided, `firestore.rules` written; the database **created** and the Rules Playground
   ownership cases passed (20 Nov 2026; location `me-central1` (Doha) confirmed, rules published and the test document removed — reported by the student). F6–F10 implemented with automated tests — migration 3, the sync
-  engine, Sync now, logout/Reset rules, account deletion, Export JSON (D-113 … D-116); **their
-  device tests are not run**. F11 Google and F12 Apple sign-in **not implemented** (D-117, D-118);
+  engine, Sync now, logout/Reset rules, account deletion, Export JSON (D-113 … D-116); their device
+  tests passed on 20 November 2026 (reported by the student). F11 Google and F12 Apple sign-in **not implemented** (D-117, D-118);
   FR-UIX-01 in part (D-119). `npm run check` passes (117 suites, 1,984 tests).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
@@ -194,16 +194,19 @@ src/features/reports/    services/reportService.ts (loadReport — D-86), hooks/
 src/db/                  client.ts (DbClient, DbError, createDbClient, openDb — D-55),
                          expoClient.ts (expo-sqlite driver), migrate.ts (runner),
                          migrations/ (001_initial.ts, 002_sync_groundwork.ts — D-101,
-                         003_cloud_sync.ts — D-113, index.ts),
+                         003_cloud_sync.ts — D-113, 004_local_only.ts — D-122, index.ts),
+                         profileDatabase.ts (which file is whose — D-122), trackedClient.ts,
                          migrationBackup.ts + migrationBackupFiles.ts (pre-migration copy — D-101),
                          seed.ts (frozen defaults — D-56),
                          repositories/ (settings, category, transaction, budget, sync — D-113,
                          export — D-116), errors.ts (user messages)
-src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-18, 31 checks
+src/dev/                 adapterContract.ts (AC-01 … AC-13), selfTests.ts (DEV-01 … DEV-19, 32 checks
                          with AC since Phase 8), expoSelfTestDatabase.ts, historySeed.ts (1,000 test
                          transactions — D-67), screenTiming.ts (NFR-17 timing — D-103) — Diagnostics,
                          development only
-src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (useDb() — D-57),
+src/providers/           ToastProvider (showToast via useToast()), DatabaseProvider (device database:
+                         useDeviceSettings(); useDb() reads the profile's — D-57, D-122),
+                         ProfileDatabaseProvider (the guest's or account's file, switching — D-122),
                          ThemeSettingProvider (applies the saved theme — D-91),
                          OnboardingProvider (useOnboarding() — D-58), DataVersionProvider (useDataVersion()),
                          AuthProvider (useAuth(): unavailable / signedOut / signedIn — D-105),

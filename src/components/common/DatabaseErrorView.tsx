@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
+import { APP_NAME } from '@/constants/app';
 import { spacing, useTheme } from '@/theme';
 
 type DatabaseErrorViewProps = {
@@ -11,8 +12,7 @@ type DatabaseErrorViewProps = {
 };
 
 /** Message from UI_UX_AND_BRANDING.md §5.1 — it never offers Reset. */
-export const DATABASE_ERROR_MESSAGE =
-  "Hisaab couldn't open your data. Your data has not been changed or deleted. Tap Try again. If the problem continues, close and reopen the app.";
+export const DATABASE_ERROR_MESSAGE = `${APP_NAME} couldn't open your data. Your data has not been changed or deleted. Tap Try again. If the problem continues, close and reopen the app.`;
 
 /**
  * Full-screen view shown instead of the app when the database cannot be opened or migrated

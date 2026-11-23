@@ -9,13 +9,10 @@ import {
   claimSyncAccount,
   CURSOR_OVERLAP_MS,
   decide,
-  detachPhoneFromCloud,
+  cancelAccountDeletion,
+  markAccountDeletionStarted,
   getLastSyncedAt,
   syncNow,
-  type CloudDocument,
-  type CloudStore,
-  type CloudWrite,
-  type SyncCollection,
 } from '@/features/sync/services/syncService';
 
 import {
@@ -26,6 +23,7 @@ import {
   insertTransaction,
   openMigratedDb,
 } from './fixtures';
+import { fakeCloud } from './fakeCloud';
 import { openNodeDb, type NodeDb } from './nodeClient';
 
 /**
@@ -34,70 +32,6 @@ import { openNodeDb, type NodeDb } from './nodeClient';
  * version, the server stamps each write with an increasing time, and every document is
  * user-owned. Two phones are two databases sharing one fake cloud.
  */
-
-type Stored = { data: Record<string, unknown>; syncedAtMs: number };
-
-function fakeCloud() {
-  const collections: Record<SyncCollection, Map<string, Stored>> = {
-    categories: new Map(),
-    budgets: new Map(),
-    transactions: new Map(),
-  };
-  let clock = 1_000_000;
-  const cloud = {
-    collections,
-    online: true,
-    commits: 0,
-    /** Fails the next commit after it was applied — like a reply lost on the way back. */
-    loseNextReply: false,
-    store: {
-      async pull(name: SyncCollection, afterMs: number): Promise<CloudDocument[]> {
-        if (!cloud.online) throw new Error('offline');
-        return [...collections[name].entries()]
-          .filter(([, stored]) => stored.syncedAtMs > afterMs)
-          .sort((a, b) => a[1].syncedAtMs - b[1].syncedAtMs)
-          .map(([id, stored]) => ({ id, data: { ...stored.data }, syncedAtMs: stored.syncedAtMs }));
-      },
-      async commit(name: SyncCollection, writes: CloudWrite[]) {
-        if (!cloud.online) throw new Error('offline');
-        cloud.commits += 1;
-        const written: string[] = [];
-        const conflicts: { id: string; current: CloudDocument | null }[] = [];
-        for (const write of writes) {
-          const existing = collections[name].get(write.id);
-          const version = existing ? Number(existing.data.version) : 0;
-          // The security rules: create = version 1; update = the next version only.
-          if (version === write.baseVersion && write.data.version === version + 1) {
-            clock += 10;
-            collections[name].set(write.id, { data: { ...write.data }, syncedAtMs: clock });
-            written.push(write.id);
-          } else {
-            conflicts.push({
-              id: write.id,
-              current: existing
-                ? { id: write.id, data: { ...existing.data }, syncedAtMs: existing.syncedAtMs }
-                : null,
-            });
-          }
-        }
-        if (cloud.loseNextReply) {
-          cloud.loseNextReply = false;
-          throw new Error('offline');
-        }
-        return { written, conflicts };
-      },
-      async deleteAll() {
-        let count = 0;
-        for (const map of Object.values(collections)) {
-          count += map.size;
-          map.clear();
-        }
-        return count;
-      },
-    } satisfies CloudStore,
-  };
-  return cloud;
-}
 
 let cloud: ReturnType<typeof fakeCloud>;
 let phones: NodeDb[];
@@ -150,6 +84,7 @@ describe('decide — the conflict rule (D-113)', () => {
     changeRev,
     syncedRev,
     cloudVersion,
+    localOnly: false,
   });
   const side = (updatedAt: string, deletedAt: string | null = null) => ({ updatedAt, deletedAt });
   const cloudSide = (version: number, updatedAt: string, deletedAt: string | null = null) => ({
@@ -195,7 +130,13 @@ describe('the first sync of a phone (FR-SYNC-01)', () => {
 
     const first = await sync(a);
 
-    expect(first).toEqual({ downloaded: 0, uploaded: 14 + 1 + 2, conflicts: 0, skipped: 0 });
+    expect(first).toEqual({
+      downloaded: 0,
+      uploaded: 14 + 1 + 2,
+      conflicts: 0,
+      skipped: 0,
+      held: 0,
+    });
     expect(cloud.collections.categories.size).toBe(14);
     expect(cloud.collections.transactions.size).toBe(1);
     expect([...cloud.collections.budgets.keys()].sort()).toEqual(
@@ -241,6 +182,7 @@ describe('the first sync of a phone (FR-SYNC-01)', () => {
       uploaded: 0,
       conflicts: 0,
       skipped: 0,
+      held: 0,
     });
     expect(cloud.commits).toBe(commitsBefore);
     expect(await getLastSyncedAt(a)).not.toBeNull();
@@ -604,7 +546,7 @@ describe('the account the data belongs to (D-114)', () => {
     await expect(claimSyncAccount(a, 'uid-2')).resolves.toBe('otherAccount');
   });
 
-  it('detaching after account deletion keeps the data, drops the deletion markers', async () => {
+  it('a failed account deletion forgets the cloud copy but keeps the data and the owner (D-122)', async () => {
     const a = await phone();
     const food = await categoryId(a, 'food_groceries');
     await insertTransaction(a, { categoryId: food, note: 'Kept' });
@@ -616,13 +558,18 @@ describe('the account the data belongs to (D-114)', () => {
     );
     await a.withTransaction((tx) => deleteTransaction(tx, gone?.id ?? 0, later()));
 
-    await detachPhoneFromCloud(a);
+    await markAccountDeletionStarted(a, later());
+
+    await cancelAccountDeletion(a);
 
     expect((await liveTransactions(a)).map((row) => row.note)).toEqual(['Kept']);
     expect(await a.getFirst('SELECT COUNT(*) AS n FROM transactions')).toEqual({ n: 1 });
-    expect(await a.getFirst('SELECT COUNT(*) AS n FROM sync_state')).toEqual({ n: 0 });
+    // Only the owner is left: no marker, no download position, no last sync time.
+    expect(await a.getAll('SELECT key, value FROM sync_state')).toEqual([
+      { key: 'account_uid', value: 'uid-1' },
+    ]);
     expect(await hasPendingChanges(a)).toBe(true);
-    await expect(claimSyncAccount(a, 'uid-2')).resolves.toBe('ok');
+    await expect(claimSyncAccount(a, 'uid-2')).resolves.toBe('otherAccount');
   });
 });
 
@@ -638,7 +585,7 @@ describe('migration 3 (D-113, DATABASE_DESIGN.md §8.5)', () => {
       'SELECT uid, amount_minor, note, change_rev, synced_rev FROM transactions',
     );
 
-    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(3);
+    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(4);
 
     expect(
       await db.client.getAll(

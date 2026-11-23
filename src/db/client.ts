@@ -36,7 +36,10 @@ export type DbDriver = {
   exec(sql: string): Promise<void>;
 };
 
-/** Codes raised by the schema's triggers (DATABASE_DESIGN.md §11; migration 2 adds UID_IMMUTABLE). */
+/**
+ * Codes raised by the schema's triggers (DATABASE_DESIGN.md §11; migration 2 adds UID_IMMUTABLE,
+ * migration 4 LOCAL_ONLY_KEPT).
+ */
 export const TRIGGER_ERROR_CODES = [
   'CATEGORY_TYPE_MISMATCH',
   'CATEGORY_ARCHIVED',
@@ -44,6 +47,7 @@ export const TRIGGER_ERROR_CODES = [
   'DEFAULT_CATEGORY_NOT_DELETABLE',
   'BUDGET_CATEGORY_NOT_EXPENSE',
   'UID_IMMUTABLE',
+  'LOCAL_ONLY_KEPT',
 ] as const;
 
 export type DbErrorCode =

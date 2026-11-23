@@ -1,12 +1,13 @@
 import { useState } from 'react';
 
 import { AppText, Button, Dialog, ErrorBanner, Screen, TextField } from '@/components/ui';
+import { APP_NAME } from '@/constants/app';
 import { AUTH_FAILURE_MESSAGES } from '@/features/auth/services/authService';
 import { deleteAccountAndCloudData } from '@/features/sync/services/accountDeletion';
 import { useAuth } from '@/providers/AuthProvider';
 import { useDb } from '@/providers/DatabaseProvider';
+import { useProfile } from '@/providers/ProfileDatabaseProvider';
 import { useSync } from '@/providers/SyncProvider';
-import { useToast } from '@/providers/ToastProvider';
 import { AUTH_MESSAGES } from '@/validation/auth';
 
 /**
@@ -19,7 +20,7 @@ export function DeleteAccountForm() {
   const db = useDb();
   const auth = useAuth();
   const sync = useSync();
-  const { showToast } = useToast();
+  const profile = useProfile();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -47,16 +48,19 @@ export function DeleteAccountForm() {
     }
     setDeleting(true);
     const resume = sync.pause();
+    // Deleting the Firebase account signs out, which switches to the guest's database; the hold
+    // keeps this account's database open until the deletion has finished writing to it (D-122).
+    const release = profile.holdProfile();
+    profile.expectSwitch({ route: '/settings', toast: 'Account deleted' });
     try {
       const result = await deleteAccountAndCloudData(db, auth, store, password);
-      // On success the account is signed out, and the route itself returns to Settings.
-      if (result.ok) {
-        showToast('Account deleted');
-      } else {
+      if (!result.ok) {
+        profile.cancelSwitch();
         setBanner(result.message);
       }
     } finally {
       resume();
+      release();
       setDeleting(false);
     }
   };
@@ -75,12 +79,10 @@ export function DeleteAccountForm() {
     >
       {banner ? <ErrorBanner message={banner} /> : null}
       <AppText>
-        {
-          "Deleting your account removes it, together with your Hisaab cloud copy. This can't be undone."
-        }
+        {`Deleting your account removes it, together with your ${APP_NAME} cloud copy. This can't be undone.`}
       </AppText>
       <AppText color="textSecondary">
-        Your data on this phone is kept. To remove it too, use Reset all data in Settings.
+        This account&apos;s data on this phone is kept but can&apos;t be opened in the app again.
       </AppText>
       <TextField
         label="Password"

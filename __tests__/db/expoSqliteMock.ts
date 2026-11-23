@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -10,9 +10,10 @@ import { DatabaseSync } from 'node:sqlite';
  * until the app's start-up PRAGMA turns them on. Route tests therefore run the real migrations
  * and SQL.
  *
- * `hisaab.db` is a fresh in-memory database on every open. Any other name (the Diagnostics
- * self-test file) is a real temporary file, so it survives close and reopen until
- * `deleteDatabaseAsync` removes it — like on the phone.
+ * `hisaab.db` is a fresh in-memory database on every open. Any other name (a profile's database,
+ * D-122, or the Diagnostics self-test file) is a real temporary file, so it survives close and
+ * reopen until `deleteDatabaseAsync` removes it — like on the phone. `resetDatabaseFiles` removes
+ * them all, so one test's profile files never reach the next.
  */
 
 const APP_DATABASE = 'hisaab.db';
@@ -23,8 +24,12 @@ const pathFor = (name: string) => (name === APP_DATABASE ? ':memory:' : join(dir
 
 type Params = (string | number | null)[];
 
+/** Open file connections, so `resetDatabaseFiles` can close them first (Windows locks open files). */
+const openConnections = new Set<DatabaseSync>();
+
 export async function openDatabaseAsync(databaseName: string) {
   const db = new DatabaseSync(pathFor(databaseName), { enableForeignKeyConstraints: false });
+  if (pathFor(databaseName) !== ':memory:') openConnections.add(db);
   return {
     /** Like expo-sqlite's absolute file path; `:memory:` for the in-memory app database. */
     databasePath: pathFor(databaseName),
@@ -41,9 +46,17 @@ export async function openDatabaseAsync(databaseName: string) {
       db.exec(source);
     },
     closeAsync: async () => {
+      openConnections.delete(db);
       if (db.isOpen) db.close();
     },
   };
+}
+
+/** Test helper (not in expo-sqlite): deletes every database file. */
+export function resetDatabaseFiles() {
+  for (const db of openConnections) if (db.isOpen) db.close();
+  openConnections.clear();
+  for (const name of readdirSync(directory)) rmSync(join(directory, name), { force: true });
 }
 
 /** Deletes a database file; rejects if there is none, like expo-sqlite. */

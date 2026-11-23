@@ -14,7 +14,23 @@ describe('deleteMigrationBackups', () => {
 
     await deleteMigrationBackups();
 
-    expect(remove.mock.calls).toEqual([['hisaab-backup-v1.db'], ['hisaab-backup-v2.db']]);
+    expect(remove.mock.calls).toEqual([
+      ['hisaab-backup-v1.db'],
+      ['hisaab-backup-v2.db'],
+      ['hisaab-backup-v3.db'],
+    ]);
+  });
+
+  it("deletes only the given profile's copies (D-122)", async () => {
+    const remove = jest.spyOn(SQLite, 'deleteDatabaseAsync').mockResolvedValue(undefined);
+
+    await deleteMigrationBackups('hisaab-guest.db');
+
+    expect(remove.mock.calls).toEqual([
+      ['hisaab-guest-backup-v1.db'],
+      ['hisaab-guest-backup-v2.db'],
+      ['hisaab-guest-backup-v3.db'],
+    ]);
   });
 
   it('is quiet when there is no copy', async () => {

@@ -101,9 +101,16 @@ beforeEach(() => {
   mockState.available = true;
   mockState.account = null;
   mockService.getAccount.mockClear();
-  mockService.signIn.mockReset().mockResolvedValue({ ok: true, account: VERIFIED });
+  // Like Firebase: a successful sign-in or sign-out changes the current account.
+  mockService.signIn.mockReset().mockImplementation(async () => {
+    mockState.account = VERIFIED;
+    return { ok: true, account: VERIFIED };
+  });
   mockService.signUp.mockReset().mockResolvedValue({ ok: true });
-  mockService.signOut.mockReset().mockResolvedValue({ ok: true });
+  mockService.signOut.mockReset().mockImplementation(async () => {
+    mockState.account = null;
+    return { ok: true };
+  });
   mockService.reauthenticate.mockReset().mockResolvedValue({ ok: true });
   mockService.deleteAccount.mockReset().mockResolvedValue({ ok: true });
   mockCloud.enabled = false;
@@ -146,7 +153,7 @@ async function openSettings() {
 
 async function openAccount() {
   await openSettings();
-  await press('Sign in or create account');
+  await press('Log in');
   await screen.findByLabelText('Email');
 }
 
@@ -159,18 +166,17 @@ describe('Settings → Account', () => {
     await openSettings();
 
     expect(screen.queryByText('Account')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Sign in or create account' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Log in' })).toBeNull();
     expect(mockService.getAccount).not.toHaveBeenCalled();
   });
 
-  it('signed out: one row and the caption, first in Settings', async () => {
+  it('signed out: Log in, Create account and the caption, first in Settings', async () => {
     await openSettings();
 
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeOnTheScreen();
     expect(
-      await screen.findByRole('button', { name: 'Sign in or create account' }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText('Optional. Everything in Hisaab works without an account.'),
+      screen.getByText('Optional. Everything in Penny-Pilot works without an account.'),
     ).toBeOnTheScreen();
     const groups = screen
       .getAllByText(/^(Account|Appearance|Data|About)$/)
@@ -178,23 +184,23 @@ describe('Settings → Account', () => {
     expect(groups).toEqual(['Account', 'Appearance', 'Data', 'About']);
   });
 
-  it('signed in: the email and Sign out', async () => {
+  it('signed in: the email and Log out', async () => {
     mockState.account = VERIFIED;
     await openSettings();
 
     expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
     expect(screen.getByText('Signed in as')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
-    expect(screen.queryByText(/Everything in Hisaab works without/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Everything in Penny-Pilot works without/)).toBeNull();
   });
 
-  it('Sign out asks first; Cancel keeps the account', async () => {
+  it('Log out asks first; Cancel keeps the account', async () => {
     mockState.account = VERIFIED;
     await openSettings();
     await screen.findByText(EMAIL);
 
-    await press('Sign out');
-    expect(screen.getByText('Sign out?')).toBeOnTheScreen();
+    await press('Log out');
+    expect(screen.getByText('Log out?')).toBeOnTheScreen();
     expect(screen.getByText('Your data stays on this phone.')).toBeOnTheScreen();
     await press('Cancel');
 
@@ -202,7 +208,7 @@ describe('Settings → Account', () => {
     expect(screen.getByText(EMAIL)).toBeOnTheScreen();
   });
 
-  it('signing out shows "Signed out" and changes no data on the phone', async () => {
+  it('logging out shows "Logged out", returns to Welcome and changes no data on the phone', async () => {
     mockState.account = VERIFIED;
     await renderApp({
       initialUrl: '/settings',
@@ -221,18 +227,22 @@ describe('Settings → Account', () => {
     const before = await db.getAll('SELECT * FROM transactions');
     const categoriesBefore = await db.getAll('SELECT * FROM categories ORDER BY id');
 
-    await press('Sign out');
-    const confirm = screen.getAllByRole('button', { name: 'Sign out' }).at(-1);
-    if (!confirm) throw new Error('No Sign out button in the dialog');
+    await press('Log out');
+    const confirm = screen.getAllByRole('button', { name: 'Log out' }).at(-1);
+    if (!confirm) throw new Error('No Log out button in the dialog');
     await act(async () => {
       await fireEvent.press(confirm);
     });
 
-    expect(await screen.findByText('Signed out')).toBeOnTheScreen();
+    expect(await screen.findByText('Logged out')).toBeOnTheScreen();
     expect(mockService.signOut).toHaveBeenCalledTimes(1);
     expect(
-      await screen.findByRole('button', { name: 'Sign in or create account' }),
+      await screen.findByRole('button', { name: 'Continue without account' }),
     ).toBeOnTheScreen();
+    expect(screen).toHavePathname('/welcome');
+    await expect(
+      db.getAll("SELECT value FROM settings WHERE key = 'onboarding_complete'"),
+    ).resolves.toEqual([{ value: '0' }]);
     await expect(db.getAll('SELECT * FROM transactions')).resolves.toEqual(before);
     await expect(db.getAll('SELECT * FROM categories ORDER BY id')).resolves.toEqual(
       categoriesBefore,
@@ -249,7 +259,7 @@ describe('Account screen', () => {
     expect(screen.getByText(ACCOUNT_PRIVACY_LINE)).toBeOnTheScreen();
     // The approved wording names the provider (D-108).
     expect(ACCOUNT_PRIVACY_LINE).toBe(
-      "Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Hisaab cloud copy (Firebase, Doha, Qatar).",
+      "Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Penny-Pilot cloud copy (Firebase, Doha, Qatar).",
     );
     expect(screen.queryByText('At least 8 characters.')).toBeNull();
     expect(screen.getByLabelText('Email').props.autoComplete).toBe('email');
@@ -431,7 +441,7 @@ describe('Account screen', () => {
         await setSetting(client, 'theme', 'dark', '2026-11-20T10:00:00Z');
       },
     });
-    await press('Sign in or create account');
+    await press('Log in');
     await screen.findByLabelText('Email');
 
     expect(colorOf(ACCOUNT_PRIVACY_LINE)).toBe(darkColors.textSecondary);
@@ -647,7 +657,7 @@ describe('Account screen: Forgot password (D-111)', () => {
         await setSetting(client, 'theme', 'dark', '2026-11-20T10:00:00Z');
       },
     });
-    await press('Sign in or create account');
+    await press('Log in');
     await type('Email', EMAIL);
 
     await press('Forgot password?');
@@ -716,7 +726,7 @@ describe('Delete account screen (FR-AUTH-06, D-114)', () => {
     expect(screen.getByText(/This can't be undone/)).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Your data on this phone is kept. To remove it too, use Reset all data in Settings.',
+        "This account's data on this phone is kept but can't be opened in the app again.",
       ),
     ).toBeOnTheScreen();
     await press(/^Delete account$/);
@@ -779,5 +789,134 @@ describe('Delete account screen (FR-AUTH-06, D-114)', () => {
       await screen.findByText('Accounts are not available in this version of the app.'),
     ).toBeOnTheScreen();
     expect(mockService.reauthenticate).not.toHaveBeenCalled();
+  });
+});
+
+describe('Welcome and the account (D-121)', () => {
+  const onboardingFlag = async () =>
+    (
+      await db.getAll<{ value: string }>(
+        "SELECT value FROM settings WHERE key = 'onboarding_complete'",
+      )
+    )[0]?.value;
+
+  async function openWelcome() {
+    await renderApp({
+      initialUrl: '/',
+      onboarded: false,
+      setup: async (client) => {
+        db = client;
+      },
+    });
+    await screen.findByRole('button', { name: 'Continue without account' });
+  }
+
+  it('signed out: the logo, name, tagline and the three choices', async () => {
+    await openWelcome();
+
+    expect(screen).toHavePathname('/welcome');
+    expect(screen.getByRole('header', { name: 'Penny-Pilot' })).toBeOnTheScreen();
+    expect(screen.getByText('Every rupee, accounted for.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeOnTheScreen();
+  });
+
+  it('without Firebase settings only Continue without account is offered', async () => {
+    mockState.available = false;
+    await openWelcome();
+
+    expect(screen.queryByRole('button', { name: 'Log in' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull();
+  });
+
+  it('Log in opens Account on Sign in; signing in opens Home with nothing to go back to', async () => {
+    await openWelcome();
+    await press('Log in');
+    await screen.findByLabelText('Email');
+    expect(modeTab('Sign in')).toBeSelected();
+
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+    await press(/^Sign in$/);
+
+    expect(await screen.findByText('Signed in')).toBeOnTheScreen();
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(await screen.findByRole('button', { name: 'Add transaction' })).toBeOnTheScreen();
+    expect(router.canGoBack()).toBe(false);
+    await expect(onboardingFlag()).resolves.toBe('1');
+  });
+
+  it('Create account opens Account on Create account; signing up opens Home', async () => {
+    await openWelcome();
+    await press('Create account');
+    await screen.findByLabelText('Email');
+    expect(modeTab('Create account')).toBeSelected();
+
+    await type('Email', EMAIL);
+    await type('Password', PASSWORD);
+    mockState.account = VERIFIED;
+    await press(/^Create account$/);
+
+    expect(await screen.findByText('Account created')).toBeOnTheScreen();
+    await waitFor(() => expect(screen).toHavePathname('/'));
+  });
+
+  it('Back from Account returns to Welcome', async () => {
+    await openWelcome();
+    await press('Log in');
+    await screen.findByLabelText('Email');
+
+    await act(async () => {
+      router.back();
+    });
+
+    expect(screen).toHavePathname('/welcome');
+  });
+
+  it('a restored session opens Home, even if Welcome was never left', async () => {
+    mockState.account = VERIFIED;
+    await renderApp({ initialUrl: '/', onboarded: false });
+
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(await screen.findByRole('button', { name: 'Add transaction' })).toBeOnTheScreen();
+  });
+
+  it('Continue without account keeps the phone-only data and offers the account in Settings', async () => {
+    await openWelcome();
+    await press('Continue without account');
+
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(mockService.signIn).not.toHaveBeenCalled();
+    await act(async () => {
+      router.push('/settings');
+    });
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeOnTheScreen();
+
+    await press('Create account');
+    await screen.findByLabelText('Email');
+    expect(modeTab('Create account')).toBeSelected();
+  });
+
+  it('a failed log out keeps the account and stays in Settings', async () => {
+    mockState.account = VERIFIED;
+    mockService.signOut.mockResolvedValueOnce({
+      ok: false,
+      failure: 'UNKNOWN',
+      message: 'Something went wrong. Please try again.',
+    });
+    await openSettings();
+    await screen.findByText(EMAIL);
+
+    await press('Log out');
+    const confirm = screen.getAllByRole('button', { name: 'Log out' }).at(-1);
+    if (!confirm) throw new Error('No Log out button in the dialog');
+    await act(async () => {
+      await fireEvent.press(confirm);
+    });
+
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/settings');
+    expect(screen.getByText(EMAIL)).toBeOnTheScreen();
+    await expect(onboardingFlag()).resolves.toBe('1');
   });
 });

@@ -51,7 +51,7 @@ async function onboardingFlag(db: Database | null): Promise<string | undefined> 
 
 const pressGetStarted = async () => {
   await act(async () => {
-    await fireEvent.press(screen.getByRole('button', { name: 'Get Started' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue without account' }));
   });
 };
 
@@ -71,17 +71,10 @@ describe('Welcome', () => {
     const opened = captureNextDatabase();
     await renderApp({ initialUrl: '/', onboarded: false });
 
-    expect(await screen.findByRole('header', { name: 'Hisaab' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Penny-Pilot' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/welcome');
     expect(screen.getByText('Every rupee, accounted for.')).toBeOnTheScreen();
-    for (const point of [
-      'Track every rupee in seconds',
-      'Stay within your monthly budget',
-      'Private — your data stays on this phone',
-    ]) {
-      expect(screen.getByText(point)).toBeOnTheScreen();
-    }
-    expect(screen.getByRole('button', { name: 'Get Started' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Continue without account' })).toBeOnTheScreen();
     await expect(
       opened.db?.getAllAsync('SELECT COUNT(*) AS n FROM categories WHERE is_default = 1', []),
     ).resolves.toEqual([{ n: 13 }]);
@@ -95,14 +88,14 @@ describe('Welcome', () => {
     await renderRouter('./app', { initialUrl: '/' });
 
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
-    expect(screen.queryByText('Get Started')).toBeNull();
+    expect(screen.queryByText('Continue without account')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add transaction' })).toBeNull();
   });
 
   it('TC-ONB-02: Get Started saves the flag and opens Home with nothing to go back to', async () => {
     const opened = captureNextDatabase();
     await renderApp({ initialUrl: '/', onboarded: false });
-    await screen.findByRole('button', { name: 'Get Started' });
+    await screen.findByRole('button', { name: 'Continue without account' });
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
 
     await pressGetStarted();
@@ -118,7 +111,7 @@ describe('Welcome', () => {
     // Closing keeps the data, like the real database file (the stand-in is in memory).
     const opened = captureNextDatabase(() => ({ closeAsync: async () => {} }));
     const first = await renderApp({ initialUrl: '/', onboarded: false });
-    await screen.findByRole('button', { name: 'Get Started' });
+    await screen.findByRole('button', { name: 'Continue without account' });
     await pressGetStarted();
     await first.unmount();
 
@@ -129,7 +122,7 @@ describe('Welcome', () => {
     await renderRouter('./app', { initialUrl: '/' });
 
     expect(await screen.findByRole('button', { name: 'Add transaction' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Get Started' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue without account' })).toBeNull();
   });
 
   it('a link to /welcome after onboarding opens Home instead', async () => {
@@ -137,13 +130,15 @@ describe('Welcome', () => {
 
     expect(await screen.findByRole('button', { name: 'Add transaction' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
-    expect(screen.queryByRole('button', { name: 'Get Started' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue without account' })).toBeNull();
   });
 
   it('before onboarding, other screens are not reachable (Welcome opens instead)', async () => {
     await renderApp({ initialUrl: '/transactions', onboarded: false });
 
-    expect(await screen.findByRole('button', { name: 'Get Started' })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Continue without account' }),
+    ).toBeOnTheScreen();
     expect(screen).toHavePathname('/welcome');
   });
 
@@ -156,7 +151,7 @@ describe('Welcome', () => {
           : db.runAsync(source, params),
     }));
     await renderApp({ initialUrl: '/', onboarded: false });
-    await screen.findByRole('button', { name: 'Get Started' });
+    await screen.findByRole('button', { name: 'Continue without account' });
 
     await pressGetStarted();
 
@@ -189,6 +184,8 @@ describe('Welcome', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     });
 
-    expect(await screen.findByRole('button', { name: 'Get Started' })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Continue without account' }),
+    ).toBeOnTheScreen();
   });
 });

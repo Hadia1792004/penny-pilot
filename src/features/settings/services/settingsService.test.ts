@@ -10,6 +10,9 @@ import {
   completeOnboarding,
   getThemeSetting,
   isOnboardingComplete,
+  isProfileNoticeShown,
+  markProfileNoticeShown,
+  restartOnboarding,
   saveThemeSetting,
 } from './settingsService';
 
@@ -99,5 +102,28 @@ describe('settingsService — theme', () => {
     await expect(saveThemeSetting(db, 'sepia' as 'dark')).rejects.toThrow();
 
     await expect(getSetting(db, 'theme')).resolves.toBe('system');
+  });
+});
+
+describe('settingsService — onboarding restart and the profile notice (D-121, D-122)', () => {
+  it('restartOnboarding stores "0", so Welcome shows again', async () => {
+    await completeOnboarding(db);
+    await restartOnboarding(db, '2026-11-21T10:00:00.000Z');
+
+    await expect(isOnboardingComplete(db)).resolves.toBe(false);
+  });
+
+  it('the profile notice is not shown yet on a fresh database, then is marked shown', async () => {
+    await expect(isProfileNoticeShown(db)).resolves.toBe(false);
+
+    await markProfileNoticeShown(db, '2026-11-21T10:00:00.000Z');
+
+    await expect(isProfileNoticeShown(db)).resolves.toBe(true);
+    await expect(getSetting(db, 'profile_notice_shown')).resolves.toBe('1');
+  });
+
+  it('treats an invalid stored value as not shown', async () => {
+    await setSetting(db, 'profile_notice_shown', 'maybe', '2026-11-21T10:00:00.000Z');
+    await expect(isProfileNoticeShown(db)).resolves.toBe(false);
   });
 });

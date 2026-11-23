@@ -1,6 +1,6 @@
 # UI/UX and Branding
 
-> **Project:** Hisaab — *Every rupee, accounted for.*
+> **Project:** Penny-Pilot (formerly Hisaab, renamed by D-120) — *Every rupee, accounted for.*
 > **Document status:** Phase 0 — Draft for supervisor review
 
 ---
@@ -9,13 +9,13 @@
 
 | Element | Definition |
 |---|---|
-| Name | **Hisaab** (Urdu/Hindi: *account, reckoning, keeping count*) |
+| Name | **Penny-Pilot** (D-120; until 21 Nov 2026 **Hisaab**, Urdu/Hindi: *account, reckoning, keeping count*). Android package `com.ziaships.pennypilot`. |
 | Tagline | **Every rupee, accounted for.** |
 | Personality | Calm · trustworthy · quietly premium · practical |
 | Voice | Short, plain, encouraging. Never shaming ("You're Rs 1,200 over your Food budget" — not "You overspent!"). |
 | Visual idea | Numbers are the hero. Generous white space, one strong brand colour, soft surfaces, minimal decoration. |
-| App icon | A rounded-square icon in Primary teal with a white, geometric lowercase **h** whose stem rises like a simple upward bar chart. Adaptive icon (foreground + solid background) for Android. Created in Phase 1 as an original design. |
-| Splash | App icon centred on the Background colour (light) — configured via `expo-splash-screen`, not built as a React screen. |
+| App icon | The supplied Penny Pilot logo: a copper coin with a paper-plane mark on cockpit navy (D-120; source `hisaab screenshot.docx`, 512 × 512). Used full-bleed as the icon and the Android adaptive foreground on `#0A1230`. No monochrome (themed) icon until a transparent version of the logo is supplied. *(Phase 1–8: a teal rounded square with a white lowercase **h**.)* |
+| Splash | App icon centred on dark navy `#0A1230` in both themes (D-120) — configured via `expo-splash-screen`, not built as a React screen. |
 
 ### Design principles
 
@@ -35,32 +35,34 @@ All values below become TypeScript constants in `src/theme/` (Phase 2). Componen
 
 | Token | Light | Dark | Usage |
 |---|---|---|---|
-| `primary` | `#0E7C66` | `#2BB596` | Primary buttons, active tab, links, focus ring |
-| `primaryPressed` | `#0A5E4E` | `#239A80` | Pressed state of primary elements |
-| `onPrimary` | `#FFFFFF` | `#0B0F14` | Text/icons on `primary` |
-| `primarySoft` | `#E3F4EF` | `#12352E` | Selected chips, highlighted rows |
-| `accent` | `#F2A93B` | `#F5B95A` | Small highlights only (e.g. illustration details); never text on light surfaces |
-| `background` | `#F7F8FA` | `#0B0F14` | Screen background |
-| `surface` | `#FFFFFF` | `#151B23` | Cards, sheets, tab bar |
-| `surfaceAlt` | `#F0F2F5` | `#1E2630` | Inputs, pressed rows, skeletons |
-| `border` | `#E3E6EA` | `#2A3440` | Card borders, dividers |
-| `textPrimary` | `#111827` | `#F3F4F6` | Headings, amounts, body |
-| `textSecondary` | `#4B5563` | `#A7B0BC` | Labels, secondary info |
-| `textMuted` | `#5F6673` | `#8B95A3` | Captions, placeholders, disabled text |
-| `income` | `#147A3A` | `#34D399` | Income amounts, "On track" |
-| `expense` | `#C8103A` | `#FB7185` | Expense amounts |
-| `warning` | `#A6510A` | `#FBBF24` | "Warning" budget status (80 %–< 100 %) |
-| `error` | `#B91C1C` | `#F87171` | "Limit reached" / "Over budget", validation errors, destructive buttons |
-| `info` | `#2563EB` | `#60A5FA` | Informational notices |
-| `overlay` | `rgba(17,24,39,0.45)` | `rgba(0,0,0,0.6)` | Behind modals and sheets |
+| `primary` | `#101A3A` | `#FFC247` | Primary buttons, active tab, links, focus ring (cockpit navy; beacon amber in dark) |
+| `primaryPressed` | `#0A1230` | `#E6A92E` | Pressed state of primary elements |
+| `onPrimary` | `#FFFFFF` | `#101A3A` | Text/icons on `primary` |
+| `primarySoft` | `#E8EAF2` | `#373745` | Selected chips, highlighted rows |
+| `accent` | `#FFC247` | `#FFC247` | Small highlights only (e.g. illustration details); never text on light surfaces |
+| `background` | `#F6F7F9` | `#0A1230` | Screen background |
+| `surface` | `#FFFFFF` | `#141F45` | Cards, sheets, tab bar |
+| `surfaceAlt` | `#F3F4F7` | `#1C2852` | Inputs, pressed rows, skeletons |
+| `border` | `#E3E6EE` | `#2A3766` | Card borders, dividers |
+| `textPrimary` | `#101A3A` | `#EEF1F8` | Headings, amounts, body |
+| `textSecondary` | `#5B6480` | `#9AA3C0` | Labels, secondary info |
+| `textMuted` | `#5B6480` | `#9AA3C0` | Captions, placeholders, disabled text |
+| `income` | `#087A57` | `#2ED3A0` | Income amounts, "On track" |
+| `expense` | `#D12F4E` | `#FF5470` | Expense amounts |
+| `warning` | `#A6510A` | `#FFC247` | "Warning" budget status (80 %–< 100 %) |
+| `error` | `#D12F4E` | `#FF5470` | "Limit reached" / "Over budget", validation errors, destructive buttons |
+| `info` | `#3E5BD8` | `#6C8CFF` | Informational notices |
+| `overlay` | `rgba(16,26,58,0.45)` | `rgba(0,0,0,0.6)` | Behind modals and sheets |
 
-**Measured contrast (WCAG 2.1, computed during Phase 0):**
-- Every text colour above meets **≥ 4.5 : 1** against `background`, `surface`, and `surfaceAlt` in its theme (lowest: light `primary` on `surfaceAlt` = 4.57; dark `textMuted` on `surfaceAlt` = 5.04).
-- `onPrimary` on `primary`: light 5.13 : 1, dark 7.46 : 1. White on light `error`: 6.47 : 1.
+**Penny-Pilot palette (D-120, 21 Nov 2026).** Confirmed by the student: navy `#101A3A`, amber `#FFC247`, income `#2ED3A0`, expense `#D12F4E`, dark expense `#FF5470`, information `#6C8CFF`, light background `#F6F7F9`, dark background `#0A1230`, dark surface `#141F45`, light border `#E3E6EE`, light secondary text `#5B6480`, dark secondary text `#9AA3C0`, dark primary text `#EEF1F8`. `#2ED3A0` (1.9 : 1 on white) and `#6C8CFF` (3.2 : 1 on white) fail §6 as text on light surfaces, so — as the supplied palette sheet specifies — they are the dark-theme values and the light theme uses its "on light" tones `#087A57` and `#3E5BD8`. Derived (not in the confirmed list, chosen to pass the contrast tests): `primaryPressed`, `primarySoft`, `surfaceAlt`, dark `border`; light `warning` is kept from Phase 0. The palette sheet's Penny Copper `#F26B3A` is not used: it was not in the confirmed list and gives 3.0 : 1 on white.
+
+**Measured contrast (WCAG 2.1, re-checked for D-120 by `src/theme/contrast.test.ts`):**
+- Every text colour above meets **≥ 4.5 : 1** against `background`, `surface`, and `surfaceAlt` in its theme (lowest: light `expense`/`error` on `surfaceAlt` = 4.52; dark `expense`/`error` on `surfaceAlt` = 4.58).
+- `onPrimary` on `primary`: light 17.06 : 1, dark 10.61 : 1. White on light `error`: 4.97 : 1.
 - `accent` is decorative only and is not used for text.
-- Ratios are re-checked in Phase 2 if any value changes.
+- *(Phase 0 values, teal primary `#0E7C66` / `#2BB596`, are superseded by D-120.)*
 
-Brand primary and income green are intentionally different hues so a button is never mistaken for an income amount.
+Brand primary (navy / amber) and income green are intentionally different hues so a button is never mistaken for an income amount.
 
 ### 2.2 Typography
 
@@ -280,20 +282,21 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Purpose:** Cover app start while fonts load and the database opens.
 - **Components/Layout:** App icon centred on `background`.
 - **Behaviour:** Hidden as soon as fonts are loaded and the database is ready.
-- **Errors:** If the database cannot open, the splash hides and a full-screen error view appears with a primary **Try again** button and the message: "Hisaab couldn't open your data. Your data has not been changed or deleted. Tap Try again. If the problem continues, close and reopen the app."
+- **Errors:** If the database cannot open, the splash hides and a full-screen error view appears with a primary **Try again** button and the message: "Penny-Pilot couldn't open your data. Your data has not been changed or deleted. Tap Try again. If the problem continues, close and reopen the app."
   - The error view offers **only** Try again. It does not suggest or offer Reset as a recovery step.
   - The app never resets, deletes, or recreates the user's data automatically. Data is reset only if the user explicitly chooses **Reset all data** in Settings, after the two confirmation dialogs that explain it permanently deletes their data (§5.8).
 
-### 5.2 Welcome (first launch only)
-- **Purpose:** Introduce the app.
-- **Components:** Illustration area (simple geometric shapes in brand colours), app name (`h1`), tagline, three value points with icons — "Track every rupee in seconds", "Stay within your monthly budget", "Private — your data stays on this phone", primary **Get Started** button.
-- **Layout:** Vertically centred content; button pinned to the bottom with 24 dp margin.
-- **Interactions:** Get Started → saves onboarding flag → replaces Welcome with Home (Back does not return to Welcome).
+### 5.2 Welcome (signed out, until a choice is made — D-121)
+- **Purpose:** Introduce the app and offer an account or guest use.
+- **Components:** The Penny-Pilot logo (D-120, 112 dp, radius `xl`, hidden from TalkBack), app name (`h1`, header), tagline "Every rupee, accounted for.", primary **Log in**, secondary **Create account**, ghost **Continue without account**, caption "Without an account, your data stays on this phone. You can log in or create an account later in Settings." Without Firebase settings only **Continue without account** (primary) and the caption "Your data stays on this phone." *(Until D-121: an illustration, three value points and **Get Started**.)*
+- **Layout:** Logo, name and tagline vertically centred; the buttons and caption at the bottom with 24 dp margin.
+- **One-time note (D-122):** when `hisaab.db` belongs to an account, the guest has a separate database; Welcome then shows an info card (icon and words) "Data from your account stays with that account. Log in to see it." until any button is pressed (`profile_notice_shown`).
+- **Interactions:** Log in / Create account → Account (§5.13) on that tab; after a successful sign-in or sign-up the onboarding flag is saved and Home replaces the stack (Back does not return to Welcome or Account). Continue without account → saves the onboarding flag → replaces Welcome with Home. A restored Firebase session always opens Home. **Log out** in Settings clears the flag, so Welcome shows again; a session that ends otherwise (e.g. a password reset on another phone) keeps the flag and opens Home as a guest. No data is deleted or changed by any of these.
 - **Empty/Errors:** If saving the flag fails, show a toast and still continue to Home (it will appear again next launch). Toast text: "Couldn't save your progress. Welcome will show again next time." (D-58)
 
 ### 5.3 Home (Dashboard)
 - **Purpose:** Current financial position at a glance.
-- **Components:** Header ("Hisaab") · Month switcher card (‹ Previous month · month header, caption "This month" · Next month ›; in a past month a "Back to this month" ghost button instead of the caption — D-100) · Balance card · two Stat cards (section "Income and expenses": Income / Expenses of the selected month) · Budget snapshot card · "Recent transactions" section (5 rows + "See all"; "Latest in October 2026" for a past month) · FAB. *(Until Phase 8 the header showed the current month and there was no switcher; D-100.)*
+- **Components:** Header ("Penny-Pilot", D-120) · Month switcher card (‹ Previous month · month header, caption "This month" · Next month ›; in a past month a "Back to this month" ghost button instead of the caption — D-100) · Balance card · two Stat cards (section "Income and expenses": Income / Expenses of the selected month) · Budget snapshot card · "Recent transactions" section (5 rows + "See all"; "Latest in October 2026" for a past month) · FAB. *(Until Phase 8 the header showed the current month and there was no switcher; D-100.)*
 - **Layout:** Vertical scroll; cards in the order listed; FAB fixed above tab bar.
 - **Interactions:** Tap transaction → Edit Transaction. "See all" → Transactions tab. Tap budget snapshot → Budgets tab (current month only; read-only in a past month). Pull to refresh re-reads data. **Month (FR-DSH-08/09, D-100):** ‹ / › or a horizontal swipe across the content (finger right = previous month, left = next) from January 2000 to the current month; › is disabled in the current month (no future months, D-17). The balance card reads "Available balance" (all time, BR-01) in the current month and "Balance at end of October 2026" in a past month; income, expenses, the budget snapshot and the list follow the selected month. While a newly selected month loads, the placeholders show.
 - **Empty state:** No transactions → balance Rs 0; recent section replaced by: "No transactions yet — Tap + to add your first income or expense. Tip: add the money you already have as income under *Other Income*." No overall budget → snapshot card reads "Set a monthly budget" with a Ghost button. Past month without transactions → "No transactions in October 2026 — Nothing was recorded in this month." (calendar icon); without a budget → "No monthly budget — None was set for October 2026." (no button).
@@ -360,13 +363,13 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Components (grouped list):**
   - *Appearance:* Theme → Light / Dark / System (radio list in a sheet).
   - *Data:* Manage categories › · Export CSV › (stretch; shown since Phase 7, D-94) · Export JSON › (all data, D-116) · Reset all data (destructive text).
-  - *About:* About Hisaab › · Version (read-only).
+  - *About:* About Penny-Pilot › · Version (read-only).
   - *Developer* (development builds only): Diagnostics ›.
 - **Reset flow:** Dialog 1: "Reset all data? This deletes all transactions, budgets and custom categories." → Continue → Dialog 2: "Are you absolutely sure? This can't be undone." → **Reset** (destructive). Toast "All data reset".
 - **Errors:** Reset failure → nothing is deleted (transaction rolled back); error banner.
 - **Implementation (Phase 7, D-91):** the Theme row shows the current choice and opens a sheet titled "Theme" with the radio options System (hint "Follows your phone"), Light and Dark. The choice is saved first and applied when the save succeeds; otherwise the theme stays and the toast "Couldn't save your theme. Try again." appears. The saved theme is applied before the splash hides.
 - **Implementation (Phase 7, D-92):** the dialogs are "Reset all data?" · "This deletes all transactions, budgets and custom categories." · **Cancel** / **Continue**, then "Are you absolutely sure?" · "This can't be undone." · **Cancel** / **Reset**. While the reset runs the row reads "Resetting…"; afterwards the user stays on Settings and every data screen reloads. A failure shows the banner "Couldn't reset your data. Nothing was deleted." at the top of Settings.
-- **Implementation (Phase 8, D-105):** an **Account** group comes first, only when the app has valid account settings (Supabase in D-104; Firebase since D-108/D-109); otherwise it is hidden and Settings looks as before. Signed out: row "Sign in or create account" › (icon `person-circle-outline`) opens Account (§5.13), with the caption "Optional. Everything in Hisaab works without an account." under the group. Signed in: "Signed in as" with the email as its value, and "Sign out" (icon `log-out-outline`; "Signing out…" while it runs). **Unverified email (D-111):** the value reads "*email* · Not verified"; rows "Resend verification email" (icon `mail-outline`; "Sending…", then disabled with "Resend in 45 s" for 60 s) and "I've verified my email" (icon `checkmark-circle-outline`; "Checking…"); caption "We sent a link to *email*. Open it, then tap I've verified my email.". Toasts "Verification email sent", "Email verified" (the rows and the note disappear), "Not verified yet. Open the link in the email first.", or the network or rate-limit message. Both need the internet; nothing is checked in the background. **Sync (D-115):** while signed in, **Sync now** (icon `sync-outline`) follows Sign-in rows; its value is the status in words — "Syncing…", "Synced 20 Nov 2026, 10:42", "Not synced yet", "Offline · will try again", "Couldn't sync", "Verify your email to sync" or "Off for this account" (the row is disabled while syncing, unverified or for another account). A toast reports the result: "Synced", "Synced. 1 record changed on two phones; the newer change was kept.", or the network, sign-in or retry message. With another account's data on the phone the caption reads "This phone's data is synced with another account, so it isn't synced with this one." **Delete account** (destructive, icon `trash-outline`) is the last row and opens §5.14. While signed in, the Reset all data dialog reads "This deletes all transactions, budgets and custom categories on this phone and in your cloud copy." (D-114). Export JSON shares `hisaab-data-YYYY-MM-DD.json` ("Export data"), with the same messages as Export CSV, except a failure: "Couldn't export your data. Try again." (D-116). Sign out asks "Sign out?" · "Your data stays on this phone." · **Cancel** / **Sign out**; it works offline, changes no data on the phone and shows the toast "Signed out".
+- **Implementation (Phase 8, D-105):** an **Account** group comes first, only when the app has valid account settings (Supabase in D-104; Firebase since D-108/D-109); otherwise it is hidden and Settings looks as before. Signed out: rows "Log in" › (icon `log-in-outline`) and "Create account" › (icon `person-add-outline`) open Account (§5.13) on that tab (D-121; until then one row "Sign in or create account"), with the caption "Optional. Everything in Penny-Pilot works without an account." under the group. Signed in: "Signed in as" with the email as its value, and "Log out" (D-121; until then "Sign out"; see below). **Unverified email (D-111):** the value reads "*email* · Not verified"; rows "Resend verification email" (icon `mail-outline`; "Sending…", then disabled with "Resend in 45 s" for 60 s) and "I've verified my email" (icon `checkmark-circle-outline`; "Checking…"); caption "We sent a link to *email*. Open it, then tap I've verified my email.". Toasts "Verification email sent", "Email verified" (the rows and the note disappear), "Not verified yet. Open the link in the email first.", or the network or rate-limit message. Both need the internet; nothing is checked in the background. **Sync (D-115):** while signed in, **Sync now** (icon `sync-outline`) follows Sign-in rows; its value is the status in words — "Syncing…", "Synced 20 Nov 2026, 10:42", "Not synced yet", "Offline · will try again", "Couldn't sync", "Verify your email to sync" or "Off for this account" (the row is disabled while syncing, unverified or for another account). A toast reports the result: "Synced", "Synced. 1 record changed on two phones; the newer change was kept.", or the network, sign-in or retry message. With another account's data on the phone the caption reads "This phone's data is synced with another account, so it isn't synced with this one." **Delete account** (destructive, icon `trash-outline`) is the last row and opens §5.14. While signed in, the Reset all data dialog reads "This deletes all transactions, budgets and custom categories on this phone and in your cloud copy." (D-114). Export JSON shares `hisaab-data-YYYY-MM-DD.json` ("Export data"), with the same messages as Export CSV, except a failure: "Couldn't export your data. Try again." (D-116). **Log out** (D-121; until then "Sign out", icon `log-out-outline`, "Logging out…" and disabled while it runs) asks "Log out?" · "Your data stays on this phone." · **Cancel** / **Log out**; it works offline, changes no data on the phone, shows the toast "Logged out" and returns to Welcome (§5.2). A failure keeps the account, stays in Settings and shows the message.
 - **Implementation (Phase 7, D-94):** Export CSV opens the Android share sheet ("Export transactions") with `hisaab-transactions-YYYY-MM-DD.csv`; while it runs the row reads "Exporting…". Toasts: "No transactions to export.", "Sharing isn't available on this phone.", "Couldn't export your transactions. Try again.".
 
 ### 5.9 Manage Categories
@@ -386,7 +389,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Implementation (Phase 5, D-83):** with a budget in effect this month the archive dialog reads "Archive 'Shopping'?" · "Archiving 'Shopping' will also end its monthly budget from this month. Continue?" · **Cancel** / **Archive**; archiving and ending the budget happen in one transaction, earlier months keep the budget, and Restore does not bring it back.
 
 ### 5.11 About
-- **Components:** App icon, name, tagline, version · "What Hisaab does" paragraph · "Your data" notice: *"Your data is stored on this phone. If you sign in, it is also copied to your Hisaab cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling Hisaab deletes all your data."* (since D-113; until then "stored only on this phone … not backed up") · Built with: React Native, Expo, TypeScript, SQLite · Credits: *"Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad"* (confirmed by the student; no supervisor line — D-96, replacing the earlier placeholders `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]`) · Open-source licences note.
+- **Components:** App icon, name, tagline, version · "What Penny-Pilot does" paragraph · "Your data" notice: *"Your data is stored on this phone. If you sign in, it is also copied to your Penny-Pilot cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling Penny-Pilot deletes all your data."* (since D-113; until then "stored only on this phone … not backed up") · Built with: React Native, Expo, TypeScript, SQLite · Credits: *"Developed by Hadia Hassan, Computer Engineering Technology, International Islamic University Islamabad"* (confirmed by the student; no supervisor line — D-96, replacing the earlier placeholders `[Student Name]`, `[Programme, University]`, supervised by `[Supervisor Name]`) · Open-source licences note.
 
 ### 5.12 Diagnostics (development only)
 - **Purpose:** Run database self-tests on the phone (see [TESTING_STRATEGY.md §4.4](TESTING_STRATEGY.md#44-on-device-database-self-tests-diagnostics-screen)).
@@ -396,12 +399,16 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 - **Implementation (Phase 4, D-62, D-67):** a second section, "Performance data (TC-HIS-12)", **does change the user's data**: **Seed 1,000 test transactions** (refused while test transactions exist), **Time history queries** ("Slowest history query: 37 ms (18 runs)") and **Remove test transactions** (asks "Remove 1,000 test transactions?" · "Your own transactions are not touched."). It shows "Test transactions: N". The self-test sentence "Your data is never touched." applies to the self-test section only.
 - **Implementation (Phase 8, D-102, D-103):** the section is renamed "Performance data (TC-HIS-12, NFR-17)" and gains **Time screen loads**: a summary header "7 of 8 within 300 ms (3 runs each)" and one line per item, e.g. "Home (this month): 42 ms — within 300 ms" or "Reports (Week): 310 ms — over 300 ms" (over-target lines in the `error` colour; the verdict is always in words). Timing a save adds and deletes a Rs 1 `[dev-timing]` expense, so the user's data ends as it was. Seeding or removing test transactions clears the shown results.
 
+### 5.12a Profile loading and recovery, held records (D-122)
+- While a profile's database opens or a switch runs, a full-screen view replaces every screen: a spinner and "Opening your data…" (TalkBack progress item; Android Back does nothing). If it cannot be opened: "Your data couldn't be opened. Nothing was changed or deleted." · **Try again** (and **Log out** when signed in). A deleted account's file: "This account was deleted on this phone. Its data can't be opened in the app." Another account's file: "This data belongs to another account, so it can't be opened here."
+- **Held records (§5.4, §5.6, §5.10):** an edited record whose changes stay on this phone shows the caption "This record stays on this phone only. Changes aren't synced." Deleting one that was uploaded once: the dialog says "This deletes it on this phone only. A copy may remain in your cloud copy and on your other phones." (instead of "This can't be undone." / "Earlier months keep their budget.") and the toast "Deleted on this phone only". Settings (account, when any): caption "N records stay on this phone only."; Reset's second dialog adds "Records kept on this phone only are deleted here; their older copies in your cloud copy are not changed."
+
 ### 5.13 Account (Phase 8, D-105)
 - **Purpose:** Sign in or create an account (FR-AUTH-01). Optional: everything else works without one (NFR-07, D-104).
-- **Route:** `app/account.tsx`, a pushed stack screen titled "Account", opened from Settings while signed out. Android Back returns to Settings; no "Discard changes?" dialog. Without Firebase settings (D-109) a link to it goes to Settings.
-- **Components:** error banner (on failure) · **Sign in | Create account** segmented control (opens on Sign in) · **Email** field (email keyboard, no auto-capitalisation, autofill `email`) · **Password** field (hidden text, autofill `password` / `new-password`, an eye button "Show password" / "Hide password"; helper "At least 8 characters." when creating an account) · **Forgot password?** text button (Sign in only, D-111) · reset card (after a reset email) · privacy line *"Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Hisaab cloud copy (Firebase, Doha, Qatar)."* (since D-113; earlier "Your transactions stay on this phone.") (since D-109; until then it named Supabase) · primary **Sign in** / **Create account** button, pinned at the bottom.
+- **Route:** `app/account.tsx`, a pushed stack screen titled "Account", opened from Settings while signed out, or from Welcome (§5.2, D-121) on the Sign in or Create account tab. Android Back returns to Settings or Welcome; no "Discard changes?" dialog. Without Firebase settings (D-109) a link to it goes to Settings.
+- **Components:** error banner (on failure) · **Sign in | Create account** segmented control (opens on Sign in) · **Email** field (email keyboard, no auto-capitalisation, autofill `email`) · **Password** field (hidden text, autofill `password` / `new-password`, an eye button "Show password" / "Hide password"; helper "At least 8 characters." when creating an account) · **Forgot password?** text button (Sign in only, D-111) · reset card (after a reset email) · privacy line *"Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Penny-Pilot cloud copy (Firebase, Doha, Qatar)."* (since D-113; earlier "Your transactions stay on this phone.") (since D-109; until then it named Supabase) · primary **Sign in** / **Create account** button, pinned at the bottom.
 - **Validation:** the same Zod schemas as the auth service (`signInSchema`, `signUpSchema`): "Enter a valid email address.", "Enter your password.", "Password must be at least 8 characters.", "Password is too long." (Create account only: more than 72 bytes; Sign in has no upper limit, D-110). Switching mode clears the messages and the banner.
-- **Results:** signed in → toast "Signed in", back to Settings. Created and signed in at once → toast "Account created", back to Settings — **always the case on Firebase** (D-109), which signs a new account in immediately, unverified; the verification email is sent at once (D-111) and Settings shows how to verify. The Supabase-era "Check your email" card was removed in F4.
+- **Results:** signed in → toast "Signed in", back to Settings (from Welcome: Home, D-121). Created and signed in at once → toast "Account created", back to Settings (from Welcome: Home) — **always the case on Firebase** (D-109), which signs a new account in immediately, unverified; the verification email is sent at once (D-111) and Settings shows how to verify. The Supabase-era "Check your email" card was removed in F4.
 - **Errors:** the auth service's fixed messages in the error banner, the typed values kept — e.g. "Incorrect email address or password.", "Couldn't create an account with this email. If you already have one, sign in." (an address that already has an account, D-109), "Couldn't connect. Check your internet connection and try again.", "Too many attempts. Wait a few minutes and try again.", "Choose a stronger password." (also when the Firebase project's password policy asks for more, D-110). Never server text, tokens or keys. The button cannot be pressed twice while it works.
 - **Forgot password? (FR-AUTH-04, D-111):** checks only the Email field ("Enter a valid email address."), sends Firebase's reset email and shows, for every address, the card "If an account exists for *email*, we sent a link to reset the password. Open it, set a new password, then sign in here." (announced by TalkBack). The button then reads "Forgot password? (45 s)" and is disabled for 60 s. Switching to Create account hides it and the card. The new password is set on Firebase's own page (the project's password policy: at least 8 characters).
 
@@ -409,7 +416,7 @@ Each screen lists: **Purpose · Components · Layout · Interactions · Navigati
 ### 5.14 Delete account (Phase 8, D-114)
 - **Purpose:** Delete the account and its cloud copy (FR-AUTH-06). The data on the phone is kept.
 - **Route:** `app/account-delete.tsx`, a pushed stack screen titled "Delete account", opened from Settings while signed in; signed out or without accounts, a link to it goes to Settings. Android Back returns to Settings.
-- **Components:** error banner (on failure) · "Deleting your account removes it, together with your Hisaab cloud copy. This can't be undone." · "Your data on this phone is kept. To remove it too, use Reset all data in Settings." (`textSecondary`) · **Password** field (hidden, autofill `password`, show/hide button, helper "Enter your password to confirm.") · destructive **Delete account** button pinned at the bottom.
+- **Components:** error banner (on failure) · "Deleting your account removes it, together with your Penny-Pilot cloud copy. This can't be undone." · "This account's data on this phone is kept but can't be opened in the app again." (D-122; until then "Your data on this phone is kept. To remove it too, use Reset all data in Settings.") (`textSecondary`) · **Password** field (hidden, autofill `password`, show/hide button, helper "Enter your password to confirm.") · destructive **Delete account** button pinned at the bottom.
 - **Flow:** an empty password → "Enter your password." under the field; otherwise the dialog **"Delete your account?"** · "Your account and your cloud copy will be deleted. Your data on this phone is kept." · Cancel / **Delete** (destructive). Then: the password is confirmed, the cloud copy deleted, the account deleted; toast "Account deleted" and back on Settings, signed out. Automatic syncs are paused meanwhile.
 - **Errors (banner, nothing reported deleted):** the auth service's messages (e.g. "Incorrect email address or password.", "Too many attempts. …", "For your security, sign out, sign in again, then try again."); offline: "Couldn't connect. Check your internet connection and try again. Your account was not deleted."; "Couldn't delete your account. Try again."; if only the account could not be deleted: "Your cloud data was deleted, but your account wasn't. Try again; your data on this phone is kept."; without Firebase settings: "Accounts are not available in this version of the app."
 

@@ -11,7 +11,7 @@ const fonts: NavigationTheme['fonts'] = {
   heavy: { fontFamily: fontFamily.bold, fontWeight: 'normal' },
 };
 
-/** Maps Hisaab tokens onto the navigation library's theme (headers, tab bar, backgrounds). */
+/** Maps the colour tokens onto the navigation library's theme (headers, tab bar, backgrounds). */
 export function toNavigationTheme({ scheme, colors }: Theme): NavigationTheme {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   return {

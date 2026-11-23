@@ -36,9 +36,9 @@ describe('runMigrations', () => {
     db = await openNodeDb();
     expect(await getSchemaVersion(db.client)).toBe(0);
 
-    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(3);
+    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(4);
 
-    expect(await getSchemaVersion(db.client)).toBe(3);
+    expect(await getSchemaVersion(db.client)).toBe(4);
     expect(await schemaNames(db.client, 'table')).toEqual([
       'budgets',
       'categories',
@@ -64,17 +64,20 @@ describe('runMigrations', () => {
       'trg_budgets_change_rev',
       'trg_budgets_expense_category_insert',
       'trg_budgets_expense_category_update',
+      'trg_budgets_local_only_kept',
       'trg_budgets_uid_immutable',
       'trg_budgets_uid_insert',
       'trg_categories_change_rev',
       'trg_categories_default_not_deletable',
       'trg_categories_default_not_deletable_marker',
+      'trg_categories_local_only_kept',
       'trg_categories_type_immutable',
       'trg_categories_uid_immutable',
       'trg_categories_uid_insert',
       'trg_transactions_archived_category_insert',
       'trg_transactions_archived_category_update',
       'trg_transactions_change_rev',
+      'trg_transactions_local_only_kept',
       'trg_transactions_type_match_insert',
       'trg_transactions_type_match_update',
       'trg_transactions_uid_immutable',
@@ -107,7 +110,7 @@ describe('runMigrations', () => {
     ]);
 
     // Running again (every app start) changes nothing.
-    await expect(runMigrations(db.client, MIGRATIONS, () => 'later')).resolves.toBe(3);
+    await expect(runMigrations(db.client, MIGRATIONS, () => 'later')).resolves.toBe(4);
     expect(await count(db.client, 'categories')).toBe(13);
     expect(await count(db.client, 'settings')).toBe(2);
   });
@@ -193,7 +196,7 @@ describe('runMigrations', () => {
       first.close();
 
       db = await openNodeDb(path);
-      await expect(runMigrations(db.client, MIGRATIONS)).resolves.toBe(3);
+      await expect(runMigrations(db.client, MIGRATIONS)).resolves.toBe(4);
       await expect(
         db.client.getAll('SELECT amount_minor, date, note FROM transactions'),
       ).resolves.toEqual([{ amount_minor: 125050, date: '2026-11-12', note: 'Lunch' }]);
@@ -217,7 +220,7 @@ describe('runMigrations beforeMigrating (the backup step, D-101)', () => {
     await runMigrations(db.client, MIGRATIONS.slice(0, 1), () => FIXED_NOW);
     const before = jest.fn(async () => undefined);
 
-    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW, before)).resolves.toBe(3);
+    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW, before)).resolves.toBe(4);
 
     expect(before).toHaveBeenCalledTimes(1);
     expect(before).toHaveBeenCalledWith(1);

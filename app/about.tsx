@@ -24,19 +24,20 @@ export default function AboutScreen() {
       </View>
 
       <Card style={styles.section}>
-        <AppText variant="title">What Hisaab does</AppText>
+        <AppText variant="title">What {APP_NAME} does</AppText>
         <AppText color="textSecondary">
-          Hisaab helps you record daily income and expenses in Pakistani Rupees, stay within monthly
-          budgets, and understand your spending.
+          {APP_NAME} helps you record daily income and expenses in Pakistani Rupees, stay within
+          monthly budgets, and understand your spending.
         </AppText>
       </Card>
 
       <Card style={styles.section}>
         <AppText variant="title">Your data</AppText>
         <AppText color="textSecondary">
-          Your data is stored on this phone. If you sign in, it is also copied to your Hisaab cloud
-          copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on this
-          phone is not encrypted. Without an account, uninstalling Hisaab deletes all your data.
+          Your data is stored on this phone. If you sign in, it is also copied to your {APP_NAME}{' '}
+          cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on
+          this phone is not encrypted. Without an account, uninstalling {APP_NAME} deletes all your
+          data.
         </AppText>
       </Card>
 
@@ -57,7 +58,7 @@ export default function AboutScreen() {
       <Card style={styles.section}>
         <AppText variant="title">Open-source licences</AppText>
         <AppText color="textSecondary">
-          Hisaab is built with open-source software, including the Inter typeface (SIL Open Font
+          {APP_NAME} is built with open-source software, including the Inter typeface (SIL Open Font
           License 1.1) and Ionicons (MIT License).
         </AppText>
       </Card>

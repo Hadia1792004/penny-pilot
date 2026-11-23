@@ -1,18 +1,17 @@
 {
   "expo": {
-    "name": "Hisaab",
+    "name": "Penny-Pilot",
     "slug": "hisaab",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "com.hadiahassan.hisaab",
+    "scheme": "com.ziaships.pennypilot",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.hadiahassan.hisaab",
+      "package": "com.ziaships.pennypilot",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
-        "backgroundColor": "#0E7C66"
+        "backgroundColor": "#0A1230"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -27,10 +26,10 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
-          "backgroundColor": "#F7F8FA",
+          "backgroundColor": "#0A1230",
           "dark": {
             "image": "./assets/images/splash-icon.png",
-            "backgroundColor": "#0B0F14"
+            "backgroundColor": "#0A1230"
           }
         }
       ],

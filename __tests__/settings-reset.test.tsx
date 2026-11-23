@@ -164,7 +164,7 @@ describe('Reset all data', () => {
       ]),
     );
     expect(screen).toHavePathname('/settings');
-    expect(screen.queryByText('Get Started')).toBeNull();
+    expect(screen.queryByText('Continue without account')).toBeNull();
   });
 
   it('also deletes the pre-migration copy, so reset data does not survive in it (D-101)', async () => {

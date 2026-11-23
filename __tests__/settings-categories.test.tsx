@@ -96,7 +96,7 @@ describe('Settings', () => {
 
     expect(screen.getByLabelText('Theme, System')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Manage categories' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'About Hisaab' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'About Penny-Pilot' })).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Version, /)).toBeOnTheScreen();
   });
 
@@ -497,7 +497,7 @@ describe('About', () => {
 
     expect(
       screen.getByText(
-        'Your data is stored on this phone. If you sign in, it is also copied to your Hisaab cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling Hisaab deletes all your data.',
+        'Your data is stored on this phone. If you sign in, it is also copied to your Penny-Pilot cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling Penny-Pilot deletes all your data.',
       ),
     ).toBeOnTheScreen();
     expect(

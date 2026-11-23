@@ -40,7 +40,7 @@ describe('font loading', () => {
     mockUseFonts.mockReturnValue([false, null]);
     await renderApp({ initialUrl: '/' });
 
-    expect(screen.queryByText('Hisaab')).toBeNull();
+    expect(screen.queryByText('Penny-Pilot')).toBeNull();
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
   });
 
@@ -49,7 +49,7 @@ describe('font loading', () => {
     await renderApp({ initialUrl: '/' });
 
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
-    expect(StyleSheet.flatten(screen.getByText('Hisaab').props.style).fontFamily).toBe(
+    expect(StyleSheet.flatten(screen.getByText('Penny-Pilot').props.style).fontFamily).toBe(
       fontFamily.semiBold,
     );
   });
@@ -62,7 +62,7 @@ describe('font loading', () => {
     await renderApp({ initialUrl: '/' });
 
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Hisaab')).toBeOnTheScreen();
+    expect(screen.getByText('Penny-Pilot')).toBeOnTheScreen();
     expect(consoleError).toHaveBeenCalledWith(
       'Inter fonts failed to load; using the platform font.',
       error,

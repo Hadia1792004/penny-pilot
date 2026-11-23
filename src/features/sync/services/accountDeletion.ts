@@ -2,19 +2,27 @@ import type { DbClient } from '@/db/client';
 import type { AuthResult } from '@/features/auth/services/authService';
 
 import { syncFailureOf } from './syncErrors';
-import { detachPhoneFromCloud, type CloudStore } from './syncService';
+import {
+  cancelAccountDeletion,
+  markAccountDeleted,
+  markAccountDeletionStarted,
+  type CloudStore,
+} from './syncService';
 
 /**
- * Account deletion (FR-AUTH-06, D-114), without Cloud Functions (the Spark plan, D-108):
+ * Account deletion (FR-AUTH-06, D-114, D-122), without Cloud Functions (the Spark plan, D-108):
  *
  * 1. the password is confirmed with Firebase (it requires a recent sign-in);
- * 2. every document under `users/{uid}` is deleted — the security rules let only the owner do
+ * 2. the account's database is marked "deletion started";
+ * 3. every document under `users/{uid}` is deleted — the security rules let only the owner do
  *    this, so no one else's data can be touched;
- * 3. the Firebase account is deleted, which also signs the user out;
- * 4. the phone's data is kept but no longer tied to the account (`detachPhoneFromCloud`).
+ * 4. the Firebase account is deleted, which also signs the user out;
+ * 5. the account's database is marked deleted: every row and its owner are kept, and the app never
+ *    opens it again (D-122). It is not turned into guest data.
  *
- * The account is reported deleted only when step 3 succeeded. If step 2 or 3 fails, the phone is
- * detached anyway, so its next sync uploads everything again and the cloud copy is complete.
+ * The account is reported deleted only when step 4 succeeded. If step 3 or 4 fails, the marker is
+ * removed and the database forgets the cloud copy, so its next sync uploads a complete copy (held
+ * rows still never leave the phone). The caller keeps the database open meanwhile (`holdProfile`).
  */
 
 export const ACCOUNT_DELETION_MESSAGES = {
@@ -38,14 +46,16 @@ export async function deleteAccountAndCloudData(
   auth: DeletionAuth,
   store: CloudStore,
   password: string,
+  now: () => string = () => new Date().toISOString(),
 ): Promise<AccountDeletionResult> {
   const confirmed = await auth.reauthenticate({ password });
   if (!confirmed.ok) return { ok: false, message: confirmed.message };
 
+  await markAccountDeletionStarted(db, now());
   try {
     await store.deleteAll();
   } catch (error) {
-    await detachPhoneFromCloud(db);
+    await cancelAccountDeletion(db);
     return {
       ok: false,
       message:
@@ -56,7 +66,10 @@ export async function deleteAccountAndCloudData(
   }
 
   const deleted = await auth.deleteAccount();
-  await detachPhoneFromCloud(db);
-  if (!deleted.ok) return { ok: false, message: ACCOUNT_DELETION_MESSAGES.accountFailed };
+  if (!deleted.ok) {
+    await cancelAccountDeletion(db);
+    return { ok: false, message: ACCOUNT_DELETION_MESSAGES.accountFailed };
+  }
+  await markAccountDeleted(db, now());
   return { ok: true };
 }

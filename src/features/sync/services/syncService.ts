@@ -2,12 +2,13 @@ import type { DbClient } from '@/db/client';
 import { DbError } from '@/db/client';
 import { DEFAULT_CATEGORY_UIDS } from '@/db/migrations/002_sync_groundwork';
 import {
-  detachFromCloud,
   findBudgetByKey,
   findCategoryByUid,
   findCategoryRef,
   findLiveCategoryByName,
   findTransactionByUid,
+  deleteSyncState,
+  forgetCloudCopy,
   getSyncState,
   insertBudgetFromCloud,
   insertCategoryFromCloud,
@@ -33,6 +34,7 @@ import {
   type SyncTable,
 } from '@/db/repositories/syncRepository';
 import { CATEGORY_NAME_MAX_LENGTH } from '@/constants/limits';
+import { PROFILE_MARKER_KEYS } from '@/db/profileDatabase';
 import {
   cloudBudgetSchema,
   cloudCategorySchema,
@@ -57,6 +59,8 @@ import {
  *   renamed "Name (2)" on every phone alike. A budget is one document per category and month, so
  *   two phones' budgets for the same month are the same document.
  * - **Never a loop:** each run downloads once and uploads at most `MAX_UPLOAD_ROUNDS` times.
+ * - **Held rows** (`local_only = 1`, D-122) never leave the phone and are never changed by a
+ *   download: the cloud's copy is left as it is, and counted as `held`.
  */
 
 /** Collections in reference order: categories before what refers to them. */
@@ -92,6 +96,8 @@ export type SyncSummary = {
   conflicts: number;
   /** Downloaded documents that could not be saved (invalid, or a missing category). */
   skipped: number;
+  /** Downloaded documents not applied because this phone holds that record (D-122). */
+  held: number;
 };
 
 /** Downloads re-read this much before the last cursor, in case of clock skew between writes. */
@@ -139,9 +145,30 @@ export async function getLastSyncedAt(db: DbClient): Promise<string | null> {
   return getSyncState(db, SYNC_STATE.lastSyncedAt);
 }
 
-/** After the account is deleted: the phone's data stays, no longer tied to it (D-114). */
-export async function detachPhoneFromCloud(db: DbClient): Promise<void> {
-  await db.withTransaction((tx) => detachFromCloud(tx));
+// --- Account deletion markers (D-122) --------------------------------------------------------
+
+/** Written before the account is deleted; a successful sign-in as that account clears it. */
+export async function markAccountDeletionStarted(db: DbClient, now: string): Promise<void> {
+  await setSyncState(db, PROFILE_MARKER_KEYS.deletionStartedAt, now);
+}
+
+/**
+ * The account was deleted: its database keeps every row and its owner, and is never opened
+ * again (D-122). It is not turned into guest data.
+ */
+export async function markAccountDeleted(db: DbClient, now: string): Promise<void> {
+  await db.withTransaction(async (tx) => {
+    await setSyncState(tx, PROFILE_MARKER_KEYS.deletedAt, now);
+    await deleteSyncState(tx, PROFILE_MARKER_KEYS.deletionStartedAt);
+  });
+}
+
+/** The deletion did not finish: the account remains, and its next sync uploads everything. */
+export async function cancelAccountDeletion(db: DbClient): Promise<void> {
+  await db.withTransaction(async (tx) => {
+    await deleteSyncState(tx, PROFILE_MARKER_KEYS.deletionStartedAt);
+    await forgetCloudCopy(tx);
+  });
 }
 
 // --- The conflict rule ----------------------------------------------------------------------
@@ -176,7 +203,7 @@ export function decide(
 
 // --- Applying downloaded documents -----------------------------------------------------------
 
-type Outcome = 'applied' | 'ignored' | 'conflict' | 'invalid' | 'waiting';
+type Outcome = 'applied' | 'ignored' | 'conflict' | 'invalid' | 'waiting' | 'held';
 
 /** A name not used by another live category of `type`: "Rent (2)", "Rent (3)" … within 30 chars. */
 async function freeName(db: DbClient, type: 'income' | 'expense', name: string, uid: string) {
@@ -213,6 +240,7 @@ async function applyCategory(db: DbClient, doc: CloudDocument, now: string): Pro
     deletedAt: cloud.deletedAt,
   };
   const local = await findCategoryByUid(db, doc.id);
+  if (local?.meta.localOnly) return 'held';
   if (local && local.data.type !== data.type) return 'invalid';
 
   let decision: Decision = 'take';
@@ -234,12 +262,12 @@ async function applyCategory(db: DbClient, doc: CloudDocument, now: string): Pro
   }
 
   // Same name as another live category of the same type: the larger id is renamed, the same way
-  // on every phone, so the phones agree.
+  // on every phone, so the phones agree. A held category is never renamed: the incoming one is.
   let pending = false;
   if (data.deletedAt === null) {
     const clash = await findLiveCategoryByName(db, data.type, data.name, data.uid);
     if (clash) {
-      if (data.uid > clash.uid) {
+      if (data.uid > clash.uid || clash.localOnly) {
         data.name = await freeName(db, data.type, data.name, data.uid);
         pending = true;
       } else {
@@ -259,16 +287,22 @@ async function applyCategory(db: DbClient, doc: CloudDocument, now: string): Pro
   return wasPending ? 'conflict' : 'applied';
 }
 
-/** The local category a downloaded row refers to; brought back if it was deleted here. */
+/**
+ * The local category a downloaded row refers to; brought back if it was deleted here. `'held'`
+ * when it is a held category deleted here: a held row is never changed (D-122).
+ */
 async function categoryFor(
   db: DbClient,
   uid: string,
   live: boolean,
   now: string,
-): Promise<number | null> {
+): Promise<number | null | 'held'> {
   const ref = await findCategoryRef(db, uid);
   if (!ref) return null;
-  if (live && ref.deleted) await reviveCategory(db, ref.id, now);
+  if (live && ref.deleted) {
+    if (ref.localOnly) return 'held';
+    await reviveCategory(db, ref.id, now);
+  }
   return ref.id;
 }
 
@@ -288,6 +322,7 @@ async function applyTransaction(db: DbClient, doc: CloudDocument, now: string): 
     deletedAt: cloud.deletedAt,
   };
   const local = await findTransactionByUid(db, doc.id);
+  if (local?.meta.localOnly) return 'held';
   if (!local && data.deletedAt !== null) return 'ignored';
   const decision = local ? decide(local.meta, local.data, cloud) : 'take';
   if (decision === 'ignore') return 'ignored';
@@ -297,6 +332,7 @@ async function applyTransaction(db: DbClient, doc: CloudDocument, now: string): 
   }
   const categoryId = await categoryFor(db, data.categoryUid, data.deletedAt === null, now);
   if (categoryId === null) return 'waiting';
+  if (categoryId === 'held') return 'held';
   if (local) await updateTransactionFromCloud(db, local.meta.id, data, categoryId, cloud.version);
   else await insertTransactionFromCloud(db, data, categoryId, cloud.version);
   return local && local.meta.changeRev > local.meta.syncedRev ? 'conflict' : 'applied';
@@ -317,10 +353,13 @@ async function applyBudget(db: DbClient, doc: CloudDocument, now: string): Promi
   };
   let categoryId: number | null = null;
   if (data.categoryUid !== null) {
-    categoryId = await categoryFor(db, data.categoryUid, data.deletedAt === null, now);
-    if (categoryId === null) return 'waiting';
+    const found = await categoryFor(db, data.categoryUid, data.deletedAt === null, now);
+    if (found === null) return 'waiting';
+    if (found === 'held') return 'held';
+    categoryId = found;
   }
   const local = await findBudgetByKey(db, categoryId, data.effectiveMonth);
+  if (local?.meta.localOnly) return 'held';
   if (!local && data.deletedAt !== null) return 'ignored';
   const decision = local ? decide(local.meta, local.data, cloud) : 'take';
   if (decision === 'ignore') return 'ignored';
@@ -360,13 +399,14 @@ async function applySafely(
 // --- Downloads and uploads -------------------------------------------------------------------
 
 function newSummary(): SyncSummary {
-  return { downloaded: 0, uploaded: 0, conflicts: 0, skipped: 0 };
+  return { downloaded: 0, uploaded: 0, conflicts: 0, skipped: 0, held: 0 };
 }
 
 function count(summary: SyncSummary, outcome: Outcome): void {
   if (outcome === 'applied') summary.downloaded += 1;
   else if (outcome === 'conflict') summary.conflicts += 1;
   else if (outcome === 'invalid' || outcome === 'waiting') summary.skipped += 1;
+  else if (outcome === 'held') summary.held += 1;
 }
 
 async function download(

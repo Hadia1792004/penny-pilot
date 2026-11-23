@@ -719,6 +719,44 @@ BEGIN SELECT RAISE(ABORT, 'CATEGORY_ARCHIVED'); END;
 
 **Sync rules (D-113):** download first, then upload, per collection in reference order (categories, budgets, transactions). A conflict (this phone and the cloud both changed a record since they last agreed) is settled the same way on every phone: a live edit wins over a deletion; otherwise the later `updatedAt` wins, the cloud on a tie; a default category this phone seeded and never changed takes the cloud's copy. Two categories with the same name and type: the one with the larger `uid` is renamed "Name (2)" (a free number, within 30 characters). A deletion is not applied to a category live rows still use, and a category deleted here comes back when a live row from the cloud uses it. Each run uploads at most three rounds, so it cannot loop.
 
+### 8.6 Migration 4 — held records for profile isolation (D-122)
+
+Migration 4 only adds a column and three triggers to `categories`, `transactions` and `budgets` — no table is rebuilt and every existing value stays, except the one-off backfill below. Existing installs get the pre-migration copy `hisaab-backup-v3.db` first (§9).
+
+| Change | Purpose |
+|---|---|
+| `local_only` (0 or 1, default 0) | `1` **holds** a row on this phone: the sync never uploads it, never uploads a deletion marker for it, and never overwrites it with a download. Held rows stay visible in their profile and are included in Export CSV/JSON (the export formats are unchanged). |
+| Backfill | Only in a database that already belongs to an account (`sync_state.account_uid`): every row still waiting to upload (`change_rev > synced_rev`) gets `local_only = 1`. Whether such a row was an offline change of that account or a record made on the phone without an account cannot be told, so it never leaves the phone. Rows already uploaded (`change_rev = synced_rev`) are not changed. A database without an owner, and a new one, hold nothing. The change-counting triggers (§8.3) list their columns and `local_only` is not among them, so `change_rev` and every other column stay as they were. |
+| `trg_<table>_local_only_kept` | No statement may clear the flag (`LOCAL_ONLY_KEPT`). Only this migration sets it; `__tests__/db/migration004.test.ts` checks that no other source file assigns it. Every later migration must keep the column, its values and these triggers. |
+
+```sql
+ALTER TABLE categories   ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0 CHECK (local_only IN (0, 1));
+ALTER TABLE transactions ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0 CHECK (local_only IN (0, 1));
+ALTER TABLE budgets      ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0 CHECK (local_only IN (0, 1));
+
+UPDATE categories   SET local_only = 1
+WHERE change_rev > synced_rev AND EXISTS (SELECT 1 FROM sync_state WHERE key = 'account_uid');
+UPDATE transactions SET local_only = 1
+WHERE change_rev > synced_rev AND EXISTS (SELECT 1 FROM sync_state WHERE key = 'account_uid');
+UPDATE budgets      SET local_only = 1
+WHERE change_rev > synced_rev AND EXISTS (SELECT 1 FROM sync_state WHERE key = 'account_uid');
+
+CREATE TRIGGER trg_categories_local_only_kept
+BEFORE UPDATE OF local_only ON categories
+WHEN OLD.local_only = 1 AND NEW.local_only IS NOT 1
+BEGIN SELECT RAISE(ABORT, 'LOCAL_ONLY_KEPT'); END;
+
+CREATE TRIGGER trg_transactions_local_only_kept
+BEFORE UPDATE OF local_only ON transactions
+WHEN OLD.local_only = 1 AND NEW.local_only IS NOT 1
+BEGIN SELECT RAISE(ABORT, 'LOCAL_ONLY_KEPT'); END;
+
+CREATE TRIGGER trg_budgets_local_only_kept
+BEFORE UPDATE OF local_only ON budgets
+WHEN OLD.local_only = 1 AND NEW.local_only IS NOT 1
+BEGIN SELECT RAISE(ABORT, 'LOCAL_ONLY_KEPT'); END;
+```
+
 ## 9. Migrations
 
 | Topic | Design |
@@ -726,11 +764,11 @@ BEGIN SELECT RAISE(ABORT, 'CATEGORY_ARCHIVED'); END;
 | Version tracking | `PRAGMA user_version` stores the schema version (0 = new database). |
 | Migration list | An ordered array in `src/db/migrations/index.ts` — `{ version: 1, up(tx, now) }`, `{ version: 2, … }`, numbered 1, 2, 3 … without gaps. `up` runs schema SQL with `tx.exec` and writes data with bound parameters through `tx.run`; `now` is the ISO UTC time used for timestamps (D-56). Migrations are **never edited after release**; changes are new migrations. |
 | Runner | On app start (`DatabaseProvider`, D-57), set PRAGMAs (`openDb`), read `user_version`, run each pending migration **inside its own transaction** and set `user_version` to that migration's version **in the same transaction** (`runMigrations` in `src/db/migrate.ts`). |
-| Pre-migration copy (D-101) | Before the first pending migration of an existing database (version ≥ 1), `beforeMigrating` writes a consistent copy with `VACUUM INTO ?` next to `hisaab.db`, named `hisaab-backup-v<version>.db` (`src/db/migrationBackup.ts`; it cannot run inside a transaction). An existing copy is kept, not overwritten (an earlier attempt from the same version). If the copy cannot be made, **no migration runs**: the version stays and the database error screen with Try again appears. There is no down-migration; the copy is the way back. Reset all data deletes the copies (`deleteMigrationBackups`). Diagnostics DEV-17 runs the same copy step on the phone's expo-sqlite. |
+| Pre-migration copy (D-101) | Before the first pending migration of an existing database (version ≥ 1), `beforeMigrating` writes a consistent copy with `VACUUM INTO ?` next to `hisaab.db`, named `hisaab-backup-v<version>.db` (`src/db/migrationBackup.ts`; it cannot run inside a transaction). Since D-122 each profile file gets its own names: `hisaab-guest-backup-v<version>.db`, `hisaab-account-<uid>-backup-v<version>.db`; a new profile file starts at version 0 and needs no copy. An existing copy is kept, not overwritten (an earlier attempt from the same version). If the copy cannot be made, **no migration runs**: the version stays and the database error screen with Try again appears. There is no down-migration; the copy is the way back. Reset all data deletes the open profile's copies only (`deleteMigrationBackups`, D-122). Diagnostics DEV-17 runs the same copy step on the phone's expo-sqlite. |
 | Newer database | If `user_version` is higher than the app's latest migration (a database written by a newer app version), the runner refuses with `SchemaVersionError` and changes nothing; the app shows the database error screen (D-56). |
 | Failure | If a migration fails, its transaction rolls back, the version stays unchanged, and the app shows the database error screen (no partial schema). |
 | Empty database | First launch: `user_version = 0` → migration 1 creates the schema and seeds defaults → Welcome screen. |
-| Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)); migration 2: `__tests__/db/migration002.test.ts`; migration 3 and the sync: `__tests__/db/sync.test.ts`. |
+| Testing | Every migration is tested from an empty database **and** from the previous version with sample data (see [TESTING_STRATEGY.md](TESTING_STRATEGY.md)); migration 2: `__tests__/db/migration002.test.ts`; migration 3 and the sync: `__tests__/db/sync.test.ts`; migration 4: `__tests__/db/migration004.test.ts`. |
 | Development resets | During development, the database can be deleted by clearing Expo Go's data or through Settings → Reset all data. |
 
 ---
@@ -746,6 +784,9 @@ BEGIN SELECT RAISE(ABORT, 'CATEGORY_ARCHIVED'); END;
 - **SQL injection** is prevented by always using parameter binding (`?` / `:name`), never string concatenation of user input.
 - **CSV export (stretch):** cells beginning with `=`, `+`, `-`, or `@` are prefixed with `'` to prevent spreadsheet formula injection.
 - **JSON export (D-116):** all live data as plain text; once shared it is outside the app's control. It contains no account, token or Firebase setting.
+- **Profile files (D-122):** each profile's records are in their own file (APP_ARCHITECTURE.md §4); every file and copy is **not encrypted**. A deleted account's file is kept, with its copies, but never opened again (`account_deleted_at`); it still takes space and there is no clean-up feature.
+- **Held records (D-122, §8.6):** rows waiting to upload in an account-owned `hisaab.db` at the upgrade stay on that phone for ever — including genuine offline changes of that account — and their later edits too. A deleted held record's cloud copy remains in the cloud and on other phones, and returns after a reinstall. Reset all data while signed in does not remove the cloud copies of held records.
+- **Historical cross-uploads (D-122):** before profile isolation (D-113 (5), D-114 (1)), records made without an account could be uploaded to the account that first synced the phone. They cannot be told apart from the account's own records (no row records who created it or whether an account was signed in), so this cannot be corrected automatically without risking genuine account data. The app deletes, changes or moves no such record, on the phone or in Firestore; they remain the account's records. The user can remove individual records, or use Reset all data while signed in.
 
 ## 11. Error codes raised by the database
 

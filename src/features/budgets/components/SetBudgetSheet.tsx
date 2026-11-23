@@ -7,6 +7,8 @@ import { SectionHeader } from '@/components/common';
 import { AppText, Button, Chip, Dialog, ErrorBanner, Sheet, TextField } from '@/components/ui';
 import { logError, userMessage } from '@/db/errors';
 import type { BudgetCategoryOption } from '@/features/budgets/services/budgetService';
+import { deletesOnPhoneOnly, HELD_RECORD_MESSAGES } from '@/features/sync/heldRecordText';
+import type { HeldStatus } from '@/features/sync/services/heldRecords';
 import { formatAmountInputText, formatMinor } from '@/lib/money';
 import { spacing } from '@/theme';
 import {
@@ -39,6 +41,8 @@ type SetBudgetSheetProps = {
   onSave: (input: BudgetInput) => Promise<void>;
   /** Removes the edited budget after confirmation; throws if removing fails. */
   onRemove: (input: BudgetRemoveInput) => Promise<void>;
+  /** Whether a change to the edited budget stays on this phone (D-122). */
+  held?: HeldStatus;
 };
 
 /**
@@ -52,6 +56,7 @@ export function SetBudgetSheet({
   onClose,
   onSave,
   onRemove,
+  held,
 }: SetBudgetSheetProps) {
   return (
     <Sheet
@@ -67,6 +72,7 @@ export function SetBudgetSheet({
           monthLabel={monthLabel}
           onSave={onSave}
           onRemove={onRemove}
+          held={held}
         />
       ) : null}
     </Sheet>
@@ -106,11 +112,13 @@ function BudgetForm({
   monthLabel,
   onSave,
   onRemove,
+  held,
 }: {
   target: BudgetSheetTarget;
   monthLabel: string;
   onSave: (input: BudgetInput) => Promise<void>;
   onRemove: (input: BudgetRemoveInput) => Promise<void>;
+  held?: HeldStatus;
 }) {
   const scope = target.kind === 'overall' ? 'overall' : 'category';
   const resolver = useMemo(() => zodResolver(budgetFormSchema(scope)), [scope]);
@@ -163,6 +171,11 @@ function BudgetForm({
   return (
     <>
       {banner ? <ErrorBanner message={banner} /> : null}
+      {held?.keptOnPhone ? (
+        <AppText variant="caption" color="textSecondary">
+          {HELD_RECORD_MESSAGES.caption}
+        </AppText>
+      ) : null}
 
       <View style={styles.group}>
         <SectionHeader title="Category" />
@@ -223,7 +236,11 @@ function BudgetForm({
       <Dialog
         visible={confirmingRemove}
         title="Remove this budget?"
-        message="Earlier months keep their budget."
+        message={
+          held !== undefined && deletesOnPhoneOnly(held)
+            ? HELD_RECORD_MESSAGES.deleteMessage
+            : 'Earlier months keep their budget.'
+        }
         onDismiss={() => setConfirmingRemove(false)}
         actions={[
           { label: 'Cancel', onPress: () => setConfirmingRemove(false) },

@@ -104,10 +104,11 @@ export const SELF_TESTS: readonly SelfTest[] = [
           )
         )?.n;
       // Migration 1: 4 tables, 6 indexes, 8 triggers; migration 2 adds 6 indexes, 10 triggers;
-      // migration 3 adds the sync_state table and replaces two triggers (D-113).
+      // migration 3 adds the sync_state table and replaces two triggers (D-113); migration 4 adds
+      // three triggers (D-122).
       same(await count('table'), 5, 'tables');
       same(await count('index'), 12, 'indexes');
-      same(await count('trigger'), 18, 'triggers');
+      same(await count('trigger'), 21, 'triggers');
       same(
         (await client.getFirst<{ n: number }>('SELECT COUNT(*) AS n FROM categories'))?.n,
         13,
@@ -480,6 +481,27 @@ export const SELF_TESTS: readonly SelfTest[] = [
         (await sumAllByType(client)).expenseMinor,
         totalBefore.expenseMinor - 2200,
         'marked row not counted',
+      );
+    },
+  },
+  {
+    id: 'DEV-19',
+    name: 'A held row is never released and stays held when edited (LOCAL_ONLY_KEPT)',
+    run: async ({ client }) => {
+      const food = await categoryIdByKey(client, 'food_groceries');
+      const id = await insertTransaction(client, expense(food, { amountMinor: 3300 }), NOW);
+      // Only migration 4 holds rows in the app; the self-test database holds one directly.
+      await client.run('UPDATE transactions SET local_only = 1 WHERE id = ?', [id]);
+      await rejectsWithCode(
+        client.run('UPDATE transactions SET local_only = 0 WHERE id = ?', [id]),
+        'LOCAL_ONLY_KEPT',
+        'releasing a held row',
+      );
+      await client.run('UPDATE transactions SET amount_minor = 4400 WHERE id = ?', [id]);
+      same(
+        await client.getFirst('SELECT local_only AS held FROM transactions WHERE id = ?', [id]),
+        { held: 1 },
+        'still held after an edit',
       );
     },
   },

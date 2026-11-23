@@ -20,7 +20,7 @@ describe('dark theme', () => {
   it('renders Home with the dark palette', async () => {
     await renderApp({ initialUrl: '/' });
 
-    expect(colorOf('Hisaab')).toBe(darkColors.textPrimary);
+    expect(colorOf('Penny-Pilot')).toBe(darkColors.textPrimary);
     expect(colorOf('Available balance')).toBe(darkColors.onPrimary);
     expect(StyleSheet.flatten(screen.getByLabelText('Add transaction').props.style)).toMatchObject({
       backgroundColor: darkColors.primary,
@@ -30,6 +30,6 @@ describe('dark theme', () => {
   it('renders stack screens with the dark palette', async () => {
     await renderApp({ initialUrl: '/about' });
 
-    expect(colorOf('What Hisaab does')).toBe(darkColors.textPrimary);
+    expect(colorOf('What Penny-Pilot does')).toBe(darkColors.textPrimary);
   });
 });

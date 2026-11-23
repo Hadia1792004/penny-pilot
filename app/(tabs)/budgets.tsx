@@ -22,6 +22,8 @@ import {
   type BudgetSheetTarget,
 } from '@/features/budgets/components/SetBudgetSheet';
 import { useBudgetActions, useBudgetMonth } from '@/features/budgets/hooks/useBudgets';
+import { deletesOnPhoneOnly, HELD_RECORD_MESSAGES } from '@/features/sync/heldRecordText';
+import { useHeldStatus } from '@/features/sync/hooks/useHeldStatus';
 import type { BudgetFigures, BudgetMonth } from '@/features/budgets/services/budgetService';
 import { formatBudgetRemaining, formatBudgetRemainingForSpeech } from '@/lib/budgetStatus';
 import { addMonths, formatMonthKey, monthKey, type MonthKey } from '@/lib/dates';
@@ -45,6 +47,16 @@ export default function BudgetsScreen() {
   const budgets = useBudgetMonth(month);
   const { set, remove } = useBudgetActions();
   const [sheet, setSheet] = useState<BudgetSheetTarget | null>(null);
+  // The current month's record a change writes; held records stay on this phone (D-122).
+  const held = useHeldStatus(
+    sheet === null || sheet.kind === 'newCategory'
+      ? null
+      : {
+          kind: 'budget',
+          categoryId: sheet.kind === 'category' ? sheet.categoryId : null,
+          month: currentMonth,
+        },
+  );
 
   const finish = (message: string) => {
     setSheet(null);
@@ -88,13 +100,14 @@ export default function BudgetsScreen() {
         target={sheet}
         monthLabel={formatMonthKey(currentMonth)}
         onClose={() => setSheet(null)}
+        held={held}
         onSave={async (input) => {
           await set(input);
           finish('Budget saved');
         }}
         onRemove={async (input) => {
           await remove(input);
-          finish('Budget removed');
+          finish(deletesOnPhoneOnly(held) ? HELD_RECORD_MESSAGES.deletedToast : 'Budget removed');
         }}
       />
     </Screen>

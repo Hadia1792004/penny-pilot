@@ -1,6 +1,7 @@
 import type { TransactionType } from '@/lib/money';
 
 import type { DbClient } from '../client';
+import { PROFILE_MARKER_KEYS, type ProfileMarkers } from '../profileDatabase';
 
 /**
  * Cloud sync bookkeeping (D-113, DATABASE_DESIGN.md §8.4, §8.5): the rows waiting to be uploaded,
@@ -20,7 +21,12 @@ export type SyncMeta = {
   changeRev: number;
   syncedRev: number;
   cloudVersion: number;
+  /** Held on this phone (D-122): never uploaded, never overwritten by a download. */
+  localOnly: boolean;
 };
+
+/** `SyncMeta` as SQLite returns it (`local_only` is 0 or 1). */
+type MetaRow = Omit<SyncMeta, 'localOnly'> & { localOnly: number };
 
 export type CloudCategoryData = {
   uid: string;
@@ -61,9 +67,10 @@ export type CloudBudgetData = {
 
 export type Local<T> = { meta: SyncMeta; data: T };
 
-const META = 'id, change_rev AS changeRev, synced_rev AS syncedRev, cloud_version AS cloudVersion';
+const META =
+  'id, change_rev AS changeRev, synced_rev AS syncedRev, cloud_version AS cloudVersion, local_only AS localOnly';
 
-type CategoryRow = SyncMeta & {
+type CategoryRow = MetaRow & {
   uid: string;
   name: string;
   type: TransactionType;
@@ -101,7 +108,7 @@ function toCategory(row: CategoryRow): Local<CloudCategoryData> {
   };
 }
 
-type TransactionRow = SyncMeta & {
+type TransactionRow = MetaRow & {
   uid: string;
   type: TransactionType;
   amount_minor: number;
@@ -114,7 +121,7 @@ type TransactionRow = SyncMeta & {
 };
 
 const TRANSACTION_SELECT = `SELECT t.id, t.change_rev AS changeRev, t.synced_rev AS syncedRev,
-  t.cloud_version AS cloudVersion, t.uid, t.type, t.amount_minor, c.uid AS category_uid, t.date,
+  t.cloud_version AS cloudVersion, t.local_only AS localOnly, t.uid, t.type, t.amount_minor, c.uid AS category_uid, t.date,
   t.note, t.created_at, t.updated_at, t.deleted_at
   FROM transactions t JOIN categories c ON c.id = t.category_id`;
 
@@ -135,7 +142,7 @@ function toTransaction(row: TransactionRow): Local<CloudTransactionData> {
   };
 }
 
-type BudgetRow = SyncMeta & {
+type BudgetRow = MetaRow & {
   category_uid: string | null;
   effective_month: string;
   amount_minor: number | null;
@@ -145,7 +152,7 @@ type BudgetRow = SyncMeta & {
 };
 
 const BUDGET_SELECT = `SELECT b.id, b.change_rev AS changeRev, b.synced_rev AS syncedRev,
-  b.cloud_version AS cloudVersion, c.uid AS category_uid, b.effective_month, b.amount_minor,
+  b.cloud_version AS cloudVersion, b.local_only AS localOnly, c.uid AS category_uid, b.effective_month, b.amount_minor,
   b.created_at, b.updated_at, b.deleted_at
   FROM budgets b LEFT JOIN categories c ON c.id = b.category_id`;
 
@@ -163,21 +170,29 @@ function toBudget(row: BudgetRow): Local<CloudBudgetData> {
   };
 }
 
-function metaOf(row: SyncMeta): SyncMeta {
+function metaOf(row: MetaRow): SyncMeta {
   return {
     id: row.id,
     changeRev: row.changeRev,
     syncedRev: row.syncedRev,
     cloudVersion: row.cloudVersion,
+    localOnly: row.localOnly === 1,
   };
 }
 
 // --- Uploads ----------------------------------------------------------------------------------
+//
+// Held rows (`local_only = 1`, D-122) are never uploaded, nor a deletion marker of one. Nor is a
+// transaction or budget in a held **custom** category: its category is not in the cloud. A held
+// default category does not block: every phone and the cloud have it under its fixed id.
+
+/** A transaction's or budget's category (`c`) does not keep it on the phone. */
+const CATEGORY_NOT_HELD = '(c.local_only = 0 OR c.is_default = 1)';
 
 /** Categories changed since their last upload, live or marked deleted, oldest first. */
 export async function listPendingCategories(db: DbClient): Promise<Local<CloudCategoryData>[]> {
   const rows = await db.getAll<CategoryRow>(
-    `${CATEGORY_SELECT} WHERE change_rev > synced_rev ORDER BY id`,
+    `${CATEGORY_SELECT} WHERE change_rev > synced_rev AND local_only = 0 ORDER BY id`,
   );
   return rows.map(toCategory);
 }
@@ -186,14 +201,19 @@ export async function listPendingTransactions(
   db: DbClient,
 ): Promise<Local<CloudTransactionData>[]> {
   const rows = await db.getAll<TransactionRow>(
-    `${TRANSACTION_SELECT} WHERE t.change_rev > t.synced_rev ORDER BY t.id`,
+    `${TRANSACTION_SELECT}
+     WHERE t.change_rev > t.synced_rev AND t.local_only = 0 AND ${CATEGORY_NOT_HELD}
+     ORDER BY t.id`,
   );
   return rows.map(toTransaction);
 }
 
 export async function listPendingBudgets(db: DbClient): Promise<Local<CloudBudgetData>[]> {
   const rows = await db.getAll<BudgetRow>(
-    `${BUDGET_SELECT} WHERE b.change_rev > b.synced_rev ORDER BY b.id`,
+    `${BUDGET_SELECT}
+     WHERE b.change_rev > b.synced_rev AND b.local_only = 0
+       AND (c.id IS NULL OR ${CATEGORY_NOT_HELD})
+     ORDER BY b.id`,
   );
   return rows.map(toBudget);
 }
@@ -201,11 +221,74 @@ export async function listPendingBudgets(db: DbClient): Promise<Local<CloudBudge
 /** Whether any row is waiting to be uploaded (a cheap check before an automatic sync). */
 export async function hasPendingChanges(db: DbClient): Promise<boolean> {
   const row = await db.getFirst<{ pending: number }>(
-    `SELECT EXISTS (SELECT 1 FROM categories WHERE change_rev > synced_rev)
-         OR EXISTS (SELECT 1 FROM transactions WHERE change_rev > synced_rev)
-         OR EXISTS (SELECT 1 FROM budgets WHERE change_rev > synced_rev) AS pending`,
+    `SELECT EXISTS (SELECT 1 FROM categories WHERE change_rev > synced_rev AND local_only = 0)
+         OR EXISTS (SELECT 1 FROM transactions t JOIN categories c ON c.id = t.category_id
+                    WHERE t.change_rev > t.synced_rev AND t.local_only = 0
+                      AND ${CATEGORY_NOT_HELD})
+         OR EXISTS (SELECT 1 FROM budgets b LEFT JOIN categories c ON c.id = b.category_id
+                    WHERE b.change_rev > b.synced_rev AND b.local_only = 0
+                      AND (c.id IS NULL OR ${CATEGORY_NOT_HELD})) AS pending`,
   );
   return row?.pending === 1;
+}
+
+/**
+ * How many records stay on this phone only (D-122): live held rows, and live rows in a held
+ * custom category. Shown in Settings; none of them is ever uploaded.
+ */
+export async function countRecordsKeptOnPhone(db: DbClient): Promise<number> {
+  const row = await db.getFirst<{ n: number }>(
+    `SELECT (SELECT COUNT(*) FROM categories WHERE local_only = 1 AND deleted_at IS NULL)
+          + (SELECT COUNT(*) FROM transactions t JOIN categories c ON c.id = t.category_id
+             WHERE t.deleted_at IS NULL AND (t.local_only = 1 OR NOT ${CATEGORY_NOT_HELD}))
+          + (SELECT COUNT(*) FROM budgets b LEFT JOIN categories c ON c.id = b.category_id
+             WHERE b.deleted_at IS NULL
+               AND (b.local_only = 1 OR (c.id IS NOT NULL AND NOT ${CATEGORY_NOT_HELD}))) AS n`,
+  );
+  return row?.n ?? 0;
+}
+
+/**
+ * Whether changes to a record stay on this phone (D-122): it is held, or it is in a held custom
+ * category; and whether a copy of it may be in the cloud (uploaded once).
+ */
+export type HeldStatus = { keptOnPhone: boolean; inCloud: boolean };
+
+export async function getTransactionHeldStatus(db: DbClient, id: number): Promise<HeldStatus> {
+  const row = await db.getFirst<{ kept: number; inCloud: number }>(
+    `SELECT (t.local_only = 1 OR NOT ${CATEGORY_NOT_HELD}) AS kept,
+            (t.synced_rev > 0 OR t.cloud_version > 0) AS inCloud
+     FROM transactions t JOIN categories c ON c.id = t.category_id WHERE t.id = ?`,
+    [id],
+  );
+  return { keptOnPhone: row?.kept === 1, inCloud: row?.inCloud === 1 };
+}
+
+export async function getCategoryHeldStatus(db: DbClient, id: number): Promise<HeldStatus> {
+  const row = await db.getFirst<{ kept: number; inCloud: number }>(
+    `SELECT local_only AS kept, (synced_rev > 0 OR cloud_version > 0) AS inCloud
+     FROM categories WHERE id = ?`,
+    [id],
+  );
+  return { keptOnPhone: row?.kept === 1, inCloud: row?.inCloud === 1 };
+}
+
+/** The budget record a change to `categoryId` (or the overall budget) in `month` would write. */
+export async function getBudgetHeldStatus(
+  db: DbClient,
+  categoryId: number | null,
+  month: string,
+): Promise<HeldStatus> {
+  const row = await db.getFirst<{ kept: number; inCloud: number }>(
+    `SELECT EXISTS (SELECT 1 FROM budgets WHERE category_id IS ? AND effective_month = ?
+                      AND local_only = 1)
+         OR EXISTS (SELECT 1 FROM categories WHERE id = ? AND local_only = 1 AND is_default = 0)
+              AS kept,
+            EXISTS (SELECT 1 FROM budgets WHERE category_id IS ? AND effective_month = ?
+                      AND (synced_rev > 0 OR cloud_version > 0)) AS inCloud`,
+    [categoryId, month, categoryId, categoryId, month],
+  );
+  return { keptOnPhone: row?.kept === 1, inCloud: row?.inCloud === 1 };
 }
 
 /**
@@ -280,30 +363,45 @@ export async function findBudgetByKey(
   return row ? toBudget(row) : null;
 }
 
-/** A category's local id, type and whether it is marked deleted; `null` when unknown here. */
+/**
+ * A category's local id, type, whether it is marked deleted and whether it is held (D-122);
+ * `null` when unknown here.
+ */
 export async function findCategoryRef(
   db: DbClient,
   uid: string,
-): Promise<{ id: number; type: TransactionType; deleted: boolean } | null> {
-  const row = await db.getFirst<{ id: number; type: TransactionType; deleted: number }>(
-    'SELECT id, type, deleted_at IS NOT NULL AS deleted FROM categories WHERE uid = ?',
+): Promise<{ id: number; type: TransactionType; deleted: boolean; localOnly: boolean } | null> {
+  const row = await db.getFirst<{
+    id: number;
+    type: TransactionType;
+    deleted: number;
+    localOnly: number;
+  }>(
+    `SELECT id, type, deleted_at IS NOT NULL AS deleted, local_only AS localOnly
+     FROM categories WHERE uid = ?`,
     [uid],
   );
-  return row ? { id: row.id, type: row.type, deleted: row.deleted === 1 } : null;
+  return row
+    ? { id: row.id, type: row.type, deleted: row.deleted === 1, localOnly: row.localOnly === 1 }
+    : null;
 }
 
-/** A live category of `type` with this name (ignoring case), other than `exceptUid`. */
+/**
+ * A live category of `type` with this name (ignoring case), other than `exceptUid`, and whether
+ * it is held (D-122).
+ */
 export async function findLiveCategoryByName(
   db: DbClient,
   type: TransactionType,
   name: string,
   exceptUid: string,
-): Promise<{ id: number; uid: string } | null> {
-  return db.getFirst<{ id: number; uid: string }>(
-    `SELECT id, uid FROM categories
+): Promise<{ id: number; uid: string; localOnly: boolean } | null> {
+  const row = await db.getFirst<{ id: number; uid: string; localOnly: number }>(
+    `SELECT id, uid, local_only AS localOnly FROM categories
      WHERE type = ? AND name = ? COLLATE NOCASE AND uid <> ? AND deleted_at IS NULL LIMIT 1`,
     [type, name, exceptUid],
   );
+  return row ? { id: row.id, uid: row.uid, localOnly: row.localOnly === 1 } : null;
 }
 
 /** Whether live transactions or budgets still use a category (so its deletion is not applied). */
@@ -498,6 +596,31 @@ export async function getSyncState(db: DbClient, key: string): Promise<string | 
   return row?.value ?? null;
 }
 
+/**
+ * Whom the file belongs to and whether that account was deleted (D-122). Read-only, and safe on
+ * a file of any version: before migration 3 there is no `sync_state`, so no markers.
+ */
+export async function getProfileMarkers(db: DbClient): Promise<ProfileMarkers> {
+  const table = await db.getFirst<{ present: number }>(
+    "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'sync_state'",
+  );
+  if (!table) return { accountUid: null, deletedAt: null, deletionStartedAt: null };
+  const rows = await db.getAll<{ key: string; value: string }>(
+    'SELECT key, value FROM sync_state WHERE key IN (?, ?, ?)',
+    [
+      PROFILE_MARKER_KEYS.accountUid,
+      PROFILE_MARKER_KEYS.deletedAt,
+      PROFILE_MARKER_KEYS.deletionStartedAt,
+    ],
+  );
+  const value = (key: string) => rows.find((row) => row.key === key)?.value ?? null;
+  return {
+    accountUid: value(PROFILE_MARKER_KEYS.accountUid),
+    deletedAt: value(PROFILE_MARKER_KEYS.deletedAt),
+    deletionStartedAt: value(PROFILE_MARKER_KEYS.deletionStartedAt),
+  };
+}
+
 export async function setSyncState(db: DbClient, key: string, value: string): Promise<void> {
   await db.run(
     `INSERT INTO sync_state (key, value) VALUES (?, ?)
@@ -506,22 +629,27 @@ export async function setSyncState(db: DbClient, key: string, value: string): Pr
   );
 }
 
+export async function deleteSyncState(db: DbClient, key: string): Promise<void> {
+  await db.run('DELETE FROM sync_state WHERE key = ?', [key]);
+}
+
 /**
- * Detaches this phone's data from the cloud account (after the account is deleted, D-114): the
- * rows marked deleted are removed for good (nothing will upload them), every other row counts as
- * never uploaded, and the sync state is cleared — so the data stays on the phone and could be
- * uploaded to another account later. Run inside a transaction.
+ * The cloud copy may be gone while the account remains (a failed account deletion, D-114,
+ * D-122): every row that is not held counts as never uploaded, so the next sync uploads a complete
+ * copy; deletion markers of rows that are not held are removed (nothing is left to delete); the
+ * download position and last sync time are forgotten. The owner and held rows are not touched.
+ * Run inside a transaction.
  */
-export async function detachFromCloud(db: DbClient): Promise<void> {
-  await db.run('DELETE FROM transactions WHERE deleted_at IS NOT NULL');
-  await db.run('DELETE FROM budgets WHERE deleted_at IS NOT NULL');
+export async function forgetCloudCopy(db: DbClient): Promise<void> {
+  await db.run('DELETE FROM transactions WHERE deleted_at IS NOT NULL AND local_only = 0');
+  await db.run('DELETE FROM budgets WHERE deleted_at IS NOT NULL AND local_only = 0');
   await db.run(
-    `DELETE FROM categories WHERE deleted_at IS NOT NULL AND is_default = 0
+    `DELETE FROM categories WHERE deleted_at IS NOT NULL AND is_default = 0 AND local_only = 0
        AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id)
        AND NOT EXISTS (SELECT 1 FROM budgets b WHERE b.category_id = categories.id)`,
   );
   for (const table of ['categories', 'transactions', 'budgets'] as const) {
-    await db.run(`UPDATE ${table} SET synced_rev = 0, cloud_version = 0`);
+    await db.run(`UPDATE ${table} SET synced_rev = 0, cloud_version = 0 WHERE local_only = 0`);
   }
-  await db.run('DELETE FROM sync_state');
+  await db.run("DELETE FROM sync_state WHERE key LIKE 'cursor:%' OR key = 'last_synced_at'");
 }

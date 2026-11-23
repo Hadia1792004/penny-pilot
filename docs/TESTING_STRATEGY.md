@@ -86,7 +86,7 @@ Mocked repositories are useful for testing hooks and screens quickly, but they c
 
 ### 4.4 On-device database self-tests (Diagnostics screen)
 
-Run from Settings → Developer → Diagnostics (development mode only). Uses a separate temporary database file `hisaab_selftest.db` (and DEV-17's copy `hisaab_selftest_copy.db`), deleted after the run; the user's data is never touched. 31 checks since Phase 8 (DEV-01 … DEV-18, AC-01 … AC-13).
+Run from Settings → Developer → Diagnostics (development mode only). Uses a separate temporary database file `hisaab_selftest.db` (and DEV-17's copy `hisaab_selftest_copy.db`), deleted after the run; the user's data is never touched. 32 checks since D-122 (DEV-01 … DEV-19, AC-01 … AC-13).
 
 | ID | Self-test |
 |---|---|
@@ -108,6 +108,7 @@ Run from Settings → Developer → Diagnostics (development mode only). Uses a 
 | DEV-16 | Integrity and foreign-key checks pass. |
 | DEV-17 | Migration 2: fixed default ids, UUID v4 ids for new rows, and the pre-migration copy step (`VACUUM INTO ?`) on the phone's expo-sqlite, read back through `ATTACH`; an existing copy is kept. *(Phase 8, D-101.)* |
 | DEV-18 | Deleting: a never-synced transaction is removed for good; a synced one is marked deleted, waiting to upload, and no longer read or counted. *(Phase 8, D-101.)* |
+| DEV-19 | A held row (`local_only = 1`) cannot be released (`LOCAL_ONLY_KEPT`) and stays held when edited. *(D-122.)* |
 
 Results are displayed on screen and recorded (screenshot + summary) in the phase test report. The same definitions (`src/dev/selfTests.ts`, `src/dev/adapterContract.ts`) also run in Jest against `node:sqlite` (`__tests__/db/selfTests.test.ts`).
 

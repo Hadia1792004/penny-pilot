@@ -1,4 +1,5 @@
 import { DbError, type DbClient } from './client';
+import { databaseBaseName, DEVICE_DATABASE_NAME } from './profileDatabase';
 
 /**
  * Copy of the database made before migrating an existing database (DATABASE_DESIGN.md §9, D-101).
@@ -7,9 +8,20 @@ import { DbError, type DbClient } from './client';
  * encrypted, like the database itself, and Reset all data deletes it.
  */
 
-/** `hisaab-backup-v1.db` for the copy made before migrating away from version 1. */
-export function migrationBackupName(fromVersion: number): string {
-  return `hisaab-backup-v${fromVersion}.db`;
+/**
+ * `hisaab-backup-v1.db` for the copy of `hisaab.db` made before migrating away from version 1;
+ * another profile's file gets its own names, e.g. `hisaab-guest-backup-v4.db` (D-122).
+ */
+export function migrationBackupName(
+  fromVersion: number,
+  databaseName: string = DEVICE_DATABASE_NAME,
+): string {
+  return `${databaseBaseName(databaseName)}-backup-v${fromVersion}.db`;
+}
+
+/** The file name at the end of a path. */
+function fileNameOf(path: string): string {
+  return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 }
 
 /** `databasePath` with its file name replaced, or `null` for a path without a folder (in memory). */
@@ -51,7 +63,10 @@ export async function backupBeforeMigration(
   databasePath: string,
   fromVersion: number,
 ): Promise<'created' | 'kept'> {
-  const path = siblingPath(databasePath, migrationBackupName(fromVersion));
+  const path = siblingPath(
+    databasePath,
+    migrationBackupName(fromVersion, fileNameOf(databasePath)),
+  );
   if (path === null) {
     throw new MigrationBackupError('The database has no file to copy before migrating.');
   }

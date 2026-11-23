@@ -1,5 +1,4 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { StyleSheet } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,14 +12,16 @@ import {
   SegmentedControl,
   TextField,
 } from '@/components/ui';
+import { APP_NAME } from '@/constants/app';
 import { EMAIL_RESEND_COOLDOWN_SECONDS, PASSWORD_MIN_LENGTH } from '@/constants/limits';
 import { useCooldown } from '@/features/auth/hooks/useCooldown';
 import { useAuth } from '@/providers/AuthProvider';
-import { useToast } from '@/providers/ToastProvider';
+import { useProfile } from '@/providers/ProfileDatabaseProvider';
 import { spacing } from '@/theme';
 import { signInSchema, signUpSchema, type Credentials } from '@/validation/auth';
 
-type Mode = 'signIn' | 'signUp';
+export type AccountMode = 'signIn' | 'signUp';
+type Mode = AccountMode;
 
 const MODE_OPTIONS = [
   { value: 'signIn', label: 'Sign in' },
@@ -28,10 +29,19 @@ const MODE_OPTIONS = [
 ] as const;
 
 /** The privacy line under the form, exactly as approved (D-105; provider named as approved in F2). */
-export const ACCOUNT_PRIVACY_LINE =
-  "Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Hisaab cloud copy (Firebase, Doha, Qatar).";
+export const ACCOUNT_PRIVACY_LINE = `Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your ${APP_NAME} cloud copy (Firebase, Doha, Qatar).`;
 
 type FormValues = { email: string; password: string };
+
+type AccountFormProps = {
+  /** The tab the form opens on: Welcome's Log in or Create account (D-121). */
+  initialMode?: Mode;
+  /**
+   * Where a successful sign-in or sign-up lands once the account's database is open (D-122):
+   * Settings when opened from Settings (D-105), Home when opened from Welcome (D-121).
+   */
+  arrival?: 'settings' | 'home';
+};
 
 /**
  * Account — sign in or create an account (UI_UX_AND_BRANDING.md §5.13, FR-AUTH-01, D-105). The
@@ -39,13 +49,13 @@ type FormValues = { email: string; password: string };
  * and keeps what was typed. Save cannot run twice at once. "Forgot password?" sends Firebase's
  * reset email and answers the same for every address (FR-AUTH-04, D-111).
  */
-export function AccountForm() {
-  const { showToast } = useToast();
+export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: AccountFormProps) {
+  const { expectSwitch, cancelSwitch } = useProfile();
   const { signIn, signUp, requestPasswordReset } = useAuth();
-  const [mode, setModeState] = useState<Mode>('signIn');
+  const [mode, setModeState] = useState<Mode>(initialMode);
   // The resolver reads the current mode from a ref, so one form validates both ways; the ref is
   // only written here, never during render.
-  const modeRef = useRef<Mode>('signIn');
+  const modeRef = useRef<Mode>(initialMode);
   const setMode = (next: Mode) => {
     modeRef.current = next;
     setModeState(next);
@@ -70,18 +80,13 @@ export function AccountForm() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  // After a success the profile switches and this screen unmounts; until then nothing more runs.
+  const [done, setDone] = useState(false);
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
   const [requestingReset, setRequestingReset] = useState(false);
   const resetCooldown = useCooldown(EMAIL_RESEND_COOLDOWN_SECONDS);
   const submittingRef = useRef(false);
-  const busy = isSubmitting || done !== null;
-
-  useEffect(() => {
-    if (done === null) return;
-    showToast(done);
-    router.back();
-  }, [done, showToast]);
+  const busy = isSubmitting || done;
 
   const changeMode = (next: Mode) => {
     setMode(next);
@@ -114,15 +119,21 @@ export function AccountForm() {
     submittingRef.current = true;
     void handleSubmit(async (credentials) => {
       setBanner(null);
-      if (modeRef.current === 'signIn') {
-        const result = await signIn(credentials);
-        if (result.ok) setDone('Signed in');
-        else setBanner(result.message);
-        return;
+      const signingIn = modeRef.current === 'signIn';
+      const toast = signingIn ? 'Signed in' : 'Account created';
+      // The switch to the account's database shows the toast and lands (D-122).
+      expectSwitch(
+        arrival === 'home'
+          ? { route: '/', toast, onboarding: 'complete' }
+          : { route: '/settings', toast },
+      );
+      const result = signingIn ? await signIn(credentials) : await signUp(credentials);
+      if (result.ok) {
+        setDone(true);
+      } else {
+        cancelSwitch();
+        setBanner(result.message);
       }
-      const result = await signUp(credentials);
-      if (result.ok) setDone('Account created');
-      else setBanner(result.message);
     })().finally(() => {
       submittingRef.current = false;
     });

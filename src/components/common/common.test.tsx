@@ -89,6 +89,14 @@ describe('CategoryTile (D-38)', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('hyphenates a long name instead of splitting it mid-word on Android', async () => {
+    await render(<CategoryTile name="Entertainment" icon="film-outline" color="cat.purple" />, {
+      wrapper: AppProviders,
+    });
+
+    expect(screen.getByText('Entertainment').props.android_hyphenationFrequency).toBe('normal');
+  });
+
   it('shows selection with a primary border as well as a tint', async () => {
     await render(
       <CategoryTile name="Salary" icon="briefcase-outline" color="cat.green" selected />,

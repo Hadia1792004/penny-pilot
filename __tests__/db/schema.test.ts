@@ -8,6 +8,7 @@ import {
   UUID_V4_SQL,
 } from '@/db/migrations/002_sync_groundwork';
 import { SCHEMA_V3_SQL } from '@/db/migrations/003_cloud_sync';
+import { SCHEMA_V4_SQL } from '@/db/migrations/004_local_only';
 
 import {
   addCustomCategory,
@@ -74,12 +75,27 @@ describe('migration 2 SQL', () => {
 describe('migration 3 SQL', () => {
   it('is the SQL documented in DATABASE_DESIGN.md §8.5', () => {
     const doc = readFileSync(join(__dirname, '..', '..', 'docs', 'DATABASE_DESIGN.md'), 'utf8');
-    const section = doc.slice(doc.indexOf('### 8.5 Migration 3'), doc.indexOf('## 9. Migrations'));
+    const section = doc.slice(
+      doc.indexOf('### 8.5 Migration 3'),
+      doc.indexOf('### 8.6 Migration 4'),
+    );
     const start = section.indexOf('```sql') + '```sql'.length;
     const documented = section.slice(start, section.indexOf('```', start));
     const normalise = (sql: string) => sql.replace(/\s+/g, ' ').trim();
 
     expect(normalise(SCHEMA_V3_SQL)).toBe(normalise(documented));
+  });
+});
+
+describe('migration 4 SQL', () => {
+  it('is the SQL documented in DATABASE_DESIGN.md §8.6', () => {
+    const doc = readFileSync(join(__dirname, '..', '..', 'docs', 'DATABASE_DESIGN.md'), 'utf8');
+    const section = doc.slice(doc.indexOf('### 8.6 Migration 4'), doc.indexOf('## 9. Migrations'));
+    const start = section.indexOf('```sql') + '```sql'.length;
+    const documented = section.slice(start, section.indexOf('```', start));
+    const normalise = (sql: string) => sql.replace(/\s+/g, ' ').trim();
+
+    expect(normalise(SCHEMA_V4_SQL)).toBe(normalise(documented));
   });
 });
 

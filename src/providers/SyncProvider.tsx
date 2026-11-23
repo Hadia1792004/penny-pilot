@@ -25,6 +25,7 @@ import {
 import { useAuth } from './AuthProvider';
 import { useDb } from './DatabaseProvider';
 import { useDataVersion } from './DataVersionProvider';
+import { useProfile } from './ProfileDatabaseProvider';
 
 /**
  * Cloud sync for the whole app (FR-SYNC-01 … 04, D-113, D-115). It runs only for a signed-in
@@ -91,10 +92,16 @@ export function SyncProvider({
   const running = useRef(false);
   const pausedCount = useRef(0);
 
-  const signedIn = auth.status === 'signedIn';
-  const verified = auth.status === 'signedIn' && auth.account.emailVerified;
+  const profile = useProfile();
+  const { role } = profile.selection;
+  const { holdProfile } = profile;
   const getUid = auth.getAccountUid;
-  const uid = signedIn ? getUid() : null;
+  const signedInUid = auth.status === 'signedIn' ? getUid() : null;
+  // Only on the signed-in account's own database (D-122): never on a guest file, including the
+  // moment between signing in and the profile switch.
+  const uid = role.kind === 'account' && role.uid === signedInUid ? signedInUid : null;
+  const signedIn = uid !== null;
+  const verified = signedIn && auth.status === 'signedIn' && auth.account.emailVerified;
 
   // The latest values for callbacks that outlive a render; written after each render.
   const latest = useRef({ signedIn, verified, uid });
@@ -115,6 +122,9 @@ export function SyncProvider({
     const store = createStore(accountUid);
     if (!store) return { ok: false, reason: 'off' };
     running.current = true;
+    // The whole run, network requests included, keeps this profile's database open: a switch
+    // (sign-out, another account) closes it only after the last write of the run (D-122).
+    const release = holdProfile();
     try {
       if ((await claimSyncAccount(db, accountUid)) === 'otherAccount') {
         setStatus({ state: 'otherAccount' });
@@ -132,8 +142,9 @@ export function SyncProvider({
       return { ok: false, reason: failure };
     } finally {
       running.current = false;
+      release();
     }
-  }, [createStore, db, bump]);
+  }, [createStore, db, bump, holdProfile]);
 
   // Signing in, out, or verifying the email.
   // Started from a timer, not during the render's commit, so the screen appears first.

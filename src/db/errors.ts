@@ -32,6 +32,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CATEGORY_HAS_BUDGET_HISTORY: 'Has budget history — archive it instead.',
   // A record's global id never changes (D-101); only a bug could hit this, so no specific advice.
   UID_IMMUTABLE: GENERIC_ERROR_MESSAGE,
+  // A held record is never released (D-122); only a bug could hit this.
+  LOCAL_ONLY_KEPT: GENERIC_ERROR_MESSAGE,
 };
 
 /** The stable code of a database or service error, or `null` for anything else. */

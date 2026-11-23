@@ -20,7 +20,7 @@ describe('DatabaseErrorView (UI_UX_AND_BRANDING.md §5.1)', () => {
     await render(<DatabaseErrorView onRetry={jest.fn()} />, { wrapper: AppProviders });
 
     expect(DATABASE_ERROR_MESSAGE).toBe(
-      "Hisaab couldn't open your data. Your data has not been changed or deleted. Tap Try again. If the problem continues, close and reopen the app.",
+      "Penny-Pilot couldn't open your data. Your data has not been changed or deleted. Tap Try again. If the problem continues, close and reopen the app.",
     );
     const alert = screen.getByRole('alert');
     expect(alert.props.accessible).toBe(true);
