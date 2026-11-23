@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { AppText, Button, Dialog, ErrorBanner, Screen, TextField } from '@/components/ui';
 import { APP_NAME } from '@/constants/app';
@@ -41,6 +41,9 @@ export function DeleteAccountForm() {
   const [banner, setBanner] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Set at once, unlike state: a second tap before the next render does not start a second run,
+  // nor cancel the first one's switch.
+  const running = useRef(false);
 
   const ask = () => {
     setBanner(null);
@@ -54,12 +57,13 @@ export function DeleteAccountForm() {
 
   const remove = async () => {
     setConfirming(false);
-    if (deleting) return;
+    if (running.current) return;
     const store = sync.cloudStore();
     if (!store) {
       setBanner(AUTH_FAILURE_MESSAGES.NOT_CONFIGURED);
       return;
     }
+    running.current = true;
     setDeleting(true);
     // Deleting the Firebase account signs out, which switches to the guest's database; the
     // deletion holds this account's database open until its last write (D-122).
@@ -79,6 +83,7 @@ export function DeleteAccountForm() {
       if (__DEV__) console.error('Account deletion failed.', error);
       setBanner(ACCOUNT_DELETION_MESSAGES.cloudFailed);
     } finally {
+      running.current = false;
       setDeleting(false);
       // Settings reads the deletion's stage again.
       bump();

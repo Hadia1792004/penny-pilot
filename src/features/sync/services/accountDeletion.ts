@@ -18,8 +18,9 @@ import {
  * D-108). Every step can stop — no connection, the app closed — and the phone remembers how far
  * it got (`account_deletion_stage`), so it is finished or undone only by the user's choice:
  *
- * 1. the password is confirmed with Firebase (it requires a recent sign-in);
- * 2. running syncs finish and no new one starts (the sync gate); the database is held open;
+ * 1. no other deletion or restore may run (refused); running syncs finish and no new one starts
+ *    (the sync gate); the database is held open;
+ * 2. the password is confirmed with Firebase (it requires a recent sign-in);
  * 3. stage `cloud_deleting`; every document under `users/{uid}` is deleted — transactions, budgets,
  *    then categories — until a pass finds the cloud empty (another phone may write meanwhile);
  * 4. stage `cloud_deleted`; one more check that the cloud is still empty;
@@ -42,6 +43,7 @@ export const ACCOUNT_DELETION_MESSAGES = {
   restoreOffline: "Couldn't connect. Check your internet connection and try again.",
   restoreFailed: "Couldn't restore your cloud copy. Try again.",
   notConfirmed: 'Confirm that you want to delete your account.',
+  busy: 'Your account deletion or restore is still running. Wait for it to finish.',
 } as const;
 
 /**
@@ -96,15 +98,28 @@ function cloudFailure(error: unknown): AccountDeletionResult {
   };
 }
 
-/** Runs `work` with every sync finished and blocked, and the database held open. */
-async function exclusively<T>(context: DeletionContext, work: () => Promise<T>): Promise<T> {
-  const unblock = await context.gate.blockAndDrain();
-  const release = context.holdProfile();
+/**
+ * Runs `work` alone: no other deletion or restore at the same time (refused, not queued — the
+ * other one may change what this one should do), every sync finished and blocked, and the
+ * database held open.
+ */
+async function exclusively(
+  context: DeletionContext,
+  work: () => Promise<AccountDeletionResult>,
+): Promise<AccountDeletionResult> {
+  const leave = context.gate.tryExclusive();
+  if (!leave) return { ok: false, message: ACCOUNT_DELETION_MESSAGES.busy };
   try {
-    return await work();
+    const unblock = await context.gate.blockAndDrain();
+    const release = context.holdProfile();
+    try {
+      return await work();
+    } finally {
+      release();
+      unblock();
+    }
   } finally {
-    release();
-    unblock();
+    leave();
   }
 }
 
@@ -121,12 +136,12 @@ export async function finishAccountDeletion(
     return { ok: false, message: ACCOUNT_DELETION_MESSAGES.notConfirmed };
   }
   const { password } = confirmation;
-  const confirmed = await auth.reauthenticate({ password });
-  if (!confirmed.ok) return { ok: false, message: confirmed.message };
-
   const { db, store } = context;
   const now = context.now ?? (() => new Date().toISOString());
   return exclusively(context, async () => {
+    const confirmed = await auth.reauthenticate({ password });
+    if (!confirmed.ok) return { ok: false, message: confirmed.message };
+
     // A deletion that stopped earlier carries on from where it was; the cloud is checked anyway.
     let stage: DeletionStage | null = await getAccountDeletionStage(db);
     if (stage !== 'cloud_deleted') {
@@ -171,6 +186,8 @@ export async function keepAccount(
 ): Promise<AccountDeletionResult> {
   const { db, store } = context;
   return exclusively(context, async () => {
+    // Nothing to keep: the deletion finished, or the account was already kept, meanwhile.
+    if ((await getAccountDeletionStage(db)) === null) return { ok: true };
     try {
       if (options.verified) await restoreCloudCopy(db, store, context.now);
     } catch (error) {

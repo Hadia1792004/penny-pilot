@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Dialog, ErrorBanner } from '@/components/ui';
@@ -40,15 +40,18 @@ export function AccountDeletionNotice() {
   const [confirmingKeep, setConfirmingKeep] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set at once, unlike state: a second tap before the next render does not start a second run.
+  const running = useRef(false);
 
   const keep = async () => {
     setConfirmingKeep(false);
-    if (restoring) return;
+    if (running.current) return;
     const store = sync.cloudStore();
     if (!store) {
       setError(AUTH_FAILURE_MESSAGES.NOT_CONFIGURED);
       return;
     }
+    running.current = true;
     setRestoring(true);
     setError(null);
     try {
@@ -68,6 +71,7 @@ export function AccountDeletionNotice() {
       if (__DEV__) console.error('Keeping the account failed.', failure);
       setError("Couldn't restore your cloud copy. Try again.");
     } finally {
+      running.current = false;
       setRestoring(false);
       // The notice and the screens read the database again (the stage, restored records).
       bump();

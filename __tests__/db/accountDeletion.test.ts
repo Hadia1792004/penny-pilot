@@ -836,3 +836,114 @@ describe('keepAccount — restoring the cloud copy (D-123)', () => {
     expect(cloudSize()).toEqual({ categories: 14, budgets: 1, transactions: 1 });
   });
 });
+
+describe('deletion and restore exclude each other (D-123)', () => {
+  /** A store whose `deleteAll` waits until `open()` is called: a deletion still running. */
+  function slowDeletes() {
+    let open = () => {};
+    const opened = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const store: CloudStore = {
+      ...cloud.store,
+      deleteAll: async () => {
+        await opened;
+        return cloud.store.deleteAll();
+      },
+    };
+    return { store, open };
+  }
+
+  it('Keep my account while a deletion runs is refused and changes nothing', async () => {
+    const a = await accountPhone();
+    await setAccountDeletionStage(a, 'cloud_deleting', later());
+    const slow = slowDeletes();
+    const ctx = context(a, slow.store);
+    const commits = cloud.commits;
+
+    const deletion = finishAccountDeletion(ctx, fakeAuth(), CONFIRM);
+    await settle();
+    await expect(keepAccount({ ...ctx, store: cloud.store }, { verified: true })).resolves.toEqual({
+      ok: false,
+      message: ACCOUNT_DELETION_MESSAGES.busy,
+    });
+    expect(cloud.commits).toBe(commits);
+    expect(await getAccountDeletionStage(a)).toBe('cloud_deleting');
+
+    slow.open();
+    await expect(deletion).resolves.toEqual({ ok: true });
+    expect(cloudSize()).toEqual(EMPTY);
+    expect(await markerKeys(a)).toEqual(['account_deleted_at', 'account_uid']);
+  });
+
+  it('a deletion while the restore runs is refused before the password is checked', async () => {
+    const a = await accountPhone();
+    cloud.failDeletesAfter = 1;
+    await finishAccountDeletion(context(a), fakeAuth(), CONFIRM);
+    cloud.failDeletesAfter = null;
+    let open = () => {};
+    const opened = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const store: CloudStore = {
+      ...cloud.store,
+      commit: async (name, writes) => {
+        await opened;
+        return cloud.store.commit(name, writes);
+      },
+    };
+    const ctx = context(a, store);
+    const auth = fakeAuth();
+
+    const restore = keepAccount(ctx, { verified: true });
+    await settle();
+    await expect(finishAccountDeletion(ctx, auth, CONFIRM)).resolves.toEqual({
+      ok: false,
+      message: ACCOUNT_DELETION_MESSAGES.busy,
+    });
+    expect(auth.reauthenticate).not.toHaveBeenCalled();
+    expect(auth.deleteAccount).not.toHaveBeenCalled();
+
+    open();
+    await expect(restore).resolves.toEqual({ ok: true });
+    expect(cloudSize()).toEqual(FULL);
+    expect(await getAccountDeletionStage(a)).toBeNull();
+  });
+
+  it('two restores at once: the second is refused; the first finishes', async () => {
+    const a = await accountPhone();
+    await setAccountDeletionStage(a, 'cloud_deleting', later());
+    const ctx = context(a);
+
+    const first = keepAccount(ctx, { verified: true });
+    const second = keepAccount(ctx, { verified: true });
+
+    await expect(second).resolves.toEqual({ ok: false, message: ACCOUNT_DELETION_MESSAGES.busy });
+    await expect(first).resolves.toEqual({ ok: true });
+    expect(await getAccountDeletionStage(a)).toBeNull();
+    expect(ctx.gate.tryExclusive()).not.toBeNull();
+  });
+
+  it('Keep my account after the deletion finished restores nothing', async () => {
+    const a = await accountPhone();
+    await finishAccountDeletion(context(a), fakeAuth(), CONFIRM);
+    const commits = cloud.commits;
+
+    await expect(keepAccount(context(a), { verified: true })).resolves.toEqual({ ok: true });
+    expect(cloud.commits).toBe(commits);
+    expect(cloudSize()).toEqual(EMPTY);
+    expect(await markerKeys(a)).toEqual(['account_deleted_at', 'account_uid']);
+  });
+
+  it('the gate is free again after a refused attempt and after a failure', async () => {
+    const a = await accountPhone();
+    const ctx = context(a);
+    await expect(
+      finishAccountDeletion(ctx, fakeAuth(), { password: 'wrong', confirmed: true }),
+    ).resolves.toMatchObject({ ok: false });
+    const leave = ctx.gate.tryExclusive();
+    expect(leave).not.toBeNull();
+    leave?.();
+    expect(ctx.gate.tryBegin()).not.toBeNull();
+  });
+});

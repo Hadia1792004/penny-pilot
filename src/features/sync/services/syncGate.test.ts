@@ -1,6 +1,9 @@
 import { createSyncGate } from './syncGate';
 
-/** The sync gate (D-123): one sync at a time; deletion and restore wait for a running sync. */
+/**
+ * The sync gate (D-123): one sync at a time; deletion and restore wait for a running sync and
+ * exclude each other.
+ */
 
 describe('createSyncGate', () => {
   it('lets one sync run at a time', () => {
@@ -64,6 +67,25 @@ describe('createSyncGate', () => {
     expect(gate.tryBegin()).toBeNull();
     second();
     expect(gate.tryBegin()).not.toBeNull();
+  });
+
+  it('tryExclusive lets one deletion or restore hold it at a time', () => {
+    const gate = createSyncGate();
+    const leave = gate.tryExclusive();
+    expect(leave).not.toBeNull();
+    expect(gate.tryExclusive()).toBeNull();
+    // It does not block syncs by itself; blockAndDrain does.
+    const end = gate.tryBegin();
+    expect(end).not.toBeNull();
+    end?.();
+
+    leave?.();
+    const next = gate.tryExclusive();
+    leave?.();
+    // Leaving twice did not free the claim that came after the first.
+    expect(gate.tryExclusive()).toBeNull();
+    next?.();
+    expect(gate.tryExclusive()).not.toBeNull();
   });
 
   it('two gates (two profile databases) are independent', async () => {

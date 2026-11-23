@@ -942,6 +942,39 @@ describe('An account deletion that did not finish (D-123)', () => {
     expect(await stageOf()).toEqual(['account_deletion_stage', 'account_deletion_started_at']);
   });
 
+  it('Keep my account while Try again is still deleting is refused; the deletion finishes', async () => {
+    let finish: () => void = () => {};
+    mockCloudStore.deleteAll.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve(0))),
+    );
+    await openUnfinished();
+    await press('Try again');
+    await screen.findByLabelText('Password');
+    await type('Password', PASSWORD);
+    await press(/^Delete account$/);
+    await press('Delete');
+    await waitFor(() => expect(mockCloudStore.deleteAll).toHaveBeenCalledTimes(1));
+
+    // Android Back to Settings while the deletion waits for the cloud, then Keep my account.
+    await act(async () => router.back());
+    await screen.findByText(NOTICE);
+    await press('Keep my account');
+    await press('Keep account');
+
+    expect(
+      await screen.findByText(
+        'Your account deletion or restore is still running. Wait for it to finish.',
+      ),
+    ).toBeOnTheScreen();
+    expect(mockCloudStore.pull).not.toHaveBeenCalled();
+    expect(mockCloudStore.commit).not.toHaveBeenCalled();
+
+    await act(async () => finish());
+    expect(await screen.findByText('Account deleted')).toBeOnTheScreen();
+    expect(mockService.deleteAccount).toHaveBeenCalledTimes(1);
+    expect(mockCloudStore.commit).not.toHaveBeenCalled();
+  });
+
   it('Cancel in the Keep dialog changes nothing', async () => {
     await openUnfinished();
     await press('Keep my account');
