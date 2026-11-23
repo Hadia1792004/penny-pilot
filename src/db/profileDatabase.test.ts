@@ -2,6 +2,7 @@ import {
   accountDatabaseName,
   checkProfile,
   databaseBaseName,
+  deletionStageOf,
   DEVICE_DATABASE_NAME,
   GUEST_DATABASE_NAME,
   isValidAccountUid,
@@ -85,6 +86,19 @@ describe('checkProfile', () => {
     const started = markers({ accountUid: 'U1', deletionStartedAt: '2026-11-21T10:00:00.000Z' });
     expect(checkProfile(started, account('U1'))).toBe('ok');
     expect(checkProfile(started, GUEST)).toBe('wrongOwner');
+  });
+});
+
+describe('deletionStageOf (D-123)', () => {
+  it.each([
+    [null, null, null],
+    ['2026-11-21T10:00:00.000Z', null, 'cloud_deleting'],
+    ['2026-11-21T10:00:00.000Z', 'cloud_deleting', 'cloud_deleting'],
+    ['2026-11-21T10:00:00.000Z', 'cloud_deleted', 'cloud_deleted'],
+    [null, 'cloud_deleted', 'cloud_deleted'],
+    ['2026-11-21T10:00:00.000Z', 'something else', 'cloud_deleting'],
+  ] as const)('started %p, stage %p → %p', (startedAt, stage, expected) => {
+    expect(deletionStageOf(startedAt, stage)).toBe(expected);
   });
 });
 

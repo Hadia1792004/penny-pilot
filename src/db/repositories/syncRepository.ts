@@ -232,6 +232,42 @@ export async function hasPendingChanges(db: DbClient): Promise<boolean> {
   return row?.pending === 1;
 }
 
+// --- Restoring the cloud copy (D-123) ---------------------------------------------------------
+//
+// Live rows with no change waiting, not held: the phone counts each as being in the cloud, so the
+// restore after an unfinished account deletion creates the ones whose document is missing. Rows
+// marked deleted are never listed, so a deleted record is never uploaded as live.
+
+export async function listRestorableCategories(db: DbClient): Promise<Local<CloudCategoryData>[]> {
+  const rows = await db.getAll<CategoryRow>(
+    `${CATEGORY_SELECT}
+     WHERE change_rev <= synced_rev AND local_only = 0 AND deleted_at IS NULL ORDER BY id`,
+  );
+  return rows.map(toCategory);
+}
+
+export async function listRestorableTransactions(
+  db: DbClient,
+): Promise<Local<CloudTransactionData>[]> {
+  const rows = await db.getAll<TransactionRow>(
+    `${TRANSACTION_SELECT}
+     WHERE t.change_rev <= t.synced_rev AND t.local_only = 0 AND t.deleted_at IS NULL
+       AND ${CATEGORY_NOT_HELD}
+     ORDER BY t.id`,
+  );
+  return rows.map(toTransaction);
+}
+
+export async function listRestorableBudgets(db: DbClient): Promise<Local<CloudBudgetData>[]> {
+  const rows = await db.getAll<BudgetRow>(
+    `${BUDGET_SELECT}
+     WHERE b.change_rev <= b.synced_rev AND b.local_only = 0 AND b.deleted_at IS NULL
+       AND (c.id IS NULL OR ${CATEGORY_NOT_HELD})
+     ORDER BY b.id`,
+  );
+  return rows.map(toBudget);
+}
+
 /**
  * How many records stay on this phone only (D-122): live held rows, and live rows in a held
  * custom category. Shown in Settings; none of them is ever uploaded.
@@ -631,25 +667,4 @@ export async function setSyncState(db: DbClient, key: string, value: string): Pr
 
 export async function deleteSyncState(db: DbClient, key: string): Promise<void> {
   await db.run('DELETE FROM sync_state WHERE key = ?', [key]);
-}
-
-/**
- * The cloud copy may be gone while the account remains (a failed account deletion, D-114,
- * D-122): every row that is not held counts as never uploaded, so the next sync uploads a complete
- * copy; deletion markers of rows that are not held are removed (nothing is left to delete); the
- * download position and last sync time are forgotten. The owner and held rows are not touched.
- * Run inside a transaction.
- */
-export async function forgetCloudCopy(db: DbClient): Promise<void> {
-  await db.run('DELETE FROM transactions WHERE deleted_at IS NOT NULL AND local_only = 0');
-  await db.run('DELETE FROM budgets WHERE deleted_at IS NOT NULL AND local_only = 0');
-  await db.run(
-    `DELETE FROM categories WHERE deleted_at IS NOT NULL AND is_default = 0 AND local_only = 0
-       AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id)
-       AND NOT EXISTS (SELECT 1 FROM budgets b WHERE b.category_id = categories.id)`,
-  );
-  for (const table of ['categories', 'transactions', 'budgets'] as const) {
-    await db.run(`UPDATE ${table} SET synced_rev = 0, cloud_version = 0 WHERE local_only = 0`);
-  }
-  await db.run("DELETE FROM sync_state WHERE key LIKE 'cursor:%' OR key = 'last_synced_at'");
 }

@@ -1,28 +1,36 @@
 import type { DbClient } from '@/db/client';
+import type { DeletionStage } from '@/db/profileDatabase';
 import type { AuthResult } from '@/features/auth/services/authService';
 
+import type { SyncGate } from './syncGate';
 import { syncFailureOf } from './syncErrors';
 import {
-  cancelAccountDeletion,
+  clearAccountDeletion,
+  getAccountDeletionStage,
   markAccountDeleted,
-  markAccountDeletionStarted,
+  restoreCloudCopy,
+  setAccountDeletionStage,
   type CloudStore,
 } from './syncService';
 
 /**
- * Account deletion (FR-AUTH-06, D-114, D-122), without Cloud Functions (the Spark plan, D-108):
+ * Account deletion (FR-AUTH-06, D-114, D-122, D-123), without Cloud Functions (the Spark plan,
+ * D-108). Every step can stop — no connection, the app closed — and the phone remembers how far
+ * it got (`account_deletion_stage`), so it is finished or undone only by the user's choice:
  *
  * 1. the password is confirmed with Firebase (it requires a recent sign-in);
- * 2. the account's database is marked "deletion started";
- * 3. every document under `users/{uid}` is deleted — the security rules let only the owner do
- *    this, so no one else's data can be touched;
- * 4. the Firebase account is deleted, which also signs the user out;
- * 5. the account's database is marked deleted: every row and its owner are kept, and the app never
- *    opens it again (D-122). It is not turned into guest data.
+ * 2. running syncs finish and no new one starts (the sync gate); the database is held open;
+ * 3. stage `cloud_deleting`; every document under `users/{uid}` is deleted — transactions, budgets,
+ *    then categories — until a pass finds the cloud empty (another phone may write meanwhile);
+ * 4. stage `cloud_deleted`; one more check that the cloud is still empty;
+ * 5. the Firebase account is deleted, which also signs the user out; if Firebase asks for a
+ *    recent sign-in, the password the user gave in this attempt is confirmed once more;
+ * 6. the database is marked deleted: every row and its owner are kept, and the app never opens it
+ *    again (D-122).
  *
- * The account is reported deleted only when step 4 succeeded. If step 3 or 4 fails, the marker is
- * removed and the database forgets the cloud copy, so its next sync uploads a complete copy (held
- * rows still never leave the phone). The caller keeps the database open meanwhile (`holdProfile`).
+ * A failure leaves the stage as it is: the sync stays off, and Settings offers to finish deleting
+ * (the password again) or to keep the account (`keepAccount`, which restores the cloud copy). No
+ * sync metadata is reset and no row is deleted, so nothing deleted can come back (D-123).
  */
 
 export const ACCOUNT_DELETION_MESSAGES = {
@@ -31,7 +39,16 @@ export const ACCOUNT_DELETION_MESSAGES = {
   cloudFailed: "Couldn't delete your account. Try again.",
   accountFailed:
     "Your cloud data was deleted, but your account wasn't. Try again; your data on this phone is kept.",
+  restoreOffline: "Couldn't connect. Check your internet connection and try again.",
+  restoreFailed: "Couldn't restore your cloud copy. Try again.",
+  notConfirmed: 'Confirm that you want to delete your account.',
 } as const;
+
+/**
+ * Passes of `deleteAll` before giving up while documents keep appearing (another phone uploading).
+ * The first pass deletes; a pass that finds nothing proves the cloud empty.
+ */
+export const MAX_DELETE_PASSES = 3;
 
 export type AccountDeletionResult = { ok: true } | { ok: false; message: string };
 
@@ -41,35 +58,131 @@ export type DeletionAuth = {
   deleteAccount(): Promise<AuthResult>;
 };
 
-export async function deleteAccountAndCloudData(
-  db: DbClient,
+/** What a deletion or a restore runs with: the profile's database, its gate and its hold. */
+export type DeletionContext = {
+  db: DbClient;
+  store: CloudStore;
+  gate: SyncGate;
+  /** `ProfileDatabaseProvider.holdProfile`: keeps the database open until released. */
+  holdProfile: () => () => void;
+  now?: () => string;
+};
+
+/** The user's two confirmations of this attempt: the password, and Delete in the dialog. */
+export type DeletionConfirmation = { password: string; confirmed: true };
+
+class CloudNotEmptyError extends Error {
+  constructor() {
+    super('The cloud copy kept changing while it was deleted.');
+    this.name = 'CloudNotEmptyError';
+  }
+}
+
+/** Deletes until a pass finds nothing (D-123); throws if documents keep appearing. */
+async function deleteUntilEmpty(store: CloudStore): Promise<void> {
+  for (let pass = 0; pass < MAX_DELETE_PASSES; pass += 1) {
+    if ((await store.deleteAll()) === 0) return;
+  }
+  throw new CloudNotEmptyError();
+}
+
+function cloudFailure(error: unknown): AccountDeletionResult {
+  return {
+    ok: false,
+    message:
+      syncFailureOf(error) === 'offline'
+        ? ACCOUNT_DELETION_MESSAGES.offline
+        : ACCOUNT_DELETION_MESSAGES.cloudFailed,
+  };
+}
+
+/** Runs `work` with every sync finished and blocked, and the database held open. */
+async function exclusively<T>(context: DeletionContext, work: () => Promise<T>): Promise<T> {
+  const unblock = await context.gate.blockAndDrain();
+  const release = context.holdProfile();
+  try {
+    return await work();
+  } finally {
+    release();
+    unblock();
+  }
+}
+
+/**
+ * Deletes the account and its cloud copy, or continues a deletion that did not finish (D-123).
+ * Only with this attempt's password and confirmation; never started by the app itself.
+ */
+export async function finishAccountDeletion(
+  context: DeletionContext,
   auth: DeletionAuth,
-  store: CloudStore,
-  password: string,
-  now: () => string = () => new Date().toISOString(),
+  confirmation: DeletionConfirmation,
 ): Promise<AccountDeletionResult> {
+  if (confirmation.confirmed !== true) {
+    return { ok: false, message: ACCOUNT_DELETION_MESSAGES.notConfirmed };
+  }
+  const { password } = confirmation;
   const confirmed = await auth.reauthenticate({ password });
   if (!confirmed.ok) return { ok: false, message: confirmed.message };
 
-  await markAccountDeletionStarted(db, now());
-  try {
-    await store.deleteAll();
-  } catch (error) {
-    await cancelAccountDeletion(db);
-    return {
-      ok: false,
-      message:
-        syncFailureOf(error) === 'offline'
-          ? ACCOUNT_DELETION_MESSAGES.offline
-          : ACCOUNT_DELETION_MESSAGES.cloudFailed,
-    };
-  }
+  const { db, store } = context;
+  const now = context.now ?? (() => new Date().toISOString());
+  return exclusively(context, async () => {
+    // A deletion that stopped earlier carries on from where it was; the cloud is checked anyway.
+    let stage: DeletionStage | null = await getAccountDeletionStage(db);
+    if (stage !== 'cloud_deleted') {
+      await setAccountDeletionStage(db, 'cloud_deleting', now());
+      try {
+        await deleteUntilEmpty(store);
+      } catch (error) {
+        return cloudFailure(error);
+      }
+      await setAccountDeletionStage(db, 'cloud_deleted', now());
+      stage = 'cloud_deleted';
+    }
 
-  const deleted = await auth.deleteAccount();
-  if (!deleted.ok) {
-    await cancelAccountDeletion(db);
-    return { ok: false, message: ACCOUNT_DELETION_MESSAGES.accountFailed };
-  }
-  await markAccountDeleted(db, now());
-  return { ok: true };
+    // Right before the account goes: anything another phone uploaded meanwhile is deleted too.
+    try {
+      await deleteUntilEmpty(store);
+    } catch (error) {
+      await setAccountDeletionStage(db, 'cloud_deleting', now());
+      return cloudFailure(error);
+    }
+
+    let deleted = await auth.deleteAccount();
+    if (!deleted.ok && deleted.failure === 'RECENT_SIGN_IN_REQUIRED') {
+      // The same attempt, the same password: confirmed once more, never stored.
+      const again = await auth.reauthenticate({ password });
+      if (again.ok) deleted = await auth.deleteAccount();
+    }
+    if (!deleted.ok) return { ok: false, message: ACCOUNT_DELETION_MESSAGES.accountFailed };
+    await markAccountDeleted(db, now());
+    return { ok: true };
+  });
+}
+
+/**
+ * "Keep my account" (D-123): the cloud copy is made complete again from this phone
+ * (`restoreCloudCopy`), then the deletion markers go and the sync runs as before. An unverified
+ * account never uploaded anything (the rules need a verified email), so only its markers go.
+ */
+export async function keepAccount(
+  context: DeletionContext,
+  options: { verified: boolean },
+): Promise<AccountDeletionResult> {
+  const { db, store } = context;
+  return exclusively(context, async () => {
+    try {
+      if (options.verified) await restoreCloudCopy(db, store, context.now);
+    } catch (error) {
+      return {
+        ok: false,
+        message:
+          syncFailureOf(error) === 'offline'
+            ? ACCOUNT_DELETION_MESSAGES.restoreOffline
+            : ACCOUNT_DELETION_MESSAGES.restoreFailed,
+      };
+    }
+    await clearAccountDeletion(db);
+    return { ok: true };
+  });
 }

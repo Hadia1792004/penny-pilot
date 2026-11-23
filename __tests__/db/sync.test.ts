@@ -9,9 +9,9 @@ import {
   claimSyncAccount,
   CURSOR_OVERLAP_MS,
   decide,
-  cancelAccountDeletion,
-  markAccountDeletionStarted,
+  getAccountDeletionStage,
   getLastSyncedAt,
+  setAccountDeletionStage,
   syncNow,
 } from '@/features/sync/services/syncService';
 
@@ -116,6 +116,56 @@ describe('decide — the conflict rule (D-113)', () => {
     expect(decide(meta(4, 3, 2), side('b'), cloudSide(3, 'a'))).toBe('keep');
     expect(decide(meta(4, 3, 2), side('a'), cloudSide(3, 'b'))).toBe('take');
     expect(decide(meta(4, 3, 2), side('a'), cloudSide(3, 'a'))).toBe('take');
+  });
+});
+
+describe('decide — a document deleted and created again (D-123)', () => {
+  const meta = (changeRev: number, syncedRev: number, cloudVersion: number) => ({
+    id: 1,
+    changeRev,
+    syncedRev,
+    cloudVersion,
+    localOnly: false,
+  });
+  const side = (updatedAt: string, deletedAt: string | null = null) => ({ updatedAt, deletedAt });
+  const cloudSide = (version: number, updatedAt: string, deletedAt: string | null = null) => ({
+    version,
+    updatedAt,
+    deletedAt,
+  });
+
+  it('a lower version than the phone saw is a new history: the later change wins', () => {
+    // Nothing waiting here: before D-123 it was ignored for ever.
+    expect(decide(meta(3, 3, 5), side('a'), cloudSide(1, 'b'))).toBe('take');
+    expect(decide(meta(3, 3, 5), side('b'), cloudSide(1, 'a'))).toBe('keep');
+    // A change waiting here.
+    expect(decide(meta(4, 3, 5), side('b'), cloudSide(1, 'a'))).toBe('keep');
+    expect(decide(meta(4, 3, 5), side('a'), cloudSide(1, 'b'))).toBe('take');
+  });
+
+  it('the cloud wins a tie', () => {
+    expect(decide(meta(3, 3, 5), side('a'), cloudSide(1, 'a'))).toBe('take');
+    expect(decide(meta(4, 3, 5), side('a'), cloudSide(1, 'a'))).toBe('take');
+  });
+
+  it('a later deletion is not undone, and a later edit beats an older deletion', () => {
+    expect(decide(meta(3, 3, 5), side('a'), cloudSide(1, 'b', 'b'))).toBe('take');
+    expect(decide(meta(4, 3, 5), side('b', 'b'), cloudSide(1, 'a'))).toBe('keep');
+    expect(decide(meta(4, 3, 5), side('a', 'a'), cloudSide(1, 'b'))).toBe('take');
+  });
+
+  it('the same version with other fields, nothing waiting here, is a new history', () => {
+    expect(decide(meta(3, 3, 1), side('a'), cloudSide(1, 'b'), false, false)).toBe('take');
+    expect(decide(meta(3, 3, 1), side('b'), cloudSide(1, 'a'), false, false)).toBe('keep');
+  });
+
+  it('the same version with the same fields is ignored, as before', () => {
+    expect(decide(meta(3, 3, 1), side('a'), cloudSide(1, 'a'), false, true)).toBe('ignore');
+    expect(decide(meta(3, 3, 1), side('a'), cloudSide(1, 'a'))).toBe('ignore');
+  });
+
+  it("the same version while a change waits here is the phone's own edit, not a new history", () => {
+    expect(decide(meta(4, 3, 1), side('b'), cloudSide(1, 'a'), false, false)).toBe('ignore');
   });
 });
 
@@ -538,6 +588,162 @@ describe('network failures (NFR-07)', () => {
   });
 });
 
+describe('documents deleted and created again (D-123)', () => {
+  /** Phones A and B share one transaction whose cloud document is at version `edits + 1`. */
+  async function shared(edits: number) {
+    const a = await phone();
+    await insertTransaction(a, { categoryId: await categoryId(a, 'food_groceries'), note: 'v1' });
+    await sync(a);
+    const b = await phone();
+    await sync(b);
+    const uid = (await liveTransactions(a))[0]?.uid ?? '';
+    for (let n = 2; n <= edits + 1; n += 1) {
+      await a.run('UPDATE transactions SET note = ?, updated_at = ? WHERE uid = ?', [
+        `v${n}`,
+        later(),
+        uid,
+      ]);
+      await sync(a);
+    }
+    await sync(b);
+    return { a, b, uid };
+  }
+  const note = async (db: DbClient, uid: string) =>
+    (await db.getFirst<{ note: string | null; deleted_at: string | null }>(
+      'SELECT note, deleted_at FROM transactions WHERE uid = ?',
+      [uid],
+    )) ?? null;
+  const cloudDoc = (uid: string) => cloud.collections.transactions.get(uid)?.data;
+  const edit = (db: DbClient, uid: string, text: string) =>
+    db.run('UPDATE transactions SET note = ?, updated_at = ? WHERE uid = ?', [text, later(), uid]);
+
+  it('phone B uploads again after phone A created the document again at version 1', async () => {
+    const { a, b, uid } = await shared(2);
+    expect(cloudDoc(uid)?.version).toBe(3);
+    cloud.collections.transactions.delete(uid);
+    await edit(a, uid, 'A again');
+    await sync(a);
+    expect(cloudDoc(uid)).toMatchObject({ version: 1, note: 'A again' });
+
+    await edit(b, uid, 'B later');
+    await sync(b);
+
+    // Before D-123 phone B ignored version 1 (below its 3) and its upload never got through.
+    expect(cloudDoc(uid)).toMatchObject({ version: 2, note: 'B later' });
+    expect(await hasPendingChanges(b)).toBe(false);
+    await sync(a);
+    expect(await note(a, uid)).toEqual({ note: 'B later', deleted_at: null });
+  });
+
+  it('phone B with no change of its own takes the new copy', async () => {
+    const { a, b, uid } = await shared(2);
+    cloud.collections.transactions.delete(uid);
+    await edit(a, uid, 'A again');
+    await sync(a);
+
+    await sync(b);
+    expect(await note(b, uid)).toEqual({ note: 'A again', deleted_at: null });
+    expect(await hasPendingChanges(b)).toBe(false);
+  });
+
+  it('the same version with other fields is taken, not ignored', async () => {
+    const { a, b, uid } = await shared(0);
+    expect(cloudDoc(uid)?.version).toBe(1);
+    cloud.collections.transactions.delete(uid);
+    await edit(a, uid, 'Recreated');
+    await sync(a);
+    expect(cloudDoc(uid)).toMatchObject({ version: 1, note: 'Recreated' });
+
+    await sync(b);
+    expect(await note(b, uid)).toEqual({ note: 'Recreated', deleted_at: null });
+  });
+
+  it("an older copy does not overwrite phone B's later edit", async () => {
+    const { a, b, uid } = await shared(1);
+    await edit(b, uid, 'B newest');
+    cloud.collections.transactions.delete(uid);
+    // Phone A recreates the document from its older copy (it never saw B's edit).
+    await a.run('UPDATE transactions SET synced_rev = 0, cloud_version = 0 WHERE uid = ?', [uid]);
+    await sync(a);
+    await sync(b);
+    await sync(a);
+
+    expect(await note(a, uid)).toEqual({ note: 'B newest', deleted_at: null });
+    expect(await note(b, uid)).toEqual({ note: 'B newest', deleted_at: null });
+    expect(cloudDoc(uid)?.note).toBe('B newest');
+  });
+
+  it('a later deletion on phone B is not undone by the new copy', async () => {
+    const { a, b, uid } = await shared(1);
+    cloud.collections.transactions.delete(uid);
+    await edit(a, uid, 'A again');
+    await sync(a);
+    const row = await b.getFirst<{ id: number }>('SELECT id FROM transactions WHERE uid = ?', [
+      uid,
+    ]);
+    await b.withTransaction((tx) => deleteTransaction(tx, row?.id ?? 0, later()));
+    await sync(b);
+    await sync(a);
+
+    expect(cloudDoc(uid)?.deletedAt).not.toBeNull();
+    expect((await note(a, uid))?.deleted_at).not.toBeNull();
+    expect((await note(b, uid))?.deleted_at).not.toBeNull();
+  });
+
+  it('a held row is not changed by a new copy (D-122)', async () => {
+    const { a, b, uid } = await shared(1);
+    await b.run('UPDATE transactions SET local_only = 1 WHERE uid = ?', [uid]);
+    const before = await b.getAll('SELECT * FROM transactions');
+    cloud.collections.transactions.delete(uid);
+    await edit(a, uid, 'A again');
+    await sync(a);
+
+    const result = await sync(b);
+    expect(result.held).toBe(1);
+    await expect(b.getAll('SELECT * FROM transactions')).resolves.toEqual(before);
+  });
+
+  it('categories and budgets follow the same rule', async () => {
+    const a = await phone();
+    const rent = await addCustomCategory(a, 'Rent');
+    await insertBudget(a, rent, '2026-11', 50000);
+    await sync(a);
+    const b = await phone();
+    await sync(b);
+    const rentUid = await uidOf(a, 'categories', rent);
+    const budgetId = budgetDocId(rentUid, '2026-11');
+    // Two more versions in the cloud, then both documents are gone.
+    for (const amount of [60000, 70000]) {
+      await a.run('UPDATE budgets SET amount_minor = ?, updated_at = ?', [amount, later()]);
+      await a.run('UPDATE categories SET icon = ?, updated_at = ? WHERE id = ?', [
+        amount === 60000 ? 'home-outline' : 'business-outline',
+        later(),
+        rent,
+      ]);
+      await sync(a);
+    }
+    await sync(b);
+    cloud.collections.categories.delete(rentUid);
+    cloud.collections.budgets.delete(budgetId);
+    await a.run('UPDATE budgets SET amount_minor = 80000, updated_at = ?', [later()]);
+    await a.run("UPDATE categories SET icon = 'key-outline', updated_at = ? WHERE id = ?", [
+      later(),
+      rent,
+    ]);
+    await sync(a);
+    expect(cloud.collections.budgets.get(budgetId)?.data.version).toBe(1);
+
+    await sync(b);
+    await expect(b.getFirst("SELECT icon FROM categories WHERE name = 'Rent'")).resolves.toEqual({
+      icon: 'key-outline',
+    });
+    await expect(
+      b.getFirst('SELECT amount_minor FROM budgets WHERE effective_month = ?', ['2026-11']),
+    ).resolves.toEqual({ amount_minor: 80000 });
+    expect(await hasPendingChanges(b)).toBe(false);
+  });
+});
+
 describe('the account the data belongs to (D-114)', () => {
   it('the first account claims the phone; another account may not sync it', async () => {
     const a = await phone();
@@ -546,7 +752,7 @@ describe('the account the data belongs to (D-114)', () => {
     await expect(claimSyncAccount(a, 'uid-2')).resolves.toBe('otherAccount');
   });
 
-  it('a failed account deletion forgets the cloud copy but keeps the data and the owner (D-122)', async () => {
+  it('an unfinished account deletion keeps the data, the owner and the sync state (D-123)', async () => {
     const a = await phone();
     const food = await categoryId(a, 'food_groceries');
     await insertTransaction(a, { categoryId: food, note: 'Kept' });
@@ -557,17 +763,20 @@ describe('the account the data belongs to (D-114)', () => {
       "SELECT id FROM transactions WHERE note = 'Gone'",
     );
     await a.withTransaction((tx) => deleteTransaction(tx, gone?.id ?? 0, later()));
+    const rowsBefore = await a.getAll('SELECT * FROM transactions ORDER BY id');
+    const stateBefore = await a.getAll('SELECT key, value FROM sync_state ORDER BY key');
 
-    await markAccountDeletionStarted(a, later());
+    await setAccountDeletionStage(a, 'cloud_deleting', later());
+    await setAccountDeletionStage(a, 'cloud_deleted', later());
 
-    await cancelAccountDeletion(a);
-
+    expect(await getAccountDeletionStage(a)).toBe('cloud_deleted');
     expect((await liveTransactions(a)).map((row) => row.note)).toEqual(['Kept']);
-    expect(await a.getFirst('SELECT COUNT(*) AS n FROM transactions')).toEqual({ n: 1 });
-    // Only the owner is left: no marker, no download position, no last sync time.
-    expect(await a.getAll('SELECT key, value FROM sync_state')).toEqual([
-      { key: 'account_uid', value: 'uid-1' },
-    ]);
+    // The deletion marker of 'Gone' and every sync column are kept: nothing can come back.
+    await expect(a.getAll('SELECT * FROM transactions ORDER BY id')).resolves.toEqual(rowsBefore);
+    const state = await a.getAll<{ key: string }>(
+      "SELECT key, value FROM sync_state WHERE key NOT LIKE 'account_deletion%' ORDER BY key",
+    );
+    expect(state).toEqual(stateBefore);
     expect(await hasPendingChanges(a)).toBe(true);
     await expect(claimSyncAccount(a, 'uid-2')).resolves.toBe('otherAccount');
   });

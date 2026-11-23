@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import type { CloudStore } from '@/features/sync/services/syncService';
 import { SyncError } from '@/features/sync/services/syncErrors';
+import { createSyncGate, type SyncGate } from '@/features/sync/services/syncGate';
 
 import { SyncProvider, useSync } from './SyncProvider';
 
@@ -31,9 +32,11 @@ const mockRelease = jest.fn();
 const mockProfile: {
   selection: { role: { kind: 'guest' } | { kind: 'account'; uid: string } };
   holdProfile: jest.Mock;
+  syncGate: SyncGate;
 } = {
   selection: { role: { kind: 'account', uid: 'uid-1' } },
   holdProfile: jest.fn(() => mockRelease),
+  syncGate: createSyncGate(),
 };
 jest.mock('./ProfileDatabaseProvider', () => ({ useProfile: () => mockProfile }));
 jest.mock('@/features/sync/services/firestoreClient', () => ({ getFirebaseFirestore: () => null }));
@@ -42,12 +45,14 @@ jest.mock('@/db/repositories/syncRepository', () => ({
 }));
 jest.mock('@/features/sync/services/syncService', () => ({
   claimSyncAccount: jest.fn(async () => 'ok'),
+  getAccountDeletionStage: jest.fn(async () => null),
   getLastSyncedAt: jest.fn(async () => '2026-11-20T10:00:00.000Z'),
   syncNow: jest.fn(async () => ({ downloaded: 0, uploaded: 2, conflicts: 0, skipped: 0 })),
 }));
 
 const engine = jest.requireMock<{
   claimSyncAccount: jest.Mock;
+  getAccountDeletionStage: jest.Mock;
   syncNow: jest.Mock;
 }>('@/features/sync/services/syncService');
 const repository = jest.requireMock<{ hasPendingChanges: jest.Mock }>(
@@ -72,11 +77,13 @@ beforeEach(() => {
   mockAuth.getAccountUid = () => 'uid-1';
   mockProfile.selection = { role: { kind: 'account', uid: 'uid-1' } };
   mockProfile.holdProfile.mockClear();
+  mockProfile.syncGate = createSyncGate();
   mockRelease.mockClear();
   mockVersion.version = 0;
   mockVersion.bump.mockClear();
   createStore = jest.fn(() => store);
   engine.claimSyncAccount.mockReset().mockResolvedValue('ok');
+  engine.getAccountDeletionStage.mockReset().mockResolvedValue(null);
   engine.syncNow
     .mockReset()
     .mockResolvedValue({ downloaded: 0, uploaded: 2, conflicts: 0, skipped: 0 });
@@ -222,19 +229,73 @@ describe('SyncProvider', () => {
     expect(engine.syncNow).not.toHaveBeenCalled();
   });
 
-  it('while paused nothing runs; resuming allows it again', async () => {
+  it('while the gate is blocked (deletion, restore) nothing runs; unblocking allows it (D-123)', async () => {
     const { result } = await renderSync();
     await waitFor(() => expect(result.current.status.state).toBe('idle'));
-    const resume = result.current.pause();
+    const unblock = await mockProfile.syncGate.blockAndDrain();
 
     await act(async () => {
       await expect(result.current.syncNow()).resolves.toEqual({ ok: false, reason: 'busy' });
     });
-    resume();
-    resume();
+    unblock();
+    unblock();
     await act(async () => {
       await expect(result.current.syncNow()).resolves.toMatchObject({ ok: true });
     });
+  });
+
+  it('account deletion waits for a sync that is already running (D-123)', async () => {
+    let finish: (value: unknown) => void = () => {};
+    engine.syncNow.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    await renderSync();
+    await waitFor(() => expect(engine.syncNow).toHaveBeenCalledTimes(1));
+
+    let drained = false;
+    const draining = mockProfile.syncGate.blockAndDrain().then((unblock) => {
+      drained = true;
+      return unblock;
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(drained).toBe(false);
+
+    await act(async () => finish({ downloaded: 0, uploaded: 0, conflicts: 0, skipped: 0 }));
+    (await draining)();
+    expect(drained).toBe(true);
+  });
+
+  it('a sync still running after the provider mounts again keeps the new one waiting', async () => {
+    let finish: (value: unknown) => void = () => {};
+    engine.syncNow.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    const first = await renderSync();
+    await waitFor(() => expect(engine.syncNow).toHaveBeenCalledTimes(1));
+    await first.unmount();
+
+    // The same database's gate: the new provider does not start a second sync meanwhile.
+    const { result } = await renderSync();
+    await act(async () => {
+      await expect(result.current.syncNow()).resolves.toEqual({ ok: false, reason: 'busy' });
+    });
+    await act(async () => finish({ downloaded: 0, uploaded: 0, conflicts: 0, skipped: 0 }));
+    expect(engine.syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('an unfinished account deletion pauses the sync until the user chooses (D-123)', async () => {
+    engine.getAccountDeletionStage.mockResolvedValue('cloud_deleting');
+    const { result } = await renderSync();
+
+    await waitFor(() => expect(result.current.status).toEqual({ state: 'deletionPending' }));
+    await act(async () => {
+      await expect(result.current.syncNow()).resolves.toEqual({
+        ok: false,
+        reason: 'deletionPending',
+      });
+    });
+    expect(engine.claimSyncAccount).not.toHaveBeenCalled();
+    expect(engine.syncNow).not.toHaveBeenCalled();
+    // The gate is free again for the user's choice.
+    expect(mockProfile.syncGate.tryBegin()).not.toBeNull();
   });
 
   it('a change on the phone is uploaded a moment later, only if something waits', async () => {

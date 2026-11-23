@@ -6,6 +6,7 @@ import type { DbClient } from '@/db/client';
 import { setSetting } from '@/db/repositories/settingsRepository';
 import { ACCOUNT_PRIVACY_LINE } from '@/features/auth/components/AccountForm';
 import type { Account } from '@/features/auth/services/authService';
+import { SyncError } from '@/features/sync/services/syncErrors';
 import { createTransaction } from '@/features/transactions/services/transactionService';
 import { todayKey } from '@/lib/dates';
 import { darkColors } from '@/theme';
@@ -756,7 +757,8 @@ describe('Delete account screen (FR-AUTH-06, D-114)', () => {
 
     expect(await screen.findByText('Account deleted')).toBeOnTheScreen();
     expect(mockService.reauthenticate).toHaveBeenCalledWith({ password: PASSWORD });
-    expect(mockCloudStore.deleteAll).toHaveBeenCalledTimes(1);
+    // The deletion pass, then the last check right before the account goes (D-123).
+    expect(mockCloudStore.deleteAll).toHaveBeenCalledTimes(2);
     expect(mockService.deleteAccount).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen).toHavePathname('/settings'));
   });
@@ -789,6 +791,172 @@ describe('Delete account screen (FR-AUTH-06, D-114)', () => {
       await screen.findByText('Accounts are not available in this version of the app.'),
     ).toBeOnTheScreen();
     expect(mockService.reauthenticate).not.toHaveBeenCalled();
+  });
+});
+
+describe('An account deletion that did not finish (D-123)', () => {
+  const NOTICE = "Account deletion didn't finish";
+  const stageOf = async () =>
+    (
+      await db.getAll<{ key: string; value: string }>(
+        "SELECT key, value FROM sync_state WHERE key LIKE 'account_deletion%' ORDER BY key",
+      )
+    ).map((row) => row.key);
+
+  /** Settings for an account whose deletion stopped at `stage`, on its own `hisaab.db`. */
+  async function openUnfinished(
+    stage: 'cloud_deleting' | 'cloud_deleted' = 'cloud_deleting',
+    theme: 'dark' | null = null,
+  ) {
+    mockState.account = VERIFIED;
+    mockCloud.enabled = true;
+    // Downloads of earlier tests are not counted (the shared fake is cleared here).
+    mockCloudStore.pull.mockClear();
+    await renderApp({
+      initialUrl: '/settings',
+      owner: 'uid-1',
+      setup: async (client) => {
+        db = client;
+        await client.run(
+          `INSERT INTO sync_state (key, value) VALUES
+             ('account_deletion_started_at', '2026-11-21T10:00:00.000Z'),
+             ('account_deletion_stage', ?)`,
+          [stage],
+        );
+        if (theme) await setSetting(client, 'theme', theme, '2026-11-21T10:00:00Z');
+      },
+    });
+    await screen.findByText(NOTICE);
+  }
+
+  it('Settings shows the notice, and the sync stays paused', async () => {
+    await openUnfinished();
+
+    expect(screen.getByRole('header', { name: NOTICE })).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Your account deletion was interrupted. Choose whether to finish deleting your account or keep your account and restore its cloud data.',
+      ),
+    ).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Sync now, Paused' })).toBeOnTheScreen();
+    expect(mockCloudStore.commit).not.toHaveBeenCalled();
+    expect(mockCloudStore.pull).not.toHaveBeenCalled();
+
+    await press(/^Sync now/);
+    expect(
+      await screen.findByText(/Sync is paused because your account deletion/),
+    ).toBeOnTheScreen();
+    expect(mockCloudStore.commit).not.toHaveBeenCalled();
+    // Opening the app or signing in never clears it.
+    expect(await stageOf()).toEqual(['account_deletion_stage', 'account_deletion_started_at']);
+  });
+
+  it('Try again asks for the password and the confirmation again, then finishes', async () => {
+    await openUnfinished('cloud_deleted');
+    await press('Try again');
+    await waitFor(() => expect(screen).toHavePathname('/account-delete'));
+    expect(
+      await screen.findByText(
+        "Your last attempt to delete this account didn't finish. Enter your password to finish deleting it.",
+      ),
+    ).toBeOnTheScreen();
+
+    await press(/^Delete account$/);
+    expect(await screen.findByText('Enter your password.')).toBeOnTheScreen();
+    expect(mockService.reauthenticate).not.toHaveBeenCalled();
+
+    await type('Password', PASSWORD);
+    await press(/^Delete account$/);
+    await press('Delete');
+
+    expect(await screen.findByText('Account deleted')).toBeOnTheScreen();
+    expect(mockService.reauthenticate).toHaveBeenCalledWith({ password: PASSWORD });
+    // Resumed at the last check: the cloud was already empty.
+    expect(mockCloudStore.deleteAll).toHaveBeenCalledTimes(1);
+    expect(mockService.deleteAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed Try again keeps the stage, and Settings still offers both choices', async () => {
+    mockService.deleteAccount.mockResolvedValue({ ok: false, failure: 'NETWORK', message: 'x' });
+    await openUnfinished('cloud_deleted');
+    await press('Try again');
+    await screen.findByLabelText('Password');
+    await type('Password', PASSWORD);
+    await press(/^Delete account$/);
+    await press('Delete');
+
+    expect(
+      await screen.findByText(
+        "Your cloud data was deleted, but your account wasn't. Try again; your data on this phone is kept.",
+      ),
+    ).toBeOnTheScreen();
+    expect(await stageOf()).toEqual(['account_deletion_stage', 'account_deletion_started_at']);
+  });
+
+  it('Keep my account restores the cloud copy behind a dialog Back cannot close', async () => {
+    let finish: () => void = () => {};
+    mockCloudStore.pull.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve([]))),
+    );
+    await openUnfinished();
+
+    await press('Keep my account');
+    expect(screen.getByText('Keep your account?')).toBeOnTheScreen();
+    await press('Keep account');
+
+    expect(await screen.findByText('Restoring your cloud copy…')).toBeOnTheScreen();
+    // Nothing behind it can be used meanwhile, and Android Back does not close it.
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
+    // Android Back calls the open Modal's onRequestClose: the top-most one is the progress dialog.
+    const progress = screen.root
+      ?.queryAll(
+        (node) => typeof node.props.onRequestClose === 'function' && node.props.visible === true,
+      )
+      .at(-1);
+    if (!progress) throw new Error('No open dialog');
+    await act(async () => {
+      await fireEvent(progress, 'requestClose');
+    });
+    expect(screen.getByText('Restoring your cloud copy…')).toBeOnTheScreen();
+
+    await act(async () => finish());
+
+    expect(await screen.findByText('Account kept. Your cloud copy is restored.')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
+    expect(screen.queryByText('Restoring your cloud copy…')).toBeNull();
+    expect(await stageOf()).toEqual([]);
+    expect(mockCloudStore.commit).toHaveBeenCalled();
+  });
+
+  it('a failed restore keeps the notice and says why', async () => {
+    mockCloudStore.pull.mockRejectedValueOnce(new SyncError('offline'));
+    await openUnfinished();
+
+    await press('Keep my account');
+    await press('Keep account');
+
+    expect(
+      await screen.findByText("Couldn't connect. Check your internet connection and try again."),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(NOTICE)).toBeOnTheScreen();
+    expect(await stageOf()).toEqual(['account_deletion_stage', 'account_deletion_started_at']);
+  });
+
+  it('Cancel in the Keep dialog changes nothing', async () => {
+    await openUnfinished();
+    await press('Keep my account');
+    await press('Cancel');
+
+    expect(mockCloudStore.pull).not.toHaveBeenCalled();
+    expect(screen.getByText(NOTICE)).toBeOnTheScreen();
+  });
+
+  it('uses the dark palette in the Dark theme (NFR-10)', async () => {
+    await openUnfinished('cloud_deleting', 'dark');
+    expect(colorOf(NOTICE)).toBe(darkColors.textPrimary);
+    expect(colorOf(screen.getByText(/^Your account deletion was interrupted/))).toBe(
+      darkColors.textSecondary,
+    );
   });
 });
 

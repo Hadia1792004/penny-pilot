@@ -19,7 +19,7 @@ import {
 
 import { SyncError, syncFailureOf } from './syncErrors';
 import {
-  SYNC_COLLECTIONS,
+  ACCOUNT_DELETION_ORDER,
   type CloudDocument,
   type CloudStore,
   type CommitResult,
@@ -126,7 +126,8 @@ export function createFirestoreCloudStore(
 
     async deleteAll() {
       let deleted = 0;
-      for (const name of SYNC_COLLECTIONS) {
+      // Transactions, budgets, then categories (D-123); each until a read finds it empty.
+      for (const name of ACCOUNT_DELETION_ORDER) {
         for (;;) {
           const page: QuerySnapshot = await withTimeout(
             getDocsFromServer(query(collectionRef(name), limit(DELETE_BATCH))),

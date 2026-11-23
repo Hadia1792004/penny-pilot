@@ -16,6 +16,7 @@ import { syncFailureOf, type SyncFailure } from '@/features/sync/services/syncEr
 import { getFirebaseFirestore } from '@/features/sync/services/firestoreClient';
 import {
   claimSyncAccount,
+  getAccountDeletionStage,
   getLastSyncedAt,
   syncNow,
   type CloudStore,
@@ -37,6 +38,10 @@ import { useProfile } from './ProfileDatabaseProvider';
  * - a few seconds after a change on this phone, if anything is waiting to upload;
  * - when the user taps Sync now.
  *
+ * Every sync goes through the profile's sync gate (D-123), which lets account deletion and the
+ * cloud restore wait for a running sync. While an account deletion has not finished, nothing
+ * syncs until the user chooses to finish it or keep the account (Settings).
+ *
  * After a sync that changed data on this phone the data screens reload (`bump`). That reload does
  * not start another sync, because nothing is then waiting to upload.
  */
@@ -45,19 +50,22 @@ export type SyncStatus =
   | { state: 'off' }
   | { state: 'needsVerification' }
   | { state: 'otherAccount' }
+  | { state: 'deletionPending' }
   | { state: 'syncing'; lastSyncedAt: string | null }
   | { state: 'idle'; lastSyncedAt: string | null; summary: SyncSummary | null }
   | { state: 'failed'; failure: SyncFailure; lastSyncedAt: string | null };
 
 export type SyncOutcome =
   | { ok: true; summary: SyncSummary }
-  | { ok: false; reason: 'off' | 'busy' | 'needsVerification' | 'otherAccount' | SyncFailure };
+  | {
+      ok: false;
+      reason:
+        'off' | 'busy' | 'needsVerification' | 'otherAccount' | 'deletionPending' | SyncFailure;
+    };
 
 type SyncValue = {
   status: SyncStatus;
   syncNow: () => Promise<SyncOutcome>;
-  /** Stops automatic syncs (account deletion); returns the function that allows them again. */
-  pause: () => () => void;
   /** The cloud side for the signed-in account, or `null` (account deletion needs it). */
   cloudStore: () => CloudStore | null;
 };
@@ -89,12 +97,10 @@ export function SyncProvider({
   const auth = useAuth();
   const { version, bump } = useDataVersion();
   const [status, setStatus] = useState<SyncStatus>({ state: 'off' });
-  const running = useRef(false);
-  const pausedCount = useRef(0);
 
   const profile = useProfile();
   const { role } = profile.selection;
-  const { holdProfile } = profile;
+  const { holdProfile, syncGate } = profile;
   const getUid = auth.getAccountUid;
   const signedInUid = auth.status === 'signedIn' ? getUid() : null;
   // Only on the signed-in account's own database (D-122): never on a guest file, including the
@@ -118,14 +124,19 @@ export function SyncProvider({
     const { signedIn: isSignedIn, verified: isVerified, uid: accountUid } = latest.current;
     if (!isSignedIn || !accountUid) return { ok: false, reason: 'off' };
     if (!isVerified) return { ok: false, reason: 'needsVerification' };
-    if (running.current || pausedCount.current > 0) return { ok: false, reason: 'busy' };
     const store = createStore(accountUid);
     if (!store) return { ok: false, reason: 'off' };
-    running.current = true;
+    // One sync at a time, and none while account deletion or the restore runs (D-123).
+    const end = syncGate.tryBegin();
+    if (!end) return { ok: false, reason: 'busy' };
     // The whole run, network requests included, keeps this profile's database open: a switch
     // (sign-out, another account) closes it only after the last write of the run (D-122).
     const release = holdProfile();
     try {
+      if ((await getAccountDeletionStage(db)) !== null) {
+        setStatus({ state: 'deletionPending' });
+        return { ok: false, reason: 'deletionPending' };
+      }
       if ((await claimSyncAccount(db, accountUid)) === 'otherAccount') {
         setStatus({ state: 'otherAccount' });
         return { ok: false, reason: 'otherAccount' };
@@ -141,10 +152,10 @@ export function SyncProvider({
       setStatus({ state: 'failed', failure, lastSyncedAt: await getLastSyncedAt(db) });
       return { ok: false, reason: failure };
     } finally {
-      running.current = false;
       release();
+      end();
     }
-  }, [createStore, db, bump, holdProfile]);
+  }, [createStore, db, bump, holdProfile, syncGate]);
 
   // Signing in, out, or verifying the email.
   // Started from a timer, not during the render's commit, so the screen appears first.
@@ -174,16 +185,6 @@ export function SyncProvider({
     return () => clearTimeout(timer);
   }, [version, db, delayMs, run]);
 
-  const pause = useCallback(() => {
-    pausedCount.current += 1;
-    let resumed = false;
-    return () => {
-      if (resumed) return;
-      resumed = true;
-      pausedCount.current -= 1;
-    };
-  }, []);
-
   // Without an account, or before the email is verified, the status says so whatever ran last.
   const shown = useMemo<SyncStatus>(
     () => (!signedIn ? { state: 'off' } : !verified ? { state: 'needsVerification' } : status),
@@ -191,8 +192,8 @@ export function SyncProvider({
   );
 
   const value = useMemo(
-    () => ({ status: shown, syncNow: run, pause, cloudStore }),
-    [shown, run, pause, cloudStore],
+    () => ({ status: shown, syncNow: run, cloudStore }),
+    [shown, run, cloudStore],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

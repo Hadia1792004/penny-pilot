@@ -19,7 +19,28 @@ export const PROFILE_MARKER_KEYS = {
   accountUid: 'account_uid',
   deletedAt: 'account_deleted_at',
   deletionStartedAt: 'account_deletion_started_at',
+  /** How far an unfinished account deletion got (D-123). */
+  deletionStage: 'account_deletion_stage',
 } as const;
+
+/**
+ * An unfinished account deletion (D-123): `cloud_deleting` — the cloud copy may be partly
+ * deleted; `cloud_deleted` — it was found empty, and the Firebase account may still exist.
+ */
+export type DeletionStage = 'cloud_deleting' | 'cloud_deleted';
+
+/**
+ * The stage of an unfinished deletion from its two markers, or `null` when there is none. A
+ * started marker without a stage (written before D-123) and an unknown stage both count as
+ * `cloud_deleting`: how much of the cloud copy is left is not known.
+ */
+export function deletionStageOf(
+  startedAt: string | null,
+  stage: string | null,
+): DeletionStage | null {
+  if (stage === null) return startedAt === null ? null : 'cloud_deleting';
+  return stage === 'cloud_deleted' ? 'cloud_deleted' : 'cloud_deleting';
+}
 
 // Firebase uids are letters and digits; `_` and `-` are allowed, nothing that changes the path.
 const ACCOUNT_UID = /^[A-Za-z0-9_-]{1,128}$/;

@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { AppText, Card, Dialog, ErrorBanner, ListRow, Screen } from '@/components/ui';
 import { APP_NAME, APP_VERSION } from '@/constants/app';
 import { EMAIL_RESEND_COOLDOWN_SECONDS } from '@/constants/limits';
+import { AccountDeletionNotice } from '@/features/auth/components/AccountDeletionNotice';
 import { useCooldown } from '@/features/auth/hooks/useCooldown';
 import { HELD_RECORD_MESSAGES, keptOnPhoneText } from '@/features/sync/heldRecordText';
+import { useAccountDeletionStage } from '@/features/sync/hooks/useAccountDeletionStage';
 import { useKeptOnPhoneCount } from '@/features/sync/hooks/useHeldStatus';
 import { SYNC_MESSAGES, syncOutcomeMessage, syncStatusLabel } from '@/features/sync/syncStatusText';
 import { THEME_LABELS, ThemeSheet } from '@/features/settings/components/ThemeSheet';
@@ -25,8 +27,9 @@ type ResetStep = 'closed' | 'first' | 'second';
 /**
  * Settings — UI_UX_AND_BRANDING.md §5.8. Account comes first and only when accounts are available
  * (D-105); an unverified email gets the resend and check rows (D-111); a signed-in account gets
- * Sync now with the sync status and Delete account (D-115, D-114); Developer → Diagnostics shows
- * only in development builds (§5.8, §5.12).
+ * Sync now with the sync status and Delete account (D-115, D-114); an unfinished account deletion
+ * shows its notice first (D-123); Developer → Diagnostics shows only in development builds
+ * (§5.8, §5.12).
  */
 export default function SettingsScreen() {
   const { showToast } = useToast();
@@ -35,6 +38,10 @@ export default function SettingsScreen() {
   const sync = useSync();
   // Records that stay on this phone only (D-122); only an account's database can hold any.
   const keptOnPhone = useKeptOnPhoneCount(profile.selection.role.kind === 'account');
+  // An account deletion that did not finish (D-123); only an account's database can have one.
+  const deletionStage = useAccountDeletionStage(
+    auth.status === 'signedIn' && profile.selection.role.kind === 'account',
+  );
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [sendingVerification, setSendingVerification] = useState(false);
@@ -177,6 +184,7 @@ export default function SettingsScreen() {
           <AppText variant="label" color="textSecondary">
             Account
           </AppText>
+          {deletionStage !== null ? <AccountDeletionNotice /> : null}
           <Card>
             {auth.status === 'signedIn' ? (
               <>

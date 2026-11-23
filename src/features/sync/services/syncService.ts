@@ -8,7 +8,6 @@ import {
   findLiveCategoryByName,
   findTransactionByUid,
   deleteSyncState,
-  forgetCloudCopy,
   getSyncState,
   insertBudgetFromCloud,
   insertCategoryFromCloud,
@@ -17,6 +16,9 @@ import {
   listPendingBudgets,
   listPendingCategories,
   listPendingTransactions,
+  listRestorableBudgets,
+  listRestorableCategories,
+  listRestorableTransactions,
   markChanged,
   markUploaded,
   renameCategory,
@@ -34,7 +36,7 @@ import {
   type SyncTable,
 } from '@/db/repositories/syncRepository';
 import { CATEGORY_NAME_MAX_LENGTH } from '@/constants/limits';
-import { PROFILE_MARKER_KEYS } from '@/db/profileDatabase';
+import { deletionStageOf, PROFILE_MARKER_KEYS, type DeletionStage } from '@/db/profileDatabase';
 import {
   cloudBudgetSchema,
   cloudCategorySchema,
@@ -67,6 +69,12 @@ import {
 export const SYNC_COLLECTIONS = ['categories', 'budgets', 'transactions'] as const;
 export type SyncCollection = (typeof SYNC_COLLECTIONS)[number];
 
+/**
+ * Account deletion goes the other way (D-123): what refers to a category goes first, so a
+ * deletion that stops part-way never leaves a transaction or budget without its category.
+ */
+export const ACCOUNT_DELETION_ORDER = ['transactions', 'budgets', 'categories'] as const;
+
 /** A downloaded document: its id, its fields (with `version`) and when the server wrote it. */
 export type CloudDocument = { id: string; data: Record<string, unknown>; syncedAtMs: number };
 
@@ -85,7 +93,11 @@ export interface CloudStore {
   pull(collection: SyncCollection, afterMs: number): Promise<CloudDocument[]>;
   /** Writes in one transaction those whose cloud version is still `baseVersion`. */
   commit(collection: SyncCollection, writes: CloudWrite[]): Promise<CommitResult>;
-  /** Deletes every document of the signed-in user (account deletion, D-114). */
+  /**
+   * Deletes every document of the signed-in user (account deletion, D-114) in
+   * `ACCOUNT_DELETION_ORDER`, each collection until a read finds it empty; returns how many it
+   * deleted, so a call that returns 0 found the cloud empty (D-123).
+   */
   deleteAll(): Promise<number>;
 }
 
@@ -145,12 +157,7 @@ export async function getLastSyncedAt(db: DbClient): Promise<string | null> {
   return getSyncState(db, SYNC_STATE.lastSyncedAt);
 }
 
-// --- Account deletion markers (D-122) --------------------------------------------------------
-
-/** Written before the account is deleted; a successful sign-in as that account clears it. */
-export async function markAccountDeletionStarted(db: DbClient, now: string): Promise<void> {
-  await setSyncState(db, PROFILE_MARKER_KEYS.deletionStartedAt, now);
-}
+// --- Account deletion markers (D-122, D-123) --------------------------------------------------
 
 /**
  * The account was deleted: its database keeps every row and its owner, and is never opened
@@ -160,14 +167,40 @@ export async function markAccountDeleted(db: DbClient, now: string): Promise<voi
   await db.withTransaction(async (tx) => {
     await setSyncState(tx, PROFILE_MARKER_KEYS.deletedAt, now);
     await deleteSyncState(tx, PROFILE_MARKER_KEYS.deletionStartedAt);
+    await deleteSyncState(tx, PROFILE_MARKER_KEYS.deletionStage);
   });
 }
 
-/** The deletion did not finish: the account remains, and its next sync uploads everything. */
-export async function cancelAccountDeletion(db: DbClient): Promise<void> {
+/** The stage of an unfinished account deletion, or `null` (D-123). Nothing syncs while set. */
+export async function getAccountDeletionStage(db: DbClient): Promise<DeletionStage | null> {
+  return deletionStageOf(
+    await getSyncState(db, PROFILE_MARKER_KEYS.deletionStartedAt),
+    await getSyncState(db, PROFILE_MARKER_KEYS.deletionStage),
+  );
+}
+
+/**
+ * Saves how far the deletion got, before the step it names starts (D-123); the first stage also
+ * records when the deletion started. Opening the database or signing in never clears it.
+ */
+export async function setAccountDeletionStage(
+  db: DbClient,
+  stage: DeletionStage,
+  now: string,
+): Promise<void> {
+  await db.withTransaction(async (tx) => {
+    if ((await getSyncState(tx, PROFILE_MARKER_KEYS.deletionStartedAt)) === null) {
+      await setSyncState(tx, PROFILE_MARKER_KEYS.deletionStartedAt, now);
+    }
+    await setSyncState(tx, PROFILE_MARKER_KEYS.deletionStage, stage);
+  });
+}
+
+/** The user kept the account and its cloud copy was restored (D-123): the markers go. */
+export async function clearAccountDeletion(db: DbClient): Promise<void> {
   await db.withTransaction(async (tx) => {
     await deleteSyncState(tx, PROFILE_MARKER_KEYS.deletionStartedAt);
-    await forgetCloudCopy(tx);
+    await deleteSyncState(tx, PROFILE_MARKER_KEYS.deletionStage);
   });
 }
 
@@ -179,15 +212,28 @@ type Side = { updatedAt: string; deletedAt: string | null };
 
 /**
  * What to do with a downloaded version of a record this phone already has: `ignore` it (not
- * newer than what the phone has seen), `take` it, or `keep` the phone's own pending change.
+ * newer than what the phone has seen), `take` it, or `keep` the phone's own change.
  * `seeded`: the row is one of the 13 default categories, which every phone creates itself.
+ * `sameContent`: the cloud's fields equal the phone's.
+ *
+ * A document deleted and created again (account deletion, D-123) starts over at version 1. The
+ * rules accept only the next version, so a version below the one this phone last saw — or the
+ * same version with other fields, on a row with no change waiting here — can only be a new
+ * history. It is settled by `updatedAt` alone, the cloud on a tie: a deletion sets `updatedAt`,
+ * so a later deletion is not undone and a later edit is not lost.
  */
 export function decide(
   meta: SyncMeta,
   local: Side,
   cloud: Side & { version: number },
   seeded = false,
+  sameContent = true,
 ): Decision {
+  const pending = meta.changeRev > meta.syncedRev;
+  const recreated =
+    cloud.version < meta.cloudVersion ||
+    (!pending && cloud.version === meta.cloudVersion && !sameContent);
+  if (recreated) return cloud.updatedAt >= local.updatedAt ? 'take' : 'keep';
   if (cloud.version <= meta.cloudVersion) return 'ignore';
   if (meta.changeRev <= meta.syncedRev) return 'take';
   // A default this phone seeded and never changed or uploaded: the cloud's copy wins, so a fresh
@@ -202,6 +248,28 @@ export function decide(
 }
 
 // --- Applying downloaded documents -----------------------------------------------------------
+
+/** Whether a local record and a downloaded one have the same fields (`decide`'s `sameContent`). */
+function sameFields<T extends object>(local: T, cloud: T): boolean {
+  const a = local as Record<string, unknown>;
+  const b = cloud as Record<string, unknown>;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((key) => a[key] === b[key]);
+}
+
+/**
+ * The phone's copy wins: the next upload builds on `cloudVersion`. A row with no change waiting
+ * (it won against a recreated document, D-123) is marked changed, so that it is uploaded at all.
+ */
+async function keepLocal(
+  db: DbClient,
+  table: SyncTable,
+  meta: SyncMeta,
+  cloudVersion: number,
+): Promise<void> {
+  if (meta.changeRev > meta.syncedRev) await setCloudVersion(db, table, meta.id, cloudVersion);
+  else await markChanged(db, table, meta.id, cloudVersion);
+}
 
 type Outcome = 'applied' | 'ignored' | 'conflict' | 'invalid' | 'waiting' | 'held';
 
@@ -245,10 +313,16 @@ async function applyCategory(db: DbClient, doc: CloudDocument, now: string): Pro
 
   let decision: Decision = 'take';
   if (local) {
-    decision = decide(local.meta, local.data, cloud, local.data.isDefault);
+    decision = decide(
+      local.meta,
+      local.data,
+      cloud,
+      local.data.isDefault,
+      sameFields(local.data, data),
+    );
     if (decision === 'ignore') return 'ignored';
     if (decision === 'keep') {
-      await setCloudVersion(db, 'categories', local.meta.id, cloud.version);
+      await keepLocal(db, 'categories', local.meta, cloud.version);
       return 'conflict';
     }
     // A deletion is not applied while live rows here still use the category: it stays, and is
@@ -324,10 +398,12 @@ async function applyTransaction(db: DbClient, doc: CloudDocument, now: string): 
   const local = await findTransactionByUid(db, doc.id);
   if (local?.meta.localOnly) return 'held';
   if (!local && data.deletedAt !== null) return 'ignored';
-  const decision = local ? decide(local.meta, local.data, cloud) : 'take';
+  const decision = local
+    ? decide(local.meta, local.data, cloud, false, sameFields(local.data, data))
+    : 'take';
   if (decision === 'ignore') return 'ignored';
   if (local && decision === 'keep') {
-    await setCloudVersion(db, 'transactions', local.meta.id, cloud.version);
+    await keepLocal(db, 'transactions', local.meta, cloud.version);
     return 'conflict';
   }
   const categoryId = await categoryFor(db, data.categoryUid, data.deletedAt === null, now);
@@ -361,10 +437,12 @@ async function applyBudget(db: DbClient, doc: CloudDocument, now: string): Promi
   const local = await findBudgetByKey(db, categoryId, data.effectiveMonth);
   if (local?.meta.localOnly) return 'held';
   if (!local && data.deletedAt !== null) return 'ignored';
-  const decision = local ? decide(local.meta, local.data, cloud) : 'take';
+  const decision = local
+    ? decide(local.meta, local.data, cloud, false, sameFields(local.data, data))
+    : 'take';
   if (decision === 'ignore') return 'ignored';
   if (local && decision === 'keep') {
-    await setCloudVersion(db, 'budgets', local.meta.id, cloud.version);
+    await keepLocal(db, 'budgets', local.meta, cloud.version);
     return 'conflict';
   }
   if (local) await updateBudgetFromCloud(db, local.meta.id, data, cloud.version);
@@ -441,24 +519,51 @@ async function download(
 
 type Pending = { meta: SyncMeta; id: string; data: Record<string, unknown> };
 
-async function pendingFor(db: DbClient, collection: SyncCollection): Promise<Pending[]> {
+type RowLists = {
+  categories: (db: DbClient) => Promise<Local<CloudCategoryData>[]>;
+  transactions: (db: DbClient) => Promise<Local<CloudTransactionData>[]>;
+  budgets: (db: DbClient) => Promise<Local<CloudBudgetData>[]>;
+};
+
+/** Rows of `collection` from `lists`, as documents: their id and fields. */
+async function documentsFor(
+  db: DbClient,
+  collection: SyncCollection,
+  lists: RowLists,
+): Promise<Pending[]> {
   if (collection === 'categories') {
-    return (await listPendingCategories(db)).map(({ meta, data }: Local<CloudCategoryData>) => {
+    return (await lists.categories(db)).map(({ meta, data }) => {
       const { uid, ...fields } = data;
       return { meta, id: uid, data: fields };
     });
   }
   if (collection === 'transactions') {
-    return (await listPendingTransactions(db)).map(({ meta, data }) => {
+    return (await lists.transactions(db)).map(({ meta, data }) => {
       const { uid, ...fields } = data;
       return { meta, id: uid, data: fields };
     });
   }
-  return (await listPendingBudgets(db)).map(({ meta, data }) => ({
+  return (await lists.budgets(db)).map(({ meta, data }) => ({
     meta,
     id: budgetDocId(data.categoryUid, data.effectiveMonth),
     data: { ...data },
   }));
+}
+
+const PENDING: RowLists = {
+  categories: listPendingCategories,
+  transactions: listPendingTransactions,
+  budgets: listPendingBudgets,
+};
+
+const RESTORABLE: RowLists = {
+  categories: listRestorableCategories,
+  transactions: listRestorableTransactions,
+  budgets: listRestorableBudgets,
+};
+
+function pendingFor(db: DbClient, collection: SyncCollection): Promise<Pending[]> {
+  return documentsFor(db, collection, PENDING);
 }
 
 /** Uploads pending rows; returns whether any conflict needs another round. */
@@ -523,6 +628,18 @@ export async function syncNow(
   for (const collection of SYNC_COLLECTIONS) {
     await download(db, store, collection, summary, now);
   }
+  await uploadAll(db, store, summary, now);
+  await setSyncState(db, SYNC_STATE.lastSyncedAt, now());
+  return summary;
+}
+
+/** Uploads what changed here, repeating only to settle conflicts found meanwhile. */
+async function uploadAll(
+  db: DbClient,
+  store: CloudStore,
+  summary: SyncSummary,
+  now: () => string,
+): Promise<void> {
   for (let round = 0; round < MAX_UPLOAD_ROUNDS; round += 1) {
     let again = false;
     for (const collection of SYNC_COLLECTIONS) {
@@ -530,6 +647,73 @@ export async function syncNow(
     }
     if (!again) break;
   }
+}
+
+// --- Restoring the cloud copy (D-123) -----------------------------------------------------------
+
+/**
+ * Creates the documents of `collection` that are missing from the cloud for rows the phone counts
+ * as uploaded. Every write has base version 0, which the rules accept only as a create, so a
+ * document that is there is never overwritten: it comes back as a conflict and is applied like a
+ * download (`decide`, recreated documents included).
+ */
+async function fillGaps(
+  db: DbClient,
+  store: CloudStore,
+  collection: SyncCollection,
+  summary: SyncSummary,
+  now: () => string,
+): Promise<void> {
+  const rows = await documentsFor(db, collection, RESTORABLE);
+  for (let start = 0; start < rows.length; start += COMMIT_SIZE) {
+    const chunk = rows.slice(start, start + COMMIT_SIZE);
+    const result = await store.commit(
+      collection,
+      chunk.map((row) => ({ id: row.id, baseVersion: 0, data: { ...row.data, version: 1 } })),
+    );
+    const byId = new Map(chunk.map((row) => [row.id, row]));
+    await db.withTransaction(async (tx) => {
+      for (const id of result.written) {
+        const row = byId.get(id);
+        if (!row) continue;
+        // `synced_rev` only ever grows, so a change made meanwhile still waits to upload.
+        await markUploaded(tx, TABLE[collection], row.meta.id, row.meta.changeRev, 1);
+        summary.uploaded += 1;
+      }
+      for (const { current } of result.conflicts) {
+        if (current) count(summary, await applySafely(tx, collection, current, now()));
+      }
+    });
+  }
+}
+
+/**
+ * "Keep my account" after an unfinished account deletion (D-123): makes the cloud copy complete
+ * again without forgetting what the phone knows about it.
+ *
+ * 1. A normal download: other phones' edits and deletions arrive the usual way.
+ * 2. Every live row with no change waiting, not held, is created where its document is missing.
+ * 3. A normal upload of the changes waiting here.
+ *
+ * Nothing resets `synced_rev`, `cloud_version` or the download position, and no deletion marker is
+ * removed: a deleted record is never uploaded as live, and deleting a record later still leaves a
+ * marker for the other phones. It can run again after any stop and changes nothing the second time.
+ * The caller holds the sync gate and clears the deletion markers afterwards.
+ */
+export async function restoreCloudCopy(
+  db: DbClient,
+  store: CloudStore,
+  now: () => string = () => new Date().toISOString(),
+): Promise<SyncSummary> {
+  const summary = newSummary();
+  for (const collection of SYNC_COLLECTIONS) {
+    await download(db, store, collection, summary, now);
+  }
+  // Categories first: a transaction's category is in the cloud before it.
+  for (const collection of SYNC_COLLECTIONS) {
+    await fillGaps(db, store, collection, summary, now);
+  }
+  await uploadAll(db, store, summary, now);
   await setSyncState(db, SYNC_STATE.lastSyncedAt, now());
   return summary;
 }

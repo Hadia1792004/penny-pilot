@@ -295,6 +295,26 @@ Cases: TESTING_STRATEGY.md §7.13 (Rules Playground) and §7.14 (phone). Results
 | P8-F10-02 | Light/dark, largest font, TalkBack on the new rows and the Delete account screen | **Pass** — reported by the student on 20 November 2026 (light theme, dark theme, largest font size, TalkBack). Details (devices, timings, screenshots, individual observations) were not recorded. |
 
 
+## D-123 — Account deletion recovery
+
+Sync gate, deletion order transactions → budgets → categories, persistent deletion stages, the Settings notice (Try again / Keep my account), the metadata-preserving cloud restore and the rule for documents deleted and created again (PROJECT_CONTEXT.md D-123). `forgetCloudCopy` and `cancelAccountDeletion` were removed after their replacement passed. No dependency, Firebase rule, configuration, region or cloud record was changed.
+
+### D-123 — automated checks (executed on the PC, 22 November 2026)
+
+| Check | Before (same working tree, 22 Nov 2026) | After |
+|---|---|---|
+| `npm run check` | Exit 0 — typecheck, lint, Prettier pass; 126 suites, 2,120 tests passed | **Exit 0** — typecheck, lint, Prettier pass; **127 suites, 2,195 tests passed** |
+| Line coverage `src/features/sync/services/` (threshold 85 %) | 90.52 % | 97.77 % |
+| Line coverage `src/features/sync/hooks/` | — | 91.89 % |
+
+Both runs printed Jest's existing note that a worker process "failed to exit gracefully"; it was there before these changes. In one parallel run of the route suites, `home-month` and `transactions-empty` timed out once; run on their own they passed (9/9), and both passed in the full check above. After the full check one line was added to the Settings notice (the message when accounts are unavailable); typecheck, lint, Prettier and the notice's route tests (7/7) passed again.
+
+New and changed tests: `__tests__/db/accountDeletion.test.ts` (rewritten for the new service: 43 cases — every stop point with the database file opened again, recent sign-in, another phone during the deletion and the restore, resurrection cases, isolation), `__tests__/db/sync.test.ts` (`decide` and two-phone cases for recreated documents; the D-122 test of the removed reset replaced by one that checks nothing is reset), `src/features/sync/services/syncGate.test.ts`, `src/providers/SyncProvider.test.tsx` (the `pause` test replaced by gate tests, remount, paused while a stage is set), `src/db/profileDatabase.test.ts` (`deletionStageOf`), `src/features/sync/services/firestoreCloudStore.test.ts` (deletion order), `__tests__/account.test.tsx` (the Settings notice, Try again, Keep my account, failures, dark theme; a deletion now reads the cloud twice), `__tests__/profiles.test.tsx` (the marker is kept after sign-in — D-122 (5) changed by D-123). With the recreated-document rule switched off on purpose, 10 of the new sync tests failed; with it on, all passed.
+
+### D-123 — manual tests on the phone
+
+**Not run.** Cases P8-D123-01 … 08 (TESTING_STRATEGY.md §7.15) need a test account; P8-D123-06 needs two phones. P8-D123-07 also checks how Firebase reports a deleted user (D-123 (8)), which was read from the SDK source only.
+
 ## Known limitations and open items
 
 - **Roadmap F2:** device tests P8-F2-01 … 10 passed on 20 November 2026 (P8-F2-10 with the limitation in its row). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.

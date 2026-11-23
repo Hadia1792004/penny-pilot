@@ -14,6 +14,7 @@ describe('syncStatusLabel', () => {
     [{ state: 'off' } as const, undefined],
     [{ state: 'needsVerification' } as const, 'Verify your email to sync'],
     [{ state: 'otherAccount' } as const, 'Off for this account'],
+    [{ state: 'deletionPending' } as const, 'Paused'],
     [{ state: 'syncing', lastSyncedAt: null } as const, 'Syncing…'],
     [{ state: 'idle', lastSyncedAt: null, summary: null } as const, 'Not synced yet'],
     [
@@ -50,6 +51,7 @@ describe('syncOutcomeMessage', () => {
     ['off', null],
     ['needsVerification', SYNC_MESSAGES.needsVerification],
     ['otherAccount', SYNC_MESSAGES.otherAccount],
+    ['deletionPending', SYNC_MESSAGES.deletionPending],
     ['offline', SYNC_MESSAGES.offline],
     ['denied', SYNC_MESSAGES.denied],
     ['unknown', SYNC_MESSAGES.unknown],

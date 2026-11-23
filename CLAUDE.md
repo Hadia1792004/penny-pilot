@@ -106,6 +106,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   engine, Sync now, logout/Reset rules, account deletion, Export JSON (D-113 … D-116); their device
   tests passed on 20 November 2026 (reported by the student). F11 Google and F12 Apple sign-in **not implemented** (D-117, D-118);
   FR-UIX-01 in part (D-119). `npm run check` passes (117 suites, 1,984 tests).
+  **D-123 (22 Nov 2026):** account deletion recovery — sync gate, deletion order, persistent
+  deletion stages, Settings notice (Try again / Keep my account), metadata-preserving cloud
+  restore, recreated-document conflict rule; `forgetCloudCopy` removed. Automated checks only;
+  **device tests not run** (`TESTING_STRATEGY.md` §7.15).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -220,10 +224,11 @@ src/features/auth/       services/ (Firebase since D-108/D-109: firebaseConfig: 
                          onAccountChange, verification email, reload, password reset on
                          firebaseAuthApi — D-104, D-105, D-109, D-111), hooks/useCooldown (60 s
                          resend wait), components/AccountForm (Forgot password?),
-                         DeleteAccountForm (D-114)
+                         DeleteAccountForm (D-114), AccountDeletionNotice (D-123)
 src/features/sync/       services/ (syncService: download/upload, conflict rule — D-113;
                          firestoreClient, firestoreCloudStore (Firestore adapter), syncErrors,
-                         accountDeletion — D-114), syncStatusText (D-115)
+                         accountDeletion — D-114, D-123: finishAccountDeletion, keepAccount;
+                         syncGate — D-123), hooks/useAccountDeletionStage, syncStatusText (D-115)
 src/features/settings/   services/ (settingsService: onboarding flag and theme; resetService — D-92;
                          exportService, shareFile — D-94; jsonExportService — D-116), hooks/
                          (useThemeSetting, useResetAllData, useExportCsv, useExportJson),

@@ -757,6 +757,21 @@ WHEN OLD.local_only = 1 AND NEW.local_only IS NOT 1
 BEGIN SELECT RAISE(ABORT, 'LOCAL_ONLY_KEPT'); END;
 ```
 
+### 8.7 Account deletion stages and the cloud restore (D-123)
+
+No schema change: the stages are rows of the key-value `sync_state` table (§8.5).
+
+| `sync_state` key | Written | Removed |
+|---|---|---|
+| `account_deletion_started_at` | With the first stage (ISO time); kept for compatibility with D-122 | When the account was deleted, or the user kept it and the restore finished |
+| `account_deletion_stage` | `cloud_deleting` before the first document is deleted; `cloud_deleted` after a pass found the cloud empty | The same |
+| `account_deleted_at` | After the Firebase account was deleted (D-122) | Never; the file is not opened again |
+
+- A started marker without a stage (written before D-123), or an unknown stage, counts as `cloud_deleting` (`deletionStageOf`, `src/db/profileDatabase.ts`). Opening the file or signing in never clears a stage; while one is set, nothing syncs.
+- **Deletion:** documents are deleted transactions → budgets → categories, each collection in batches of 400 until a read finds it empty; a pass that deletes nothing proves the cloud empty (at most 3 passes), and one more pass runs right before the Firebase account is deleted. Rows on the phone are not changed.
+- **Restore ("Keep my account"):** a normal download first, then every live row with `change_rev <= synced_rev`, `local_only = 0` (and, for transactions and budgets, a category that is not held) is written with base version 0 — the rules accept that only as a create at version 1, so an existing document is never overwritten and is applied like a download instead — then a normal upload. **No column is reset and no row is deleted:** `synced_rev` only grows (`markUploaded`), deletion markers stay, so deleting a record afterwards still leaves a marker (the D-101 rule removes a row for good only while `synced_rev = 0`).
+- **Documents deleted and created again** start over at version 1. A downloaded version below the row's `cloud_version`, or the same version with other fields on a row with no change waiting, is treated as a new history and settled by `updated_at` (the cloud on a tie); a row that wins with no change waiting gets `change_rev` raised (`markChanged`) so it is uploaded.
+
 ## 9. Migrations
 
 | Topic | Design |
@@ -784,6 +799,7 @@ BEGIN SELECT RAISE(ABORT, 'LOCAL_ONLY_KEPT'); END;
 - **SQL injection** is prevented by always using parameter binding (`?` / `:name`), never string concatenation of user input.
 - **CSV export (stretch):** cells beginning with `=`, `+`, `-`, or `@` are prefixed with `'` to prevent spreadsheet formula injection.
 - **JSON export (D-116):** all live data as plain text; once shared it is outside the app's control. It contains no account, token or Firebase setting.
+- **Account deletion (D-123, §8.7):** client-side only — documents another phone uploads after the last empty check, or while its session lasts after the account is gone, stay in Firestore; held records' cloud copies are lost by any deletion attempt; deletion markers removed by builds before D-123 cannot be reconstructed.
 - **Profile files (D-122):** each profile's records are in their own file (APP_ARCHITECTURE.md §4); every file and copy is **not encrypted**. A deleted account's file is kept, with its copies, but never opened again (`account_deleted_at`); it still takes space and there is no clean-up feature.
 - **Held records (D-122, §8.6):** rows waiting to upload in an account-owned `hisaab.db` at the upgrade stay on that phone for ever — including genuine offline changes of that account — and their later edits too. A deleted held record's cloud copy remains in the cloud and on other phones, and returns after a reinstall. Reset all data while signed in does not remove the cloud copies of held records.
 - **Historical cross-uploads (D-122):** before profile isolation (D-113 (5), D-114 (1)), records made without an account could be uploaded to the account that first synced the phone. They cannot be told apart from the account's own records (no row records who created it or whether an account was signed in), so this cannot be corrected automatically without risking genuine account data. The app deletes, changes or moves no such record, on the phone or in Firestore; they remain the account's records. The user can remove individual records, or use Reset all data while signed in.

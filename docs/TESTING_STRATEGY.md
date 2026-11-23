@@ -421,6 +421,23 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-F10-02 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows and the Delete account screen | Readable; statuses read as words; disabled rows announced as disabled |
 
 
+### 7.15 Account deletion recovery (D-123)
+
+**Automated:** `__tests__/db/accountDeletion.test.ts` (real SQLite, the fake cloud: success; wrong password; no confirmation; offline in each collection and part-way; Try again; a legacy started marker; the app stopped before any delete, during transactions, budgets and categories, after the cloud copy, and after Firebase deleted the account — each followed by opening the file again; recent sign-in once and twice; account failures never taken for a deletion; waiting for a running sync; another phone uploading during the deletion, documents that keep appearing, and a document uploaded after the last check (the known limitation); held rows, guest and other-account files untouched; Keep my account after a partial and a complete deletion, a deletion not yet uploaded, another phone's deletion, another phone editing or deleting during the restore, a deletion after the restore, repeating the restore, a missing and a newer cloud document, an earlier uploaded deletion, the app stopped during the restore, offline, unverified, held rows and ids), `__tests__/db/sync.test.ts` (`decide` and two phones for documents deleted and created again), `src/features/sync/services/syncGate.test.ts`, `src/providers/SyncProvider.test.tsx` (gate, remount, paused while a stage is set), `__tests__/account.test.tsx` and `__tests__/profiles.test.tsx` (the Settings card, Try again, Keep my account with its progress dialog, failures, dark theme; the marker kept after sign-in).
+
+**On the phone** (a **test** account only — never the main account; two phones for P8-D123-06):
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D123-01 | FR-AUTH-06 | Test account with data: Delete account → password → Delete | "Account deleted"; console: no `users/<uid>` documents and no user in Authentication |
+| P8-D123-02 | NFR-07, D-123 | Test account: start Delete account, switch on airplane mode while "Deleting your account…" shows | Offline message; Settings shows "Account deletion didn't finish"; Sync now reads "Paused" |
+| P8-D123-03 | D-123 | Same: Try again (password and dialog again) | "Account deleted"; console empty |
+| P8-D123-04 | D-123 | Test account: interrupt as in 02, then Keep my account → Keep account | The progress dialog; Back does nothing; "Account kept…"; console: every record back; Sync now works again |
+| P8-D123-05 | D-123 | Test account: start Delete account, then force-stop the app from Android's recent apps; open it again | Signed in: Settings shows the card; nothing synced meanwhile; no record missing on the phone |
+| P8-D123-06 | D-123 | Two phones, same test account: phone B edits a transaction while phone A runs Keep my account; sync both | Both show the later edit |
+| P8-D123-07 | D-123 (8) | After P8-D123-01 on a phone that was offline while deleting the account elsewhere: open it online | Signed out (Firebase's own sign-out); the account's file is not opened |
+| P8-D123-08 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the card, its dialogs and the Delete account texts | Readable; header announced; buttons labelled; nothing cut off |
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.

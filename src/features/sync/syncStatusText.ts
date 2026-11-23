@@ -23,6 +23,8 @@ export function syncStatusLabel(status: SyncStatus): string | undefined {
       return 'Verify your email to sync';
     case 'otherAccount':
       return 'Off for this account';
+    case 'deletionPending':
+      return 'Paused';
     case 'syncing':
       return 'Syncing…';
     case 'idle':
@@ -42,6 +44,8 @@ export const SYNC_MESSAGES = {
   needsVerification: 'Verify your email first, then sync.',
   otherAccount:
     "This phone's data is synced with another account, so it isn't synced with this one.",
+  deletionPending:
+    "Sync is paused because your account deletion didn't finish. Choose what to do above.",
 } as const;
 
 /** The toast after Sync now; `null` when nothing needs saying (a sync was already running). */
@@ -61,6 +65,8 @@ export function syncOutcomeMessage(outcome: SyncOutcome): string | null {
       return SYNC_MESSAGES.needsVerification;
     case 'otherAccount':
       return SYNC_MESSAGES.otherAccount;
+    case 'deletionPending':
+      return SYNC_MESSAGES.deletionPending;
     case 'offline':
       return SYNC_MESSAGES.offline;
     case 'denied':

@@ -628,7 +628,7 @@ describe('account deletion (D-122, decision E)', () => {
     expect(events).toEqual(['open hisaab-guest.db']);
   });
 
-  it('an unfinished deletion: not opened as the guest; a successful sign-in clears it', async () => {
+  it('an unfinished deletion: not opened as the guest; signing in keeps it for the user to decide (D-123)', async () => {
     let device: DbClient | null = null;
     await renderApp({
       initialUrl: '/transactions',
@@ -649,9 +649,12 @@ describe('account deletion (D-122, decision E)', () => {
     await transactionNotes();
 
     expect(await screen.findByText('U rent')).toBeOnTheScreen();
+    // D-122 (5) cleared it here; since D-123 Settings asks to finish the deletion or keep the account.
     await expect(
       device!.getAll("SELECT key FROM sync_state WHERE key = 'account_deletion_started_at'"),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual([{ key: 'account_deletion_started_at' }]);
+    await go('/settings');
+    expect(await screen.findByText("Account deletion didn't finish")).toBeOnTheScreen();
   });
 
   it('a failed deletion keeps the account usable and its file unmarked', async () => {

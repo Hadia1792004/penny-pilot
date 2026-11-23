@@ -26,8 +26,9 @@ import {
   type ProfileRole,
   type ProfileSelection,
 } from '@/db/profileDatabase';
-import { deleteSyncState, getProfileMarkers, setSyncState } from '@/db/repositories/syncRepository';
+import { getProfileMarkers, setSyncState } from '@/db/repositories/syncRepository';
 import { trackClient, type TrackedClient } from '@/db/trackedClient';
+import { createSyncGate, type SyncGate } from '@/features/sync/services/syncGate';
 
 import { useAuth } from './AuthProvider';
 import {
@@ -68,13 +69,20 @@ type ProfileValue = {
   cancelSwitch: () => void;
   /** Keeps the current database open until the returned function is called. */
   holdProfile: () => () => void;
+  /** This database's sync gate (D-123): one sync at a time; deletion waits for it. */
+  syncGate: SyncGate;
 };
 
 type FailureReason = 'error' | Exclude<ProfileCheck, 'ok'>;
 
 type ProfileState =
   | { status: 'switching' }
-  | { status: 'ready'; selection: ProfileSelection; client: TrackedClient['client'] }
+  | {
+      status: 'ready';
+      selection: ProfileSelection;
+      client: TrackedClient['client'];
+      syncGate: SyncGate;
+    }
   | { status: 'failed'; reason: FailureReason };
 
 type Current = {
@@ -82,6 +90,8 @@ type Current = {
   tracked: TrackedClient;
   /** `null` when the profile uses the device connection, which is never closed here. */
   connection: OpenedDatabase | null;
+  /** Made with the connection, so it outlives `SyncProvider`, which mounts again on a switch. */
+  syncGate: SyncGate;
 };
 
 class ProfileRefusedError extends Error {
@@ -95,14 +105,6 @@ class ProfileRefusedError extends Error {
 }
 
 const ProfileContext = createContext<ProfileValue | null>(null);
-
-/**
- * An account that signs in still exists, so a deletion that was started but not finished (the app
- * stopped halfway) is forgotten (D-122).
- */
-function clearDeletionStarted(client: TrackedClient['client']): Promise<void> {
-  return deleteSyncState(client, PROFILE_MARKER_KEYS.deletionStartedAt);
-}
 
 async function closeQuietly(connection: OpenedDatabase): Promise<void> {
   try {
@@ -185,8 +187,13 @@ export function ProfileDatabaseProvider({
       const markers = await getProfileMarkers(deviceDb.client);
       const verdict = checkProfile(markers, selection.role);
       if (verdict !== 'ok') throw new ProfileRefusedError(verdict);
-      if (markers.deletionStartedAt !== null) await clearDeletionStarted(deviceDb.client);
-      return { selection, tracked: trackClient(deviceDb.client), connection: null };
+      // An unfinished account deletion stays marked: Settings asks what to do (D-123).
+      return {
+        selection,
+        tracked: trackClient(deviceDb.client),
+        connection: null,
+        syncGate: createSyncGate(),
+      };
     }
     const connection = await openFile(selection.name);
     try {
@@ -203,12 +210,11 @@ export function ProfileDatabaseProvider({
       const markers = await getProfileMarkers(client);
       const after = checkProfile(markers, selection.role);
       if (after !== 'ok') throw new ProfileRefusedError(after);
-      if (markers.deletionStartedAt !== null) await clearDeletionStarted(client);
       // An account's own file names its owner from the start, before any sync (never hisaab.db).
       if (markers.accountUid === null && selection.role.kind === 'account') {
         await setSyncState(client, PROFILE_MARKER_KEYS.accountUid, selection.role.uid);
       }
-      return { selection, tracked: trackClient(client), connection };
+      return { selection, tracked: trackClient(client), connection, syncGate: createSyncGate() };
     } catch (error) {
       await closeQuietly(connection);
       throw error;
@@ -264,7 +270,12 @@ export function ProfileDatabaseProvider({
       if (wanted?.onboarding === 'restart') await welcome.restart();
       arrival.current = wanted;
       mounted.current = true;
-      setState({ status: 'ready', selection, client: opened.tracked.client });
+      setState({
+        status: 'ready',
+        selection,
+        client: opened.tracked.client,
+        syncGate: opened.syncGate,
+      });
     } catch (error) {
       intent.current = null;
       if (error instanceof ProfileRefusedError) {
@@ -350,9 +361,13 @@ export function ProfileDatabaseProvider({
   }, [signOut]);
 
   const selection = state.status === 'ready' ? state.selection : null;
+  const syncGate = state.status === 'ready' ? state.syncGate : null;
   const value = useMemo<ProfileValue | null>(
-    () => (selection ? { selection, expectSwitch, cancelSwitch, holdProfile } : null),
-    [selection, expectSwitch, cancelSwitch, holdProfile],
+    () =>
+      selection && syncGate
+        ? { selection, expectSwitch, cancelSwitch, holdProfile, syncGate }
+        : null,
+    [selection, syncGate, expectSwitch, cancelSwitch, holdProfile],
   );
 
   if (state.status === 'ready') {

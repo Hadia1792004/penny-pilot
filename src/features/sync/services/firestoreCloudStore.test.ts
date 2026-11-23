@@ -165,22 +165,31 @@ describe('commit', () => {
 describe('deleteAll', () => {
   it("deletes every document of the user's three collections, in batches", async () => {
     mockState.pages = [
-      [{ id: 'c1', data: {} }],
+      [{ id: 't1', data: {} }],
       [],
       [
         { id: 'b1', data: {} },
         { id: 'b2', data: {} },
       ],
       [],
+      [{ id: 'c1', data: {} }],
       [],
     ];
 
-    await expect(store().deleteAll()).resolves.toBe(3);
+    await expect(store().deleteAll()).resolves.toBe(4);
+    // Transactions and budgets before the categories they refer to (D-123).
     expect(mockState.deleted).toEqual([
-      'users/uid-1/categories/c1',
+      'users/uid-1/transactions/t1',
       'users/uid-1/budgets/b1',
       'users/uid-1/budgets/b2',
+      'users/uid-1/categories/c1',
     ]);
+  });
+
+  it('an empty cloud: one read per collection, nothing deleted, 0', async () => {
+    await expect(store().deleteAll()).resolves.toBe(0);
+    expect(mockState.queries).toHaveLength(3);
+    expect(mockState.deleted).toEqual([]);
   });
 });
 

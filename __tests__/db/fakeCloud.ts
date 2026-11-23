@@ -1,8 +1,10 @@
-import type {
-  CloudDocument,
-  CloudStore,
-  CloudWrite,
-  SyncCollection,
+import { SyncError } from '@/features/sync/services/syncErrors';
+import {
+  ACCOUNT_DELETION_ORDER,
+  type CloudDocument,
+  type CloudStore,
+  type CloudWrite,
+  type SyncCollection,
 } from '@/features/sync/services/syncService';
 
 /**
@@ -26,6 +28,11 @@ export function fakeCloud() {
     commits: 0,
     /** Fails the next commit after it was applied — like a reply lost on the way back. */
     loseNextReply: false,
+    /** `deleteAll` stops as if the connection were lost after deleting this many documents. */
+    failDeletesAfter: null as number | null,
+    /** Runs after `deleteAll` has emptied each collection — another phone writing meanwhile. */
+    duringDelete: null as ((collection: SyncCollection) => Promise<void>) | null,
+    deleteCalls: 0,
     store: {
       async pull(name: SyncCollection, afterMs: number): Promise<CloudDocument[]> {
         if (!cloud.online) throw new Error('offline');
@@ -63,10 +70,20 @@ export function fakeCloud() {
         return { written, conflicts };
       },
       async deleteAll() {
+        if (!cloud.online) throw new SyncError('offline');
+        cloud.deleteCalls += 1;
         let count = 0;
-        for (const map of Object.values(collections)) {
-          count += map.size;
-          map.clear();
+        // Like the Firestore adapter: in deletion order, each collection until it is empty (D-123).
+        for (const name of ACCOUNT_DELETION_ORDER) {
+          for (const id of [...collections[name].keys()]) {
+            if (cloud.failDeletesAfter !== null && count >= cloud.failDeletesAfter) {
+              cloud.failDeletesAfter = null;
+              throw new SyncError('offline');
+            }
+            collections[name].delete(id);
+            count += 1;
+          }
+          if (cloud.duringDelete) await cloud.duringDelete(name);
         }
         return count;
       },
