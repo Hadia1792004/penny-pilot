@@ -279,7 +279,7 @@ describe('Account screen', () => {
     expect(screen.getByText(ACCOUNT_PRIVACY_LINE)).toBeOnTheScreen();
     // One wording for About and both account screens; sign-in and storage named apart (D-124).
     expect(ACCOUNT_PRIVACY_LINE).toBe(
-      'Your email and password are handled by Firebase Authentication (Google). After you verify your email, your categories, transactions and budgets are also stored in Cloud Firestore, in the me-central1 region (Doha, Qatar).',
+      'Your email and password are handled by Firebase Authentication (Google). After you verify your email, your categories, transactions and budgets are also stored in Cloud Firestore, in the nam5 multi-region (United States — Central).',
     );
     expect(screen.queryByText('At least 8 characters.')).toBeNull();
     expect(screen.getByLabelText('Email').props.autoComplete).toBe('email');

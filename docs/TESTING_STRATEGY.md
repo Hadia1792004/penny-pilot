@@ -374,7 +374,7 @@ TC-AUTH-01 … 09 were run on Supabase (D-104, D-105, device-verified 18 Novembe
 
 ### 7.13 Cloud Firestore set-up and rules — Rules Playground (roadmap F5, D-112)
 
-**Creating the database** (Firebase console, checked against Firebase's documentation on 20 Nov 2026): **Databases & Storage → Firestore → Create database** → **Standard** edition (not Enterprise) → database ID **`(default)`** (the app uses the default database, and the free quota covers one database per project) → location **`me-central1` (Doha)** → **production mode** → Create. If the location cannot be chosen (the project's default Google Cloud location is already set) or the console asks for billing, stop: nothing is created. The location cannot be changed afterwards. No index is needed (the sync's `syncedAt` query uses the automatic single-field index). Leave App Check enforcement off.
+**Creating the database** (Firebase console, checked against Firebase's documentation on 20 Nov 2026): **Databases & Storage → Firestore → Create database** → **Standard** edition (not Enterprise) → database ID **`(default)`** (the app uses the default database, and the free quota covers one database per project) → location **`me-central1` (Doha)** (as planned; the database was actually created in `nam5`, United States — Central multi-region — D-125) → **production mode** → Create. If the location cannot be chosen (the project's default Google Cloud location is already set) or the console asks for billing, stop: nothing is created. The location cannot be changed afterwards. No index is needed (the sync's `syncedAt` query uses the automatic single-field index). Leave App Check enforcement off.
 
 **Rules:** Rules tab → replace everything with `firestore.rules` → run the cases below in **Rules Playground** (it tests the rules in the editor) → **Publish** (changes can take about a minute to apply).
 
@@ -505,12 +505,22 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-D124-02 | NFR-11, D-124 (2) | Largest font, Light and Dark: look at the tab bar on every tab; tap each tab | The whole bar is visible above the system bar; all five labels readable, none cut off at the bottom; every tab opens |
 | P8-D124-03 | NFR-11, D-124 (2) | Largest font: Add Transaction (Expense and Income); then Transactions, Budgets and Reports with long category names ("Education", "Bills & Utilities", "Transportation") | The grid has two columns; every name readable in full (a long word may break with a hyphen); names in the lists wrap instead of ending in "…" |
 | P8-D124-04 | NFR-11, D-124 (2), (7) | Largest font: Settings (Theme, Sync now, Version, the account card) | Each value sits under its label; no label squeezed into a narrow column; nothing cut off |
-| P8-D124-05 | D-124 (3) | Read Settings → About, then the Log in and Create account screens | The same account-data sentence on all three, naming Firebase Authentication for the email and password and Cloud Firestore, me-central1 (Doha, Qatar), for the records |
+| P8-D124-05 | D-124 (3) | Read Settings → About, then the Log in and Create account screens | The same account-data sentence on all three, naming Firebase Authentication for the email and password and Cloud Firestore, nam5 multi-region (United States — Central), for the records |
 | P8-D124-06 | FR-AUTH-01, D-124 (4) | Welcome (or Settings, signed out) → Log in; tap "Don't have an account? Create account"; tap "Already have an account? Log in"; then Welcome → Create account; Back | Log in: title and button "Log in", Forgot password?, no Create account form; Create account: title and button "Create account", the 8-character helper, no Forgot password?; the links switch between them; Back returns to Welcome or Settings |
 | P8-D124-07 | FR-AUTH-04, D-124 (6), (7) | New unverified **test** account: Settings → Resend verification email; open the email's link; I've verified my email | Card: "Signed in as" with the email under it and "Not verified"; Sync now disabled ("Verify your email to sync"); toast "Verification email sent to *email*. Check your inbox and spam folder."; the email arrives (inbox or spam); after the link, "Email verified", the rows go and Sync now works |
 | P8-D124-08 | FR-AUTH-04, D-124 (5) | Log in → enter the **test** account's address → Forgot password?; check inbox and spam; then an address with no account | The same card both times; for the test account the reset email arrives; for the other address none (enumeration protection) |
 | P8-D124-09 | FR-AUTH-06, D-124 (7) | Signed in with the **test** account: look at Delete account; open it; Back without entering the password | Set apart from the other rows, in red; the screen asks for the password; Back deletes nothing |
-| P8-D124-10 | D-124 (3) | **Firebase console** (not the phone): Firestore Database → the `(default)` database → its location | Reads `me-central1`; the student reports the exact text |
+| P8-D124-10 | D-124 (3) | **Firebase console** (not the phone): Firestore Database → the `(default)` database → its location | Reads `nam5` (United States (Central) — multi-region, D-125); the student reports the exact text |
+
+### 7.20 Firestore location correction (D-125)
+
+**Automated:** `src/constants/app.test.ts` (the account-data text names `nam5` and not `me-central1`, Doha or Qatar); `__tests__/settings-categories.test.tsx` (About) and `__tests__/account.test.tsx` (account screens) check the full text. P8-D124-05 and P8-D124-10 (§7.19) now expect `nam5`.
+
+**On the phone:**
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D125-01 | D-125 (3), NFR-11 | Read Settings → About, then the Log in and Create account screens, at the default and the largest font size | The same sentence on all three, ending "…stored in Cloud Firestore, in the nam5 multi-region (United States — Central)."; nothing cut off; no mention of Doha or Qatar |
 
 ## 8. Smoke test (run after every merge to `main`)
 

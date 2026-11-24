@@ -648,7 +648,7 @@ BEGIN UPDATE budgets SET change_rev = OLD.change_rev + 1 WHERE id = NEW.id; END;
 
 ### 8.4 Cloud copy in Cloud Firestore (D-112, D-113)
 
-When the user is signed in with a verified email, the sync (`src/features/sync/services/syncService.ts`) copies the rows to Cloud Firestore. SQLite stays the only store the screens read. **Database:** `(default)`, Standard edition, location **`me-central1` (Doha, Qatar)** — there is no Firestore location in Pakistan, so the cloud copy is stored abroad (D-112). **Security rules:** `firestore.rules` in the repository root (the console's copy must match it).
+When the user is signed in with a verified email, the sync (`src/features/sync/services/syncService.ts`) copies the rows to Cloud Firestore. SQLite stays the only store the screens read. **Database:** `(default)`, Standard edition, location **`nam5` (United States — Central multi-region)** — there is no Firestore location in Pakistan, so the cloud copy is stored abroad (D-125; D-112 recorded `me-central1` (Doha) in error). **Security rules:** `firestore.rules` in the repository root (the console's copy must match it).
 
 **Paths:** `users/{uid}/categories/{categoryUid}`, `users/{uid}/transactions/{transactionUid}`, `users/{uid}/budgets/{categoryUid|overall}_{YYYY-MM}`. `{uid}` is the Firebase Authentication user id; there is no document at `users/{uid}` itself. A category's and a transaction's document id is the row's `uid` (D-101). **A budget is one document per category and month** (D-113), so two phones setting the same month's budget write the same document; its local `uid` is not used by the sync.
 
@@ -794,7 +794,7 @@ No schema change: the stages are rows of the key-value `sync_state` table (§8.5
 - **Not encrypted.** The database file is stored in the app's private storage, which other normal apps cannot read, but it is **not encrypted**. A rooted device or forensic tools could read it. Encryption (SQLCipher) is future work because it requires a development build.
 - **No sensitive credentials** are stored — no passwords, card numbers, or bank logins.
 - **Uninstalling the app deletes the phone's copy.** Without an account there is no backup, and Android's system backup is not relied upon. With an account, the synced data comes back after signing in again (FR-SYNC-03, FR-BAK-01, D-116); changes not yet synced are lost.
-- **Cloud copy (D-112, D-113):** when signed in with a verified email, the data is copied to Cloud Firestore in **Doha, Qatar** (`me-central1`), outside Pakistan, protected by `firestore.rules` (owner-only). Firebase encrypts stored data at rest; the phone's SQLite copy is still not encrypted. Deleting the account deletes the cloud copy (D-114).
+- **Cloud copy (D-112, D-113):** when signed in with a verified email, the data is copied to Cloud Firestore in the **United States — Central multi-region** (`nam5`, D-125), outside Pakistan, protected by `firestore.rules` (owner-only). Firebase encrypts stored data at rest; the phone's SQLite copy is still not encrypted. Deleting the account deletes the cloud copy (D-114).
 - **Pre-migration copy (D-101):** before a migration of existing data, a full copy `hisaab-backup-v<version>.db` is kept next to the database, in the app's private storage and **not encrypted**. Reset all data deletes it.
 - **During development in Expo Go**, the database lives inside Expo Go's storage; clearing Expo Go's data or uninstalling Expo Go deletes it.
 - **SQL injection** is prevented by always using parameter binding (`?` / `:name`), never string concatenation of user input.

@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Hisaab: Cloud Firestore security rules (D-112, D-113; DATABASE_DESIGN.md §8.4).
-// Database: (default), location me-central1 (Doha, Qatar).
+// Database: (default), location nam5 (United States — Central multi-region, D-125).
 //
 // Each signed-in user can read and delete only their own documents under users/{uid}, and write
 // them only with a verified email. Every write is checked against the SQLite schema

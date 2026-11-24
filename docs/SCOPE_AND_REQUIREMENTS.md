@@ -172,7 +172,7 @@ App lock / biometrics · database encryption · multiple currencies or currency 
 
 ### 3.9 Accounts and authentication (AUTH) — added by D-97
 
-Requirements as given by the supervisor. The provider is **Firebase** — Firebase Authentication and Cloud Firestore (D-108, answering Q-P8-01; it supersedes Supabase, D-104). How each requirement is met still depends on the open decisions Q-P8-02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). **Status (20 Nov 2026):** FR-AUTH-01, 04 and 05 are implemented and device-tested on Firebase (D-109 … D-111); FR-AUTH-06 and FR-SYNC-01 … 04 / FR-BAK-01 are implemented with automated tests (D-113 … D-116) — on the Firestore database of D-112 (location `me-central1`, Doha), created on 20 November 2026; their device tests passed the same day; FR-AUTH-02 and 03 are not implemented (D-117, D-118).
+Requirements as given by the supervisor. The provider is **Firebase** — Firebase Authentication and Cloud Firestore (D-108, answering Q-P8-01; it supersedes Supabase, D-104). How each requirement is met still depends on the open decisions Q-P8-02, 05 and 09 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)). **Status (20 Nov 2026):** FR-AUTH-01, 04 and 05 are implemented and device-tested on Firebase (D-109 … D-111); FR-AUTH-06 and FR-SYNC-01 … 04 / FR-BAK-01 are implemented with automated tests (D-113 … D-116) — on the Firestore database of D-112 (location `nam5`, United States — Central multi-region, D-125), created on 20 November 2026; their device tests passed the same day; FR-AUTH-02 and 03 are not implemented (D-117, D-118).
 
 | ID | Requirement | Priority |
 |---|---|---|
@@ -187,7 +187,7 @@ Requirements as given by the supervisor. The provider is **Firebase** — Fireba
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Cloud Firestore in Doha, D-108, D-112; offline: Q-P8-02) — implemented (D-113, D-115); device tests P8-F7-01, 02, 05, 06 passed (20 Nov 2026) |
+| FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Cloud Firestore in the United States (`nam5`), D-108, D-125; offline: Q-P8-02) — implemented (D-113, D-115); device tests P8-F7-01, 02, 05, 06 passed (20 Nov 2026) |
 | FR-SYNC-02 | Changes made on different phones are combined by a documented conflict rule. | Must (rule: Q-P8-04, provisionally D-113) — implemented; device test P8-F7-04 (two phones) passed (20 Nov 2026) |
 | FR-SYNC-03 | After uninstalling and reinstalling, the user's data returns when they sign in again. | Must (existing data: Q-P8-03, provisionally D-113: merge) — implemented; device test P8-F7-03 (reinstall) passed (20 Nov 2026) |
 | FR-SYNC-04 | After signing in on another phone, the user's data is available there. | Must — implemented (D-113); device tests P8-F7-03 (reinstall) and P8-F7-04 (two phones) passed (20 Nov 2026) |
