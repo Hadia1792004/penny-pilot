@@ -405,17 +405,17 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | ID | Req | Steps | Expected |
 |---|---|---|---|
 | P8-F6-01 | NFR-05, D-113 | Update the app on the phone that has data (migration 3); open every tab; Diagnostics | Figures unchanged; no error; Diagnostics all pass |
-| P8-F7-01 | FR-SYNC-01 | Verified account: **sign out and sign in once** (so the sign-in token carries the verification the rules check) → Settings → Sync now | "Synced"; row shows "Synced <date, time>"; Firebase console → Firestore → `users/<uid>/categories`, `transactions`, `budgets` hold the records |
+| P8-F7-01 | FR-SYNC-01 | Verified account: **log out and log in once** (so the sign-in token carries the verification the rules check) → Settings → Sync now | "Synced"; row shows "Synced <date, time>"; Firebase console → Firestore → `users/<uid>/categories`, `transactions`, `budgets` hold the records |
 | P8-F7-02 | FR-SYNC-01 | Add, edit and delete a transaction; wait about 10 seconds (or Sync now) | The console shows the change (`version` up by 1; a deletion has `deletedAt`) |
-| P8-F7-03 | FR-SYNC-03, 04, FR-BAK-01 | Reinstall Expo Go's Hisaab (or a second phone) → sign in with the same account | All transactions, categories (renamed defaults included) and budgets come back |
+| P8-F7-03 | FR-SYNC-03, 04, FR-BAK-01 | Reinstall Expo Go (or a second phone) → log in with the same account. Reinstalling erases all of Expo Go's data on that phone (the guest's, other accounts' and records kept on this phone only) | All transactions, categories (renamed defaults included) and budgets come back |
 | P8-F7-04 | FR-SYNC-02 | Two phones (or reinstall + one): edit the same transaction differently on both, sync both | Both show the later edit; the toast mentions 1 record changed on two phones |
 | P8-F7-05 | NFR-07 | Airplane mode: add a transaction; Sync now; then online again | "Offline · will try again"; the app works; later the change uploads |
 | P8-F7-06 | D-113 | Unverified account | Row "Verify your email to sync", disabled; nothing in the console |
-| P8-F8-01 | FR-AUTH-05, D-114 | Sign out | Data stays on the phone; the console still has the cloud copy |
+| P8-F8-01 | FR-AUTH-05, D-114 | Log out | Data stays on the phone with that account (D-122: logging in again shows it); the console still has the cloud copy |
 | P8-F8-02 | D-114 | Another account signs in on the same phone | Row "Off for this account" and the caption; nothing uploaded to the other account |
 | P8-F8-03 | FR-SET-03, D-114 | Signed in: Reset all data (the dialog mentions the cloud copy); sync | Phone reset; the console's documents are marked deleted; defaults restored |
 | P8-F9-01 | FR-AUTH-06 | **A test account only:** Settings → Delete account → wrong password → Delete | "Incorrect email address or password."; nothing deleted |
-| P8-F9-02 | FR-AUTH-06 | Same test account: correct password → Delete | "Account deleted"; back on Settings signed out; the console shows no `users/<uid>` documents and no user in Authentication; the phone's data is still there |
+| P8-F9-02 | FR-AUTH-06 | Same test account: correct password → Delete | "Account deleted"; back on Settings as the guest; the console shows no `users/<uid>` documents and no user in Authentication; the account's file stays on the phone but is never opened again (D-122) |
 | P8-F9-03 | NFR-07 | Airplane mode: Delete account | The offline message; the account still exists |
 | P8-F10-01 | FR-SET-05 | Settings → Export JSON → save or share | `penny-pilot-data-<date>.json` (D-124; earlier `hisaab-data-…`) opens as text with the format header, categories, transactions and budgets; Export CSV still works |
 | P8-F10-02 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows and the Delete account screen | Readable; statuses read as words; disabled rows announced as disabled |
@@ -449,7 +449,7 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 
 | ID | Req | Steps | Expected |
 |---|---|---|---|
-| P8-D120-01 | D-120 (1) | Open Home, Settings, About, Account, Delete account (test account) and, after Log out, Welcome | "Penny-Pilot" wherever the app's name appears; "Hisaab" in none of the app's texts |
+| P8-D120-01 | D-120 (1) | Open Home, Settings, About, Log in, Create account, Delete account (test account) and, after Log out, Welcome | "Penny-Pilot" wherever the app's name appears; "Hisaab" in none of the app's texts |
 | P8-D120-02 | D-120 (3), NFR-10 | Light and Dark theme: Home, Transactions, Budgets, Reports, Settings, a dialog and a toast | The navy and amber palette; amounts, buttons, chips and captions readable; nothing faint |
 | P8-D120-03 | D-120 (6), NFR-11 | Manage Categories and the Add Transaction category grid, with a long name (e.g. "Transportation"), at the default and the largest font size | A long name breaks with a hyphen or fits; never split mid-word without one |
 | P8-D120-04 | D-120 (5) | After installing this build over the previous one: the data, the theme, the signed-in account; Export CSV and Export JSON | Data, theme and sign-in unchanged (the slug is kept, so Expo Go keeps the data); file names `penny-pilot-transactions-*.csv` and `penny-pilot-data-*.json` (renamed by D-124; the contents are unchanged) |
@@ -464,12 +464,12 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | ID | Req | Steps | Expected |
 |---|---|---|---|
 | P8-D121-01 | FR-ONB-01, D-121 (2) | Signed out, with `.env`: close and reopen the app | Welcome: logo, "Penny-Pilot", "Every rupee, accounted for.", **Log in**, **Create account**, **Continue without account**, caption "Without an account, your data stays on this phone. You can log in or create an account later in Settings." |
-| P8-D121-02 | FR-AUTH-01, D-121 (3) | Welcome → Log in → sign in with a verified test account | Account opens on Sign in; after signing in Home opens; Back does not return to Account or Welcome |
-| P8-D121-03 | FR-AUTH-01, D-121 (3) | Welcome → Create account with a new test address | Account opens on Create account; after creating it Home opens |
+| P8-D121-02 | FR-AUTH-01, D-121 (3) | Welcome → Log in → log in with a verified test account | The Log in screen opens (D-124); after logging in Home opens; Back does not return to Log in or Welcome |
+| P8-D121-03 | FR-AUTH-01, D-121 (3) | Welcome → Create account with a new test address | The Create account screen opens (D-124); after creating it Home opens |
 | P8-D121-04 | FR-ONB-02, D-121 (4) | Welcome → Continue without account; open Settings | Home; Settings shows **Log in** and **Create account**; no data deleted |
 | P8-D121-05 | D-121 (1) | Signed in: close and reopen; force-stop and reopen | Home directly, no Welcome |
 | P8-D121-06 | FR-AUTH-05, D-121 (4) | Settings → Log out → Cancel; then Log out → Log out | Cancel changes nothing; dialog "Log out?" · "Your data stays on this phone."; the row reads "Logging out…"; toast "Logged out"; Welcome shows |
-| P8-D121-07 | D-121 (3), D-105 | Guest: Settings → Log in → sign in | Back on Settings, signed in (not Home) |
+| P8-D121-07 | D-121 (3), D-105 | Guest: Settings → Log in → log in | Back on Settings, signed in (not Home) |
 | P8-D121-08 | D-121 (2) | Start Metro with `EXPO_NO_DOTENV=1` (`.env` not moved or edited) and log out first | Welcome offers only **Continue without account**, caption "Your data stays on this phone." |
 | P8-D121-09 | NFR-10, NFR-11 | Light and Dark, the largest font, TalkBack on Welcome | Readable, nothing cut off; the logo is skipped by TalkBack; the name is read as a header; the three buttons are labelled |
 
