@@ -464,4 +464,41 @@ describe('account deletion on the real Firebase (D-114)', () => {
     expect((await service.reauthenticate({ password: PASSWORD })).ok).toBe(false);
     expect((await service.deleteAccount()).ok).toBe(false);
   });
+
+  // D-123 (8), the automated half of P8-D123-07: the account is deleted on another phone while
+  // this one is closed. The app has no "account deleted" signal of its own; Firebase's lookup
+  // when the app opens is what signs this phone out.
+  it('an account deleted elsewhere: opened offline it stays signed in', async () => {
+    const store = memoryStore();
+    const first = start(store, 'deleted-elsewhere');
+    await first.service.signUp({ email: EMAIL, password: PASSWORD });
+    await stop(first.auth.app);
+    server.accounts.clear();
+
+    server.online = false;
+    const offline = start(store, 'deleted-elsewhere');
+
+    await expect(offline.service.getAccount()).resolves.toEqual(UNVERIFIED);
+    expect(sessionKeys(store).length).toBeGreaterThan(0);
+  });
+
+  it('an account deleted elsewhere: opened online, Firebase signs the phone out by itself', async () => {
+    const store = memoryStore();
+    const first = start(store, 'deleted-elsewhere');
+    await first.service.signUp({ email: EMAIL, password: PASSWORD });
+    await stop(first.auth.app);
+    server.accounts.clear();
+    server.requests.length = 0;
+
+    const online = start(store, 'deleted-elsewhere');
+    const seen: unknown[] = [];
+    const stopListening = online.service.onAccountChange((account) => seen.push(account));
+
+    await expect(online.service.getAccount()).resolves.toBeNull();
+    stopListening();
+    expect(server.requests).toContain('accounts:lookup');
+    expect(online.service.getAccountUid()).toBeNull();
+    expect(seen).toEqual([null]);
+    expect(sessionKeys(store)).toEqual([]);
+  });
 });
