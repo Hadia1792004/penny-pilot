@@ -111,7 +111,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   restore, recreated-document conflict rule; `forgetCloudCopy` removed. **D-123 amendment
   (23 Nov 2026):** deletion and restore never run at the same time (`SyncGate.tryExclusive()`;
   a second one is refused with a busy message). `npm run check` passes (127 suites, 2,202 tests).
-  Automated checks only; **device tests not run** (`TESTING_STRATEGY.md` §7.15, incl. P8-D123-09).
+  Device tests P8-D123-01 … 05, 08 and 09 passed on 24 November 2026 (reported by the student);
+  **06 and 07 not run** (need a second phone).
   **D-124 (23 Nov 2026):** post-device-testing fixes — `penny-pilot-…` export names, largest-font
   layout (tab bar, category grid, list rows), one account-data text, separate Log in and Create
   account screens, Resend toast, account card. `npm run check` passes (129 suites, 2,229 tests);
