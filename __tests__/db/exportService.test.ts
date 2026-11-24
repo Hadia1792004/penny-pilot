@@ -102,6 +102,6 @@ describe('buildTransactionsCsv', () => {
 
 describe('exportFileName', () => {
   it('follows the documented pattern', () => {
-    expect(exportFileName('2026-11-16')).toBe('hisaab-transactions-2026-11-16.csv');
+    expect(exportFileName('2026-11-16')).toBe('penny-pilot-transactions-2026-11-16.csv');
   });
 });

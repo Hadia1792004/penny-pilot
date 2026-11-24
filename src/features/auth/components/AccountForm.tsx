@@ -1,18 +1,11 @@
+import { Stack } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { StyleSheet } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import {
-  AppText,
-  Button,
-  Card,
-  ErrorBanner,
-  Screen,
-  SegmentedControl,
-  TextField,
-} from '@/components/ui';
-import { APP_NAME } from '@/constants/app';
+import { AppText, Button, Card, ErrorBanner, Screen, TextField } from '@/components/ui';
+import { CLOUD_DATA_TEXT } from '@/constants/app';
 import { EMAIL_RESEND_COOLDOWN_SECONDS, PASSWORD_MIN_LENGTH } from '@/constants/limits';
 import { useCooldown } from '@/features/auth/hooks/useCooldown';
 import { useAuth } from '@/providers/AuthProvider';
@@ -23,18 +16,28 @@ import { signInSchema, signUpSchema, type Credentials } from '@/validation/auth'
 export type AccountMode = 'signIn' | 'signUp';
 type Mode = AccountMode;
 
-const MODE_OPTIONS = [
-  { value: 'signIn', label: 'Sign in' },
-  { value: 'signUp', label: 'Create account' },
-] as const;
+/**
+ * Each mode is its own screen (D-124): its title and button, and a link to the other one. "Log in"
+ * as on Welcome and Settings (D-121).
+ */
+const MODE_TEXT = {
+  signIn: {
+    title: 'Log in',
+    switchLabel: "Don't have an account? Create account",
+  },
+  signUp: {
+    title: 'Create account',
+    switchLabel: 'Already have an account? Log in',
+  },
+} as const;
 
-/** The privacy line under the form, exactly as approved (D-105; provider named as approved in F2). */
-export const ACCOUNT_PRIVACY_LINE = `Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your ${APP_NAME} cloud copy (Firebase, Doha, Qatar).`;
+/** The privacy line under the form: the shared account-data text (D-124; earlier D-105, D-113). */
+export const ACCOUNT_PRIVACY_LINE = CLOUD_DATA_TEXT;
 
 type FormValues = { email: string; password: string };
 
 type AccountFormProps = {
-  /** The tab the form opens on: Welcome's Log in or Create account (D-121). */
+  /** The screen it opens as: Log in or Create account, from Welcome or Settings (D-121, D-124). */
   initialMode?: Mode;
   /**
    * Where a successful sign-in or sign-up lands once the account's database is open (D-122):
@@ -44,8 +47,8 @@ type AccountFormProps = {
 };
 
 /**
- * Account — sign in or create an account (UI_UX_AND_BRANDING.md §5.13, FR-AUTH-01, D-105). The
- * form uses the service's own Zod schemas; a failure shows the service's fixed message in a banner
+ * Account — log in or create an account (UI_UX_AND_BRANDING.md §5.13, FR-AUTH-01, D-105, D-124),
+ * one form at a time with a link to the other. The form uses the service's own Zod schemas; a failure shows the service's fixed message in a banner
  * and keeps what was typed. Save cannot run twice at once. "Forgot password?" sends Firebase's
  * reset email and answers the same for every address (FR-AUTH-04, D-111).
  */
@@ -140,25 +143,14 @@ export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: Ac
   };
 
   const signingUp = mode === 'signUp';
+  const text = MODE_TEXT[mode];
 
   return (
     <Screen
-      footer={
-        <Button
-          label={signingUp ? 'Create account' : 'Sign in'}
-          onPress={submit}
-          loading={isSubmitting}
-          disabled={busy}
-        />
-      }
+      footer={<Button label={text.title} onPress={submit} loading={isSubmitting} disabled={busy} />}
     >
+      <Stack.Screen options={{ title: text.title }} />
       {banner ? <ErrorBanner message={banner} /> : null}
-      <SegmentedControl
-        options={MODE_OPTIONS}
-        value={mode}
-        onChange={changeMode}
-        accessibilityLabel="Sign in or create an account"
-      />
       <Controller
         control={control}
         name="email"
@@ -211,13 +203,19 @@ export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: Ac
       {resetSentTo && !signingUp ? (
         <Card style={styles.sent} accessible accessibilityLiveRegion="polite">
           <AppText>
-            {`If an account exists for ${resetSentTo}, we sent a link to reset the password. Open it, set a new password, then sign in here.`}
+            {`If an account exists for ${resetSentTo}, we sent a link to reset the password. Open it, set a new password, then log in here.`}
           </AppText>
         </Card>
       ) : null}
       <AppText variant="caption" color="textSecondary">
         {ACCOUNT_PRIVACY_LINE}
       </AppText>
+      <Button
+        label={text.switchLabel}
+        variant="ghost"
+        onPress={() => changeMode(signingUp ? 'signIn' : 'signUp')}
+        disabled={busy}
+      />
     </Screen>
   );
 }

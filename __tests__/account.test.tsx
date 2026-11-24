@@ -158,8 +158,24 @@ async function openAccount() {
   await screen.findByLabelText('Email');
 }
 
-/** The pressable mode tab, e.g. "Create account" (the button with the same label is separate). */
-const modeTab = (name: string) => screen.getByRole('tab', { name });
+/**
+ * The form's own button: the Settings or Welcome screen underneath has a "Log in" and a
+ * "Create account" button too, and the form is the last one rendered.
+ */
+const submitButton = (name: string) => {
+  const button = screen.getAllByRole('button', { name }).at(-1);
+  if (!button) throw new Error(`No ${name} button`);
+  return button;
+};
+const submit = async (name: 'Log in' | 'Create account') => {
+  await act(async () => {
+    await fireEvent.press(submitButton(name));
+  });
+};
+const TO_CREATE_ACCOUNT = "Don't have an account? Create account";
+const TO_LOG_IN = 'Already have an account? Log in';
+/** The link at the bottom of Log in (D-124). */
+const toCreateAccount = () => press(TO_CREATE_ACCOUNT);
 
 describe('Settings → Account', () => {
   it('is hidden completely when accounts are unavailable', async () => {
@@ -252,15 +268,18 @@ describe('Settings → Account', () => {
 });
 
 describe('Account screen', () => {
-  it('opens on Sign in, with the privacy line and no password helper', async () => {
+  it('opens as Log in only, with the privacy line and no password helper', async () => {
     await openAccount();
 
     expect(screen).toHavePathname('/account');
-    expect(modeTab('Sign in')).toBeSelected();
+    // Log in only: its own button and link, no Create account form (D-124).
+    expect(screen.getByRole('button', { name: TO_CREATE_ACCOUNT })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeOnTheScreen();
+    expect(screen.queryByRole('tab', { name: 'Create account' })).toBeNull();
     expect(screen.getByText(ACCOUNT_PRIVACY_LINE)).toBeOnTheScreen();
-    // The approved wording names the provider (D-108).
+    // One wording for About and both account screens; sign-in and storage named apart (D-124).
     expect(ACCOUNT_PRIVACY_LINE).toBe(
-      "Your email and password are sent to Firebase (Google), our account provider. When you're signed in, your transactions, budgets and categories are also kept in your Penny-Pilot cloud copy (Firebase, Doha, Qatar).",
+      'Your email and password are handled by Firebase Authentication (Google). After you verify your email, your categories, transactions and budgets are also stored in Cloud Firestore, in the me-central1 region (Doha, Qatar).',
     );
     expect(screen.queryByText('At least 8 characters.')).toBeNull();
     expect(screen.getByLabelText('Email').props.autoComplete).toBe('email');
@@ -280,7 +299,7 @@ describe('Account screen', () => {
   it('checks the fields first and sends nothing when they are wrong', async () => {
     await openAccount();
 
-    await press(/^Sign in$/);
+    await submit('Log in');
 
     expect(await screen.findByText('Enter a valid email address.')).toBeOnTheScreen();
     expect(screen.getByText('Enter your password.')).toBeOnTheScreen();
@@ -292,7 +311,7 @@ describe('Account screen', () => {
     await type('Email', ' Hadia@Example.com ');
     await type('Password', PASSWORD);
 
-    await press(/^Sign in$/);
+    await submit('Log in');
 
     expect(await screen.findByText('Signed in')).toBeOnTheScreen();
     expect(mockService.signIn).toHaveBeenCalledWith({ email: EMAIL, password: PASSWORD });
@@ -310,7 +329,7 @@ describe('Account screen', () => {
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
 
-    await press(/^Sign in$/);
+    await submit('Log in');
 
     expect(await screen.findByText('Incorrect email address or password.')).toBeOnTheScreen();
     expect(screen.getByRole('alert')).toBeOnTheScreen();
@@ -319,7 +338,7 @@ describe('Account screen', () => {
     expect(screen).toHavePathname('/account');
   });
 
-  it('pressing Sign in twice at once signs in only once', async () => {
+  it('pressing Log in twice at once signs in only once', async () => {
     let finish: (value: unknown) => void = () => {};
     mockService.signIn.mockImplementationOnce(
       () =>
@@ -332,7 +351,7 @@ describe('Account screen', () => {
     await type('Password', PASSWORD);
 
     await act(async () => {
-      const button = screen.getByRole('button', { name: /^Sign in$/ });
+      const button = submitButton('Log in');
       fireEvent.press(button);
       fireEvent.press(button);
     });
@@ -343,15 +362,13 @@ describe('Account screen', () => {
 
   it('create account: the helper, the new-password hint and the 8-character rule', async () => {
     await openAccount();
-    await act(async () => {
-      await fireEvent.press(modeTab('Create account'));
-    });
+    await toCreateAccount();
 
     expect(screen.getByText('At least 8 characters.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Password').props.autoComplete).toBe('new-password');
     await type('Email', EMAIL);
     await type('Password', 'short');
-    await press(/^Create account$/);
+    await submit('Create account');
 
     expect(await screen.findByText('Password must be at least 8 characters.')).toBeOnTheScreen();
     expect(mockService.signUp).not.toHaveBeenCalled();
@@ -359,14 +376,12 @@ describe('Account screen', () => {
 
   it('create account: toast "Account created", back to Settings (D-111)', async () => {
     await openAccount();
-    await act(async () => {
-      await fireEvent.press(modeTab('Create account'));
-    });
+    await toCreateAccount();
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
     mockState.account = VERIFIED;
 
-    await press(/^Create account$/);
+    await submit('Create account');
 
     expect(await screen.findByText('Account created')).toBeOnTheScreen();
     await waitFor(() => expect(screen).toHavePathname('/settings'));
@@ -379,23 +394,21 @@ describe('Account screen', () => {
       message: 'Too many attempts. Wait a few minutes and try again.',
     });
     await openAccount();
-    await act(async () => {
-      await fireEvent.press(modeTab('Create account'));
-    });
+    await toCreateAccount();
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
 
-    await press(/^Create account$/);
+    await submit('Create account');
 
     expect(
       await screen.findByText('Too many attempts. Wait a few minutes and try again.'),
     ).toBeOnTheScreen();
-    expect(modeTab('Create account')).toBeSelected();
+    expect(screen.getByRole('button', { name: TO_LOG_IN })).toBeOnTheScreen();
     expect(screen.getByLabelText('Email').props.value).toBe(EMAIL);
     expect(screen.getByLabelText('Password').props.value).toBe(PASSWORD);
   });
 
-  it('switching mode clears the banner and the field messages', async () => {
+  it('the link to Create account clears the banner and the field messages', async () => {
     mockService.signIn.mockResolvedValueOnce({
       ok: false,
       failure: 'NETWORK',
@@ -404,12 +417,10 @@ describe('Account screen', () => {
     await openAccount();
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
-    await press(/^Sign in$/);
+    await submit('Log in');
     await screen.findByText(/Couldn't connect/);
 
-    await act(async () => {
-      await fireEvent.press(modeTab('Create account'));
-    });
+    await toCreateAccount();
 
     expect(screen.queryByText(/Couldn't connect/)).toBeNull();
   });
@@ -448,12 +459,12 @@ describe('Account screen', () => {
     expect(colorOf(ACCOUNT_PRIVACY_LINE)).toBe(darkColors.textSecondary);
     expect(colorOf('Email')).toBe(darkColors.textSecondary);
 
-    await press(/^Sign in$/);
+    await submit('Log in');
     expect(colorOf(await screen.findByText('Enter a valid email address.'))).toBe(darkColors.error);
 
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
-    await press(/^Sign in$/);
+    await submit('Log in');
     expect(colorOf(await screen.findByText('Incorrect email address or password.'))).toBe(
       darkColors.textPrimary,
     );
@@ -468,7 +479,8 @@ describe('Settings → Account: email verification (D-111)', () => {
     mockState.account = UNVERIFIED;
     await openSettings();
 
-    expect(await screen.findByText(`${EMAIL} · Not verified`)).toBeOnTheScreen();
+    expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
+    expect(screen.getByText('Not verified')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Resend verification email' })).toBeEnabled();
     expect(screen.getByRole('button', { name: "I've verified my email" })).toBeEnabled();
     expect(screen.getByText(caption)).toBeOnTheScreen();
@@ -488,11 +500,15 @@ describe('Settings → Account: email verification (D-111)', () => {
     mockState.account = UNVERIFIED;
     mockService.sendVerificationEmail.mockResolvedValueOnce({ ok: true });
     await openSettings();
-    await screen.findByText(`${EMAIL} · Not verified`);
+    await screen.findByText('Not verified');
 
     await press('Resend verification email');
 
-    expect(await screen.findByText('Verification email sent')).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        `Verification email sent to ${EMAIL}. Check your inbox and spam folder.`,
+      ),
+    ).toBeOnTheScreen();
     expect(mockService.sendVerificationEmail).toHaveBeenCalledTimes(1);
     const waiting = screen.getByRole('button', {
       name: 'Resend verification email, Resend in 60 s',
@@ -512,7 +528,7 @@ describe('Settings → Account: email verification (D-111)', () => {
       message: NETWORK_MESSAGE,
     });
     await openSettings();
-    await screen.findByText(`${EMAIL} · Not verified`);
+    await screen.findByText('Not verified');
 
     await press('Resend verification email');
 
@@ -524,21 +540,21 @@ describe('Settings → Account: email verification (D-111)', () => {
     mockState.account = UNVERIFIED;
     mockService.refreshVerification.mockResolvedValueOnce({ ok: true, account: UNVERIFIED });
     await openSettings();
-    await screen.findByText(`${EMAIL} · Not verified`);
+    await screen.findByText('Not verified');
 
     await press("I've verified my email");
 
     expect(
       await screen.findByText('Not verified yet. Open the link in the email first.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText(`${EMAIL} · Not verified`)).toBeOnTheScreen();
+    expect(screen.getByText('Not verified')).toBeOnTheScreen();
   });
 
   it('checking after the link: "Email verified", and the rows go away', async () => {
     mockState.account = UNVERIFIED;
     mockService.refreshVerification.mockResolvedValueOnce({ ok: true, account: VERIFIED });
     await openSettings();
-    await screen.findByText(`${EMAIL} · Not verified`);
+    await screen.findByText('Not verified');
 
     await press("I've verified my email");
 
@@ -556,12 +572,12 @@ describe('Settings → Account: email verification (D-111)', () => {
       message: NETWORK_MESSAGE,
     });
     await openSettings();
-    await screen.findByText(`${EMAIL} · Not verified`);
+    await screen.findByText('Not verified');
 
     await press("I've verified my email");
 
     expect(await screen.findByText(NETWORK_MESSAGE)).toBeOnTheScreen();
-    expect(screen.getByText(`${EMAIL} · Not verified`)).toBeOnTheScreen();
+    expect(screen.getByText('Not verified')).toBeOnTheScreen();
   });
 
   it('uses the dark palette for the note and the caption (NFR-10)', async () => {
@@ -573,27 +589,23 @@ describe('Settings → Account: email verification (D-111)', () => {
       },
     });
 
-    expect(colorOf(await screen.findByText(`${EMAIL} · Not verified`))).toBe(
-      darkColors.textSecondary,
-    );
+    expect(colorOf(await screen.findByText('Not verified'))).toBe(darkColors.textSecondary);
     expect(colorOf(caption)).toBe(darkColors.textSecondary);
   });
 });
 
 describe('Account screen: Forgot password (D-111)', () => {
-  const resetCard = `If an account exists for ${EMAIL}, we sent a link to reset the password. Open it, set a new password, then sign in here.`;
+  const resetCard = `If an account exists for ${EMAIL}, we sent a link to reset the password. Open it, set a new password, then log in here.`;
 
   beforeEach(() => {
     mockService.requestPasswordReset.mockReset().mockResolvedValue({ ok: true, email: EMAIL });
   });
 
-  it('is on Sign in only', async () => {
+  it('is on Log in only', async () => {
     await openAccount();
     expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeOnTheScreen();
 
-    await act(async () => {
-      await fireEvent.press(modeTab('Create account'));
-    });
+    await toCreateAccount();
     expect(screen.queryByRole('button', { name: /Forgot password/ })).toBeNull();
   });
 
@@ -626,9 +638,7 @@ describe('Account screen: Forgot password (D-111)', () => {
     await press('Forgot password?');
     await screen.findByText(resetCard);
 
-    await act(async () => {
-      await fireEvent.press(modeTab('Create account'));
-    });
+    await toCreateAccount();
 
     expect(screen.queryByText(resetCard)).toBeNull();
   });
@@ -1030,15 +1040,18 @@ describe('Welcome and the account (D-121)', () => {
     expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull();
   });
 
-  it('Log in opens Account on Sign in; signing in opens Home with nothing to go back to', async () => {
+  it('Log in opens the Log in screen; signing in opens Home with nothing to go back to', async () => {
     await openWelcome();
     await press('Log in');
     await screen.findByLabelText('Email');
-    expect(modeTab('Sign in')).toBeSelected();
+    // Log in only: its own button and link, no Create account form (D-124).
+    expect(screen.getByRole('button', { name: TO_CREATE_ACCOUNT })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeOnTheScreen();
+    expect(screen.queryByRole('tab', { name: 'Create account' })).toBeNull();
 
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
-    await press(/^Sign in$/);
+    await submit('Log in');
 
     expect(await screen.findByText('Signed in')).toBeOnTheScreen();
     await waitFor(() => expect(screen).toHavePathname('/'));
@@ -1047,16 +1060,16 @@ describe('Welcome and the account (D-121)', () => {
     await expect(onboardingFlag()).resolves.toBe('1');
   });
 
-  it('Create account opens Account on Create account; signing up opens Home', async () => {
+  it('Create account opens the Create account screen; signing up opens Home', async () => {
     await openWelcome();
     await press('Create account');
     await screen.findByLabelText('Email');
-    expect(modeTab('Create account')).toBeSelected();
+    expect(screen.getByRole('button', { name: TO_LOG_IN })).toBeOnTheScreen();
 
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
     mockState.account = VERIFIED;
-    await press(/^Create account$/);
+    await submit('Create account');
 
     expect(await screen.findByText('Account created')).toBeOnTheScreen();
     await waitFor(() => expect(screen).toHavePathname('/'));
@@ -1095,7 +1108,7 @@ describe('Welcome and the account (D-121)', () => {
 
     await press('Create account');
     await screen.findByLabelText('Email');
-    expect(modeTab('Create account')).toBeSelected();
+    expect(screen.getByRole('button', { name: TO_LOG_IN })).toBeOnTheScreen();
   });
 
   it('a failed log out keeps the account and stays in Settings', async () => {

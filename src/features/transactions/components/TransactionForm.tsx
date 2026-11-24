@@ -3,7 +3,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CategoryTile, SectionHeader } from '@/components/common';
 import {
@@ -23,6 +23,7 @@ import { logError, userMessage } from '@/db/errors';
 import { deletesOnPhoneOnly, HELD_RECORD_MESSAGES } from '@/features/sync/heldRecordText';
 import type { HeldStatus } from '@/features/sync/services/heldRecords';
 import { formatDateLabel, parseDateKey, toDateKey, todayKey } from '@/lib/dates';
+import { categoryGridColumns } from '@/lib/fontScale';
 import { formatAmountInputText, type TransactionType } from '@/lib/money';
 import { useToast } from '@/providers/ToastProvider';
 import { iconSize, radius, size, spacing, useTheme } from '@/theme';
@@ -33,8 +34,6 @@ import {
 } from '@/validation/transaction';
 
 import { useCategoryOptions, type CategoryOption } from '../hooks/useTransactionData';
-
-const GRID_COLUMNS = 4;
 
 const TYPE_OPTIONS = [
   { value: 'expense', label: 'Expense' },
@@ -64,12 +63,15 @@ type TransactionFormProps = {
   held?: HeldStatus;
 };
 
-/** Splits the category list into rows of four, padding the last row so tiles keep their width. */
-function gridRows(categories: CategoryOption[]): (CategoryOption | null)[][] {
+/**
+ * Splits the category list into rows of `columns` (fewer at large font sizes, D-124), padding the
+ * last row so tiles keep their width.
+ */
+function gridRows(categories: CategoryOption[], columns: number): (CategoryOption | null)[][] {
   const rows: (CategoryOption | null)[][] = [];
-  for (let start = 0; start < categories.length; start += GRID_COLUMNS) {
-    const row: (CategoryOption | null)[] = categories.slice(start, start + GRID_COLUMNS);
-    while (row.length < GRID_COLUMNS) row.push(null);
+  for (let start = 0; start < categories.length; start += columns) {
+    const row: (CategoryOption | null)[] = categories.slice(start, start + columns);
+    while (row.length < columns) row.push(null);
     rows.push(row);
   }
   return rows;
@@ -88,6 +90,7 @@ export function TransactionForm({
   held,
 }: TransactionFormProps) {
   const { colors } = useTheme();
+  const gridColumns = categoryGridColumns(useWindowDimensions().fontScale);
   const phoneOnly = held !== undefined && deletesOnPhoneOnly(held);
   const { showToast } = useToast();
   const navigation = useNavigation();
@@ -259,7 +262,7 @@ export function TransactionForm({
         ) : null}
         {categories.status === 'ready' && categories.data.length > 0 ? (
           <View style={styles.grid}>
-            {gridRows(categories.data).map((row) => (
+            {gridRows(categories.data, gridColumns).map((row) => (
               <View key={row.map((category) => category?.id).join('|')} style={styles.gridRow}>
                 {row.map((category, index) =>
                   category ? (

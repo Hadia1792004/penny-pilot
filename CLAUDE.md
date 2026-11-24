@@ -112,6 +112,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   (23 Nov 2026):** deletion and restore never run at the same time (`SyncGate.tryExclusive()`;
   a second one is refused with a busy message). `npm run check` passes (127 suites, 2,202 tests).
   Automated checks only; **device tests not run** (`TESTING_STRATEGY.md` §7.15, incl. P8-D123-09).
+  **D-124 (23 Nov 2026):** post-device-testing fixes — `penny-pilot-…` export names, largest-font
+  layout (tab bar, category grid, list rows), one account-data text, separate Log in and Create
+  account screens, Resend toast, account card. `npm run check` passes (129 suites, 2,229 tests);
+  **device tests not run** (`TESTING_STRATEGY.md` §7.19).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

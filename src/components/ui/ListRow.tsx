@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { listRowStacksValue } from '@/lib/fontScale';
 import { iconSize, opacity, size, spacing, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
@@ -8,7 +9,12 @@ import { Icon, type IconName } from './Icon';
 type ListRowProps = {
   icon: IconName;
   label: string;
-  /** Read-only value shown on the right (e.g. the app version). */
+  /** A second line under the label, e.g. the signed-in email (D-124). */
+  detail?: string;
+  /**
+   * Read-only value shown on the right (e.g. the app version); under the label at large font
+   * sizes, so a long value never squeezes the label (D-124).
+   */
   value?: string;
   /** When set, the row is pressable and shows a chevron. */
   onPress?: () => void;
@@ -25,13 +31,20 @@ type ListRowProps = {
 export function ListRow({
   icon,
   label,
+  detail,
   value,
   onPress,
   destructive = false,
   disabled = false,
 }: ListRowProps) {
   const { colors } = useTheme();
-  const accessibilityLabel = value ? `${label}, ${value}` : label;
+  const stacked = listRowStacksValue(useWindowDimensions().fontScale);
+  const accessibilityLabel = [label, detail, value].filter(Boolean).join(', ');
+  const valueText = value ? (
+    <AppText color="textSecondary" style={stacked ? undefined : styles.value}>
+      {value}
+    </AppText>
+  ) : null;
   const content = (
     <>
       <Icon
@@ -39,10 +52,16 @@ export function ListRow({
         size={iconSize.nav}
         color={destructive ? colors.error : colors.textSecondary}
       />
-      <AppText color={destructive ? 'error' : 'textPrimary'} style={styles.label}>
-        {label}
-      </AppText>
-      {value ? <AppText color="textSecondary">{value}</AppText> : null}
+      <View style={styles.text}>
+        <AppText color={destructive ? 'error' : 'textPrimary'}>{label}</AppText>
+        {detail ? (
+          <AppText variant="caption" color="textSecondary">
+            {detail}
+          </AppText>
+        ) : null}
+        {stacked ? valueText : null}
+      </View>
+      {stacked ? null : valueText}
       {onPress ? (
         <Icon name="chevron-forward" size={iconSize.tile} color={colors.textMuted} />
       ) : null}
@@ -79,5 +98,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
-  label: { flex: 1 },
+  text: { flex: 1, gap: spacing.xxs, paddingVertical: spacing.xs },
+  // At most half the row, so the label keeps room; long values wrap.
+  value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
 });

@@ -1,7 +1,7 @@
 import { Image, StyleSheet, View } from 'react-native';
 
 import { AppText, Card, Screen } from '@/components/ui';
-import { APP_NAME, APP_TAGLINE, APP_VERSION } from '@/constants/app';
+import { APP_NAME, APP_TAGLINE, APP_VERSION, CLOUD_DATA_TEXT } from '@/constants/app';
 import { radius, spacing } from '@/theme';
 
 const ICON_SIZE = 72;
@@ -34,10 +34,7 @@ export default function AboutScreen() {
       <Card style={styles.section}>
         <AppText variant="title">Your data</AppText>
         <AppText color="textSecondary">
-          Your data is stored on this phone. If you sign in, it is also copied to your {APP_NAME}{' '}
-          cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on
-          this phone is not encrypted. Without an account, uninstalling {APP_NAME} deletes all your
-          data.
+          {`Your data is stored on this phone. ${CLOUD_DATA_TEXT} They come back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling ${APP_NAME} deletes all your data.`}
         </AppText>
       </Card>
 

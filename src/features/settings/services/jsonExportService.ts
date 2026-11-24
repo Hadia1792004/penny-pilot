@@ -31,9 +31,9 @@ export type JsonExport = {
   budgets: ExportBudget[];
 };
 
-/** `hisaab-data-2026-11-20.json` for the device's date. */
+/** `penny-pilot-data-2026-11-20.json` for the device's date (D-124); the contents keep `hisaab-export`. */
 export function jsonExportFileName(today: DateKey): string {
-  return `hisaab-data-${today}.json`;
+  return `penny-pilot-data-${today}.json`;
 }
 
 export async function buildDataExport(

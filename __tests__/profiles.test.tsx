@@ -180,7 +180,7 @@ async function logInFromSettings(uid: string) {
   await screen.findByLabelText('Email');
   await type('Email', EMAIL);
   await type('Password', PASSWORD);
-  await press(/^Sign in$/);
+  await press(/^Log in$/);
 }
 
 async function logOutFromSettings() {
@@ -261,7 +261,7 @@ describe('profile isolation (D-122)', () => {
     await screen.findByLabelText('Email');
     await type('Email', EMAIL);
     await type('Password', PASSWORD);
-    await press(/^Sign in$/);
+    await press(/^Log in$/);
     await waitFor(() => expect(screen).toHavePathname('/'));
     await transactionNotes();
 

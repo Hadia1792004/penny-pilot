@@ -417,7 +417,7 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-F9-01 | FR-AUTH-06 | **A test account only:** Settings → Delete account → wrong password → Delete | "Incorrect email address or password."; nothing deleted |
 | P8-F9-02 | FR-AUTH-06 | Same test account: correct password → Delete | "Account deleted"; back on Settings signed out; the console shows no `users/<uid>` documents and no user in Authentication; the phone's data is still there |
 | P8-F9-03 | NFR-07 | Airplane mode: Delete account | The offline message; the account still exists |
-| P8-F10-01 | FR-SET-05 | Settings → Export JSON → save or share | `hisaab-data-<date>.json` opens as text with the format header, categories, transactions and budgets; Export CSV still works |
+| P8-F10-01 | FR-SET-05 | Settings → Export JSON → save or share | `penny-pilot-data-<date>.json` (D-124; earlier `hisaab-data-…`) opens as text with the format header, categories, transactions and budgets; Export CSV still works |
 | P8-F10-02 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows and the Delete account screen | Readable; statuses read as words; disabled rows announced as disabled |
 
 
@@ -452,7 +452,7 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-D120-01 | D-120 (1) | Open Home, Settings, About, Account, Delete account (test account) and, after Log out, Welcome | "Penny-Pilot" wherever the app's name appears; "Hisaab" in none of the app's texts |
 | P8-D120-02 | D-120 (3), NFR-10 | Light and Dark theme: Home, Transactions, Budgets, Reports, Settings, a dialog and a toast | The navy and amber palette; amounts, buttons, chips and captions readable; nothing faint |
 | P8-D120-03 | D-120 (6), NFR-11 | Manage Categories and the Add Transaction category grid, with a long name (e.g. "Transportation"), at the default and the largest font size | A long name breaks with a hyphen or fits; never split mid-word without one |
-| P8-D120-04 | D-120 (5) | After installing this build over the previous one: the data, the theme, the signed-in account; Export CSV and Export JSON | Data, theme and sign-in unchanged (the slug is kept, so Expo Go keeps the data); file names still `hisaab-transactions-*.csv` and `hisaab-data-*.json` |
+| P8-D120-04 | D-120 (5) | After installing this build over the previous one: the data, the theme, the signed-in account; Export CSV and Export JSON | Data, theme and sign-in unchanged (the slug is kept, so Expo Go keeps the data); file names `penny-pilot-transactions-*.csv` and `penny-pilot-data-*.json` (renamed by D-124; the contents are unchanged) |
 | P8-D120-05 | D-120 (2), (4) | **Development or release build only (Phase 10):** launcher icon, adaptive icon, splash in both themes, the installed package | The supplied coin logo; splash on navy `#0A1230` in both themes; package `com.ziaships.pennypilot` |
 
 ### 7.17 Welcome with accounts, guest mode and Log out (D-121)
@@ -492,6 +492,25 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-D122-09 | D-122 (6) | Diagnostics → Run database self-tests | All pass, including DEV-19 |
 | P8-D122-10 | D-122 | Repeat P8-F7-01 … 06, P8-F8-01 … 03, P8-F9-01 … 03 and P8-F10-01 … 02 (§7.14) with test account B | As in §7.14, except where D-122 supersedes D-114: another account has its own file, so P8-F8-02's "Off for this account" no longer applies |
 | P8-D122-11 | NFR-10, NFR-11 | Light and Dark, the largest font, TalkBack on the loading view, the Welcome note and (if any) the held-record caption and Settings count | Readable; the loading view is announced as progress; nothing cut off |
+
+### 7.19 Post-device-testing fixes (D-124)
+
+**Automated:** `src/lib/fontScale.test.ts` (tab label cap, tab bar height, grid columns, list-row stacking), `__tests__/largeFont.test.tsx` (font scale 1 and 2: tab labels, the category grid, list rows), `src/components/ui/ListRow.test.tsx` (value width, detail line, value under the label), `__tests__/account.test.tsx` (separate Log in and Create account screens, the links, the privacy text, the account card, the Resend toast), `__tests__/settings-export.test.tsx`, `__tests__/db/exportService.test.ts` and `__tests__/db/jsonExport.test.ts` (file names; the JSON format id unchanged), `__tests__/settings-categories.test.tsx` (About).
+
+**On the phone** (test account only for 06 … 09; set the largest size in Android Settings → Display → Font size and style for 02 … 04):
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D124-01 | FR-SET-05, D-124 (1) | Settings → Export CSV, then Export JSON | `penny-pilot-transactions-<date>.csv` and `penny-pilot-data-<date>.json`; contents as before (the CSV header row; the JSON's `format` `hisaab-export`) |
+| P8-D124-02 | NFR-11, D-124 (2) | Largest font, Light and Dark: look at the tab bar on every tab; tap each tab | The whole bar is visible above the system bar; all five labels readable, none cut off at the bottom; every tab opens |
+| P8-D124-03 | NFR-11, D-124 (2) | Largest font: Add Transaction (Expense and Income); then Transactions, Budgets and Reports with long category names ("Education", "Bills & Utilities", "Transportation") | The grid has two columns; every name readable in full (a long word may break with a hyphen); names in the lists wrap instead of ending in "…" |
+| P8-D124-04 | NFR-11, D-124 (2), (7) | Largest font: Settings (Theme, Sync now, Version, the account card) | Each value sits under its label; no label squeezed into a narrow column; nothing cut off |
+| P8-D124-05 | D-124 (3) | Read Settings → About, then the Log in and Create account screens | The same account-data sentence on all three, naming Firebase Authentication for the email and password and Cloud Firestore, me-central1 (Doha, Qatar), for the records |
+| P8-D124-06 | FR-AUTH-01, D-124 (4) | Welcome (or Settings, signed out) → Log in; tap "Don't have an account? Create account"; tap "Already have an account? Log in"; then Welcome → Create account; Back | Log in: title and button "Log in", Forgot password?, no Create account form; Create account: title and button "Create account", the 8-character helper, no Forgot password?; the links switch between them; Back returns to Welcome or Settings |
+| P8-D124-07 | FR-AUTH-04, D-124 (6), (7) | New unverified **test** account: Settings → Resend verification email; open the email's link; I've verified my email | Card: "Signed in as" with the email under it and "Not verified"; Sync now disabled ("Verify your email to sync"); toast "Verification email sent to *email*. Check your inbox and spam folder."; the email arrives (inbox or spam); after the link, "Email verified", the rows go and Sync now works |
+| P8-D124-08 | FR-AUTH-04, D-124 (5) | Log in → enter the **test** account's address → Forgot password?; check inbox and spam; then an address with no account | The same card both times; for the test account the reset email arrives; for the other address none (enumeration protection) |
+| P8-D124-09 | FR-AUTH-06, D-124 (7) | Signed in with the **test** account: look at Delete account; open it; Back without entering the password | Set apart from the other rows, in red; the screen asks for the password; Back deletes nothing |
+| P8-D124-10 | D-124 (3) | **Firebase console** (not the phone): Firestore Database → the `(default)` database → its location | Reads `me-central1`; the student reports the exact text |
 
 ## 8. Smoke test (run after every merge to `main`)
 

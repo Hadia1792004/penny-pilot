@@ -9,9 +9,9 @@ export const CSV_HEADER = ['Date', 'Type', 'Category', 'Amount (Rs)', 'Note'] as
 
 const TYPE_LABELS: Record<TransactionType, string> = { expense: 'Expense', income: 'Income' };
 
-/** `hisaab-transactions-2026-11-16.csv` for the device's date (FEATURES.md §4). */
+/** `penny-pilot-transactions-2026-11-16.csv` for the device's date (FEATURES.md §4, D-124). */
 export function exportFileName(today: DateKey): string {
-  return `hisaab-transactions-${today}.csv`;
+  return `penny-pilot-transactions-${today}.csv`;
 }
 
 /**

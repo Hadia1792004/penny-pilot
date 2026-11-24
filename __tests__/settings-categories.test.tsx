@@ -497,7 +497,7 @@ describe('About', () => {
 
     expect(
       screen.getByText(
-        'Your data is stored on this phone. If you sign in, it is also copied to your Penny-Pilot cloud copy (Firebase, in Doha, Qatar), and comes back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling Penny-Pilot deletes all your data.',
+        'Your data is stored on this phone. Your email and password are handled by Firebase Authentication (Google). After you verify your email, your categories, transactions and budgets are also stored in Cloud Firestore, in the me-central1 region (Doha, Qatar). They come back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling Penny-Pilot deletes all your data.',
       ),
     ).toBeOnTheScreen();
     expect(

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText, Card, Dialog, ErrorBanner, ListRow, Screen } from '@/components/ui';
 import { APP_NAME, APP_VERSION } from '@/constants/app';
@@ -20,7 +21,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useProfile } from '@/providers/ProfileDatabaseProvider';
 import { useSync } from '@/providers/SyncProvider';
 import { useToast } from '@/providers/ToastProvider';
-import type { ThemePreference } from '@/theme';
+import { spacing, useTheme, type ThemePreference } from '@/theme';
 
 type ResetStep = 'closed' | 'first' | 'second';
 
@@ -33,6 +34,7 @@ type ResetStep = 'closed' | 'first' | 'second';
  */
 export default function SettingsScreen() {
   const { showToast } = useToast();
+  const { colors } = useTheme();
   const auth = useAuth();
   const profile = useProfile();
   const sync = useSync();
@@ -106,7 +108,12 @@ export default function SettingsScreen() {
     try {
       const result = await auth.sendVerificationEmail();
       if (result.ok) resendCooldown.start();
-      showToast(result.ok ? 'Verification email sent' : result.message);
+      // Only after Firebase accepted the request; a failure shows its own message (D-124).
+      showToast(
+        result.ok
+          ? `Verification email sent to ${unverifiedEmail ?? 'your address'}. Check your inbox and spam folder.`
+          : result.message,
+      );
     } finally {
       setSendingVerification(false);
     }
@@ -188,10 +195,12 @@ export default function SettingsScreen() {
           <Card>
             {auth.status === 'signedIn' ? (
               <>
+                {/* The email on its own line; a short status beside it (D-124). */}
                 <ListRow
                   icon="person-circle-outline"
                   label="Signed in as"
-                  value={unverifiedEmail ? `${unverifiedEmail} · Not verified` : auth.account.email}
+                  detail={auth.account.email}
+                  value={unverifiedEmail ? 'Not verified' : undefined}
                 />
                 {unverifiedEmail ? (
                   <>
@@ -233,12 +242,15 @@ export default function SettingsScreen() {
                     if (!signingOut) setConfirmingSignOut(true);
                   }}
                 />
-                <ListRow
-                  icon="trash-outline"
-                  label="Delete account"
-                  destructive
-                  onPress={() => router.push('/account-delete')}
-                />
+                {/* Set apart from the other rows; it asks for the password and a confirmation. */}
+                <View style={[styles.destructiveGroup, { borderTopColor: colors.border }]}>
+                  <ListRow
+                    icon="trash-outline"
+                    label="Delete account"
+                    destructive
+                    onPress={() => router.push('/account-delete')}
+                  />
+                </View>
               </>
             ) : (
               <>
@@ -396,3 +408,11 @@ export default function SettingsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  destructiveGroup: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: spacing.xs,
+    paddingTop: spacing.xs,
+  },
+});

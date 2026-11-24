@@ -146,6 +146,10 @@ describe('buildDataExport', () => {
 
 describe('jsonExportFileName', () => {
   it('names the file by the date', () => {
-    expect(jsonExportFileName('2026-11-20')).toBe('hisaab-data-2026-11-20.json');
+    expect(jsonExportFileName('2026-11-20')).toBe('penny-pilot-data-2026-11-20.json');
+  });
+
+  it('renaming the file leaves the format id unchanged (D-124)', () => {
+    expect(JSON_EXPORT_FORMAT).toBe('hisaab-export');
   });
 });

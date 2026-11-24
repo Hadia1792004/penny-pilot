@@ -373,6 +373,35 @@ Found by the read-only audit of 23 November 2026: the sync gate kept syncs away 
 
 **Not run.** Cases P8-D123-01 … 08 (TESTING_STRATEGY.md §7.15) need a test account; P8-D123-06 needs two phones. P8-D123-07 also checks how Firebase reports a deleted user (D-123 (8)), which was read from the SDK source only.
 
+## D-124 — Post-device-testing fixes (23 November 2026)
+
+After the student's first device test of the D-120 … D-123 build (PROJECT_CONTEXT.md D-124): export file names, the largest font size, the account-data wording, separate Log in and Create account screens, the Resend message and the Settings account card. The password reset was investigated and needs no code change. No Firebase setting, rule, region, template or dependency changed.
+
+| Issue | Cause found | Change |
+|---|---|---|
+| Export names still "hisaab" | Kept on purpose by D-120 (5) | `penny-pilot-transactions-<date>.csv`, `penny-pilot-data-<date>.json`; contents unchanged |
+| Tab bar cut off at the largest font | The navigator's tab bar height is fixed (49 dp + the bottom inset) | Height grows with the font scale; labels capped at 1.5× |
+| Category names cut off | The Add Transaction grid always had 4 columns and 2 lines; list rows clamped names to 1 line | 4 / 3 / 2 columns by font scale, 3 lines; list names wrap |
+| Account-data wording | About said "if you sign in" (the sync needs a verified email); sign-in and storage were not named apart | One text on About and both account screens |
+| Log in and Create account looked the same | One screen with a Sign in \| Create account switch (D-105) | Two screens, each with its own form and a link to the other; "Log in" throughout |
+| Reset email did not arrive | No code defect: Firebase accepted the request (the card is shown only then); with enumeration protection Firebase also accepts an address without an account and sends nothing | None; console checks below |
+| Sync now disabled after Resend | Not caused by Resend: an unverified account never syncs (D-113 (7)) | Clearer toast naming the address, inbox and spam |
+| Account card unbalanced | `ListRow`'s value could not shrink, so "*email* · Not verified" squeezed "Signed in as" into a narrow column | Email on a detail line, "Not verified" as the value; values at most half the row, under the label from font scale 1.3; Delete account set apart |
+
+### D-124 — automated checks (executed on the PC, 23 November 2026)
+
+| Check | Result |
+|---|---|
+| New tests | `src/lib/fontScale.test.ts` (tab label scale, tab bar height, grid columns, list-row stacking), `__tests__/largeFont.test.tsx` (5: font scale 1 and 2), `src/components/ui/ListRow.test.tsx` (3: value width, detail line, value under the label), `__tests__/db/jsonExport.test.ts` (the format id unchanged) |
+| Changed tests | `__tests__/account.test.tsx` (separate screens and links, "Log in", the privacy text, the card, the Resend toast, the reset card), `__tests__/profiles.test.tsx` ("Log in" button), `__tests__/settings-categories.test.tsx` (About), the export file-name tests |
+| A regression found and fixed | Making the tab label a component removed the tabs' "Home, tab, 1 of 5" names on iOS (`navigation.test.tsx` failed); the same names are now given explicitly. Android's TalkBack reads the label as before |
+| Note | React Native's Jest setup reports a font scale of 2, so route tests run at the largest size unless a test sets it; the new tests set 1 or 2 on purpose |
+| `npm run check` | First run: 7 tests failed in `profiles.test.tsx` (the old "Sign in" button); after updating them: **exit 0** — typecheck, lint, Prettier pass; **129 suites, 2,229 tests passed**; 98.91 % lines overall; `src/lib/` 100 % (`fontScale.ts` 100 %); `ListRow.tsx` 100 % |
+
+### D-124 — manual tests on the phone and in the console
+
+**Not run.** Cases P8-D124-01 … 10 (TESTING_STRATEGY.md §7.19); P8-D124-10 is in the Firebase console. Firebase console checks for the reset email (nothing to change unless one of them is wrong): Authentication → Users lists the address used; the email is not in spam; Authentication → Templates → Password reset is enabled with the default action URL; Authentication → Settings → Authorized domains includes `<project>.firebaseapp.com`. The emails' sender name is still "Hisaab" (set in F4); renaming it is a console change for the student to decide.
+
 ## Known limitations and open items
 
 - **Roadmap F2:** device tests P8-F2-01 … 10 passed on 20 November 2026 (P8-F2-10 with the limitation in its row). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.

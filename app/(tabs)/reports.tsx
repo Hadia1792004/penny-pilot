@@ -246,9 +246,8 @@ function CategoryShareRow({
       <CategoryIcon icon={visual.icon} color={visual.color} />
       <View style={styles.shareText}>
         <View style={styles.shareLine}>
-          <AppText style={styles.grow} numberOfLines={1}>
-            {category.name}
-          </AppText>
+          {/* Wraps rather than being cut off at large font sizes (D-124). */}
+          <AppText style={styles.grow}>{category.name}</AppText>
           <AppText variant="bodyStrong" style={tabularNums}>
             {formatMinor(category.amountMinor)}
           </AppText>

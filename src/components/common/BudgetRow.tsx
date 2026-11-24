@@ -40,7 +40,8 @@ export function BudgetRow({
       <View style={styles.top}>
         <CategoryIcon icon={icon} color={color} />
         <View style={styles.text}>
-          <AppText numberOfLines={1}>{name}</AppText>
+          {/* Wraps rather than being cut off at large font sizes (D-124). */}
+          <AppText>{name}</AppText>
           <AppText variant="caption" color="textSecondary" style={tabularNums}>
             {`${formatMinor(spentMinor)} of ${formatMinor(limitMinor)}`}
           </AppText>

@@ -13,6 +13,17 @@ import { lightColors, opacity as opacityTokens, size, ThemeProvider } from '@/th
 
 import { ListRow } from './ListRow';
 
+/** The phone's font scale for each test: 1 is the default size, 2 the largest (D-124). */
+const mockWindow = { fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 360, height: 800, scale: 2, fontScale: mockWindow.fontScale }),
+}));
+
+beforeEach(() => {
+  mockWindow.fontScale = 1;
+});
+
 describe('ListRow', () => {
   it('shows a read-only value without a button or chevron', async () => {
     await render(<ListRow icon="code-outline" label="Version" value="0.1.0" />, {
@@ -24,6 +35,54 @@ describe('ListRow', () => {
     expect(screen.queryByRole('button')).toBeNull();
     // TalkBack reads the row as one item: "Version, 0.1.0".
     expect(screen.getByLabelText('Version, 0.1.0')).toBeOnTheScreen();
+  });
+
+  it('a long value keeps beside the label at the default size, at most half the row (D-124)', async () => {
+    await render(
+      <ListRow icon="sync-outline" label="Sync now" value="Synced 20 Nov 2026, 10:42" />,
+      { wrapper: ThemeProvider },
+    );
+
+    const style = StyleSheet.flatten(screen.getByText('Synced 20 Nov 2026, 10:42').props.style);
+    expect(style.flexShrink).toBe(1);
+    expect(style.maxWidth).toBe('50%');
+    expect(style.textAlign).toBe('right');
+  });
+
+  it('at the largest font size the value moves under the label (D-124)', async () => {
+    mockWindow.fontScale = 2;
+    await render(
+      <ListRow icon="sync-outline" label="Sync now" value="Synced 20 Nov 2026, 10:42" />,
+      { wrapper: ThemeProvider },
+    );
+
+    const value = screen.getByText('Synced 20 Nov 2026, 10:42');
+    const style = StyleSheet.flatten(value.props.style);
+    expect(style.textAlign).toBeUndefined();
+    expect(style.maxWidth).toBeUndefined();
+    // Under the label, in the same text column.
+    expect(value.parent).toBe(screen.getByText('Sync now').parent);
+    expect(screen.getByLabelText('Sync now, Synced 20 Nov 2026, 10:42')).toBeOnTheScreen();
+  });
+
+  it('shows a detail line under the label, read with it by TalkBack (D-124)', async () => {
+    await render(
+      <ListRow
+        icon="person-circle-outline"
+        label="Signed in as"
+        detail="hadia@example.com"
+        value="Not verified"
+      />,
+      { wrapper: ThemeProvider },
+    );
+
+    expect(screen.getByText('hadia@example.com')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(screen.getByText('hadia@example.com').props.style).color).toBe(
+      lightColors.textSecondary,
+    );
+    expect(
+      screen.getByLabelText('Signed in as, hadia@example.com, Not verified'),
+    ).toBeOnTheScreen();
   });
 
   it.each([

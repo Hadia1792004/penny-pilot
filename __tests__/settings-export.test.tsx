@@ -53,7 +53,7 @@ describe('Export CSV', () => {
     expect(labels).toEqual(['Manage categories', 'Export CSV', 'Reset all data']);
   });
 
-  it('shares the transactions as hisaab-transactions-<today>.csv (TC-SET-09)', async () => {
+  it('shares the transactions as penny-pilot-transactions-<today>.csv (TC-SET-09)', async () => {
     const share = jest.spyOn(shareFile, 'shareTextFile').mockResolvedValue();
     await renderApp({ initialUrl: '/settings', setup: addExpense });
 
@@ -61,7 +61,7 @@ describe('Export CSV', () => {
 
     expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith(
-      `hisaab-transactions-${todayKey()}.csv`,
+      `penny-pilot-transactions-${todayKey()}.csv`,
       `${CSV_BOM}Date,Type,Category,Amount (Rs),Note\r\n` +
         `${todayKey()},Expense,Food & Groceries,1250.50,'=1+1\r\n`,
       'text/csv',
@@ -133,7 +133,7 @@ describe('Export JSON (FR-SET-05, D-116)', () => {
     expect(labels).toEqual(['Export CSV', 'Export JSON']);
   });
 
-  it('shares all data as hisaab-data-<today>.json, even with no transactions', async () => {
+  it('shares all data as penny-pilot-data-<today>.json, even with no transactions', async () => {
     const share = jest.spyOn(shareFile, 'shareTextFile').mockResolvedValue();
     await renderApp({ initialUrl: '/settings', setup: addExpense });
 
@@ -141,7 +141,7 @@ describe('Export JSON (FR-SET-05, D-116)', () => {
 
     expect(share).toHaveBeenCalledTimes(1);
     const [name, text, mimeType, title] = share.mock.calls[0] ?? [];
-    expect(name).toBe(`hisaab-data-${todayKey()}.json`);
+    expect(name).toBe(`penny-pilot-data-${todayKey()}.json`);
     expect(mimeType).toBe('application/json');
     expect(title).toBe('Export data');
     const data = JSON.parse(String(text)) as {
