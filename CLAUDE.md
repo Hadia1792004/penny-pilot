@@ -122,6 +122,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   current-state documents updated, earlier records marked. `npm run check` passes (130 suites,
   2,233 tests); device tests P8-D125-01 and P8-D124-05 and console check P8-D124-10 (`nam5`) passed on
   24 November 2026 (reported by the student).
+  **Close-out checks (24 Nov 2026, PC only):** the expo-sqlite test stand-in recreates and cleans
+  its temporary folder; rules consistency tests (`firestoreRulesConsistency.test.ts`, text-based,
+  not enforcement) and deleted-elsewhere session tests (D-123 (8)) added; emulator tests prepared,
+  not set up (`TESTING_STRATEGY.md` §7.13). `npm run check` passes (132 suites, 2,242 tests).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

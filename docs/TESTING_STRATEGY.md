@@ -396,6 +396,15 @@ For the cases below, first add one test document in **Data** (the console writes
 
 Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved to the emulator tests**: in the Playground they would be refused for the server-time reason alone.
 
+**Automated consistency check (24 Nov 2026):** `__tests__/db/firestoreRulesConsistency.test.ts` runs the real sync on real SQLite into the fake cloud and compares every uploaded document with `firestore.rules` read as **text**: each rule's `hasExactly` field list (plus `syncedAt`, added by the Firestore adapter), the fixed default-category ids, the budget document ids, the colours and the name, note and amount limits. It catches the app and the rules drifting apart. It does **not** show that Firestore enforces the rules.
+
+**Emulator tests: prepared, not set up, not run.** Each step needs the student's approval:
+1. A Java runtime on the PC (JDK 21 suggested for the Firestore emulator), outside the project.
+2. Dev dependencies `firebase-tools` (the Firebase CLI with the emulator) and `@firebase/rules-unit-testing`; their versions are chosen and checked against `firebase` 13.1.0 at install time and recorded in TECH_STACK_AND_LIBRARIES.md §7.
+3. A `firebase.json` that only points the emulator at the rules: `{ "firestore": { "rules": "firestore.rules" }, "emulators": { "singleProjectMode": true, "firestore": { "port": 8080 } } }`. Nothing is deployed: no `firebase deploy`, and a `demo-` project id runs offline without signing in.
+4. A separate Jest project `rules` (`__tests__/rules/*.test.ts`) and a script such as `"test:rules": "firebase emulators:exec --only firestore --project demo-penny-pilot \"jest --selectProjects rules\""`, kept out of `npm run check` because it needs Java.
+5. Cases: the ownership cases P8-F5-01 … 05 and 14, and every refusal listed above (amounts, dates, notes, names, ids, extra or missing fields, versions, the server time, a verified email). Each refusal is paired with the same write made valid and accepted, so the refusal is shown to come from the field being checked.
+
 ### 7.14 Cloud sync, account deletion and JSON export (roadmap F6–F10, D-113 … D-116)
 
 **Automated:** `__tests__/db/sync.test.ts` (real SQLite, a fake cloud with the rules' version check: first upload in the documented layout and never twice; a fresh phone and a reinstall get every record with defaults matched; first sign-in merges; edits, deletions, two edits (later wins, counted), edit over deletion, duplicate category names, one budget per month, archived categories, a deleted category in use, Reset all data, invalid and waiting documents, offline and a lost reply, 1,000 transactions, the account claim, detaching, migration 3); `accountDeletion.test.ts`; `jsonExport.test.ts`; `schema.test.ts` (migration 3 SQL = §8.5); `firestoreCloudStore.test.ts`, `firestoreClient.test.ts`, `SyncProvider.test.tsx`, `syncStatusText.test.ts`, `validation/sync.test.ts`; `authService.test.ts` and `authSession.test.ts` (re-authentication and deletion on the real Firebase build); route tests in `__tests__/account.test.tsx` and `__tests__/settings-export.test.tsx`.
@@ -441,6 +450,18 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-D123-08 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the card, its dialogs and the Delete account texts | Readable; header announced; buttons labelled; nothing cut off |
 | P8-D123-09 | D-123 | Test account with a stage set (as in 02): Try again → password → Delete; while "Deleting your account…" shows, Android Back, then Keep my account → Keep account | "Your account deletion or restore is still running. Wait for it to finish."; no progress dialog stays open; the deletion then ends as usual ("Account deleted", console empty) |
 
+**Automated half of P8-D123-07 (24 Nov 2026):** `src/features/auth/services/authSession.test.ts` uses the real Firebase React Native SDK with a fake Identity Toolkit. An account deleted elsewhere while the phone was closed stays signed in when the app opens offline, and is signed out by Firebase's own account lookup (`USER_NOT_FOUND`) when it opens online. This is not a device result.
+
+**P8-D123-07, one-phone variant: proposed only, not approved, not run.** It replaces "the account is deleted on another phone" with the Firebase console. **It deletes a test account and its cloud data, so it needs the student's explicit approval first. Never the personal account.** The phone sees the same server state as after a deletion on another phone; the stopped-deletion stages are not involved, because nothing is deleted from this phone.
+1. Phone: a verified **test** account with a few records, synced ("Synced …"). Console: note its User UID (Authentication → Users).
+2. Phone: swipe the app away from Recent apps, then switch Airplane mode **on**.
+3. Console: Firestore → Data → `users/<test uid>` → delete `transactions`, `budgets` and `categories`, in the order the app uses; then Authentication → Users → the test user → **Delete account**.
+4. Phone, still offline: open the app. Expected: still signed in as the test account; the app works; no record is missing.
+5. Phone: swipe the app away, switch Airplane mode **off**, open the app again.
+6. Expected: signed out by Firebase (Welcome, or Settings as the guest); none of the test account's records is shown; no error; in the console, `users/<test uid>` stays empty, because nothing was uploaded.
+
+**Pass:** steps 4 and 6 as expected. **Fail:** still signed in after step 6 (reopen once more after a minute online before deciding); an error screen; the test account's records shown to the guest; or anything written under `users/<test uid>`.
+
 ### 7.16 Rebrand to Penny-Pilot (D-120)
 
 **Automated:** `src/theme/contrast.test.ts` (the documented ratios for the new palette, both themes), `src/theme/colors.test.ts`, `src/components/common/common.test.tsx` (a long category name hyphenates), and the route tests that show the app name.
@@ -454,6 +475,12 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-D120-03 | D-120 (6), NFR-11 | Manage Categories and the Add Transaction category grid, with a long name (e.g. "Transportation"), at the default and the largest font size | A long name breaks with a hyphen or fits; never split mid-word without one |
 | P8-D120-04 | D-120 (5) | After installing this build over the previous one: the data, the theme, the signed-in account; Export CSV and Export JSON | Data, theme and sign-in unchanged (the slug is kept, so Expo Go keeps the data); file names `penny-pilot-transactions-*.csv` and `penny-pilot-data-*.json` (renamed by D-124; the contents are unchanged) |
 | P8-D120-05 | D-120 (2), (4) | **Development or release build only (Phase 10):** launcher icon, adaptive icon, splash in both themes, the installed package | The supplied coin logo; splash on navy `#0A1230` in both themes; package `com.ziaships.pennypilot` |
+
+**P8-D120-05: build requirements (checked 24 Nov 2026; nothing installed or built).** Expo Go shows its own launcher icon, so this test needs an installable build of the app. This PC has no `eas.json`, no Android SDK and no JDK, so neither way of building is possible yet. Each needs the student's approval:
+- **EAS cloud build** (Phase 10's plan): a free Expo account; `eas-cli`, run with `npx` rather than added to the project; `eas init`, which writes the project's id into `app.json`; an `eas.json` with an internal APK profile, for example `"preview": { "distribution": "internal", "android": { "buildType": "apk" } }`; and the four `EXPO_PUBLIC_FIREBASE_*` values as EAS environment variables. `.env` is git-ignored and is not uploaded to the build, so without those values the build has no accounts. Installing the APK from the build page on the student's own phone is not publishing.
+- **Local build:** a JDK and the Android SDK on the PC, then `npx expo prebuild` (which creates an `android/` folder in the repository) and `npx expo run:android --variant release`.
+
+A development build (`expo-dev-client`) is not needed for this test.
 
 ### 7.17 Welcome with accounts, guest mode and Log out (D-121)
 

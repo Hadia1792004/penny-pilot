@@ -481,6 +481,63 @@ The student found in the Firebase console that the `(default)` database of `penn
 | P8-D124-05 | Read Settings → About, then the Log in and Create account screens | The same account-data sentence on all three, naming Firebase Authentication for the email and password and Cloud Firestore, nam5 multi-region (United States — Central), for the records | **Pass** — reported by the student on 24 November 2026, on the strength of P8-D125-01 (the same screens and text) |
 | P8-D124-10 | **Firebase console:** Firestore Database → the `(default)` database → its location | Reads `nam5` | **Pass** — reported by the student on 24 November 2026: the console shows `nam5` |
 
+## Phase 8 close-out checks (24 November 2026)
+
+Automated checks and a review of the release configuration, on the PC; no device was involved and **no device result is recorded here**. No application code, Firebase setting, rule, cloud record or dependency changed; `firestore.rules`, `app.json` and `package.json` are unchanged.
+
+### Close-out: test reliability
+
+| Finding | Evidence | Change |
+|---|---|---|
+| The expo-sqlite stand-in's temporary folder disappeared during one full run (24 Nov 2026): 2 tests in `reloads.test.tsx` failed in `resetDatabaseFiles` with ENOENT | A traced run of the whole `app` project: one folder per test file, and **none removed** by Jest or the tests. So it was removed from outside the test run. The cause is **not identified**; a `%TEMP%` cleaner is the likely candidate | The stand-in creates its folder again when it is missing (`__tests__/db/expoSqliteMock.ts`) |
+| The folders were never removed: the stand-in's `process.on('exit')` handler is registered on Jest's sandboxed `process`, which never emits `exit` | One traced run created 36 folders and removed 0; 221 were left in `%TEMP%` from runs since 17 Nov 2026 | An `afterAll` hook closes the stand-in's connections and removes its folder after each test file. A full run then left no new folder (329 before and after) |
+| Route suites `home-month` and `transactions-empty` timed out once in a parallel run (22 Nov 2026) | Not reproduced; both already allow 30 s per test | None: timeouts are not raised without evidence |
+
+Regression test: `__tests__/db/expoSqliteMock.test.ts` (2 cases). With the old stand-in, the folder-removed case **failed with the same ENOENT** (`scandir …hisaab-expo-sqlite-…`); with the fix both pass. The folders left by earlier runs (329, in `%TEMP%`, outside the repository) were not deleted.
+
+### Close-out: rules and accounts (automated only)
+
+| Test | What it shows | What it does not show |
+|---|---|---|
+| `__tests__/db/firestoreRulesConsistency.test.ts` (5 cases) | The real sync's uploads (categories, transactions, budgets and a deletion marker) have exactly the fields of each rule's `hasExactly` list, plus `syncedAt` added by the adapter; defaults use the fixed ids of the rules' `defaultCategoryUids()`; budgets use the ids the rules expect; the rules' colours, name and note limits and amount range match the app's | Whether Firestore **enforces** the rules: the test reads `firestore.rules` as text. Refusal of bad data stays **untested until the emulator tests**, which are prepared but not set up (TESTING_STRATEGY.md §7.13) |
+| Mutation check of the field-list case | An extra field added to the uploaded transaction made the test fail; the file was restored unchanged | — |
+| `authSession.test.ts` (2 new cases): an account deleted elsewhere while the phone was closed | With the real Firebase React Native SDK and a fake Identity Toolkit: opened **offline**, the phone stays signed in; opened **online**, Firebase's account lookup gets `USER_NOT_FOUND`, clears the session from SecureStore and reports signed out. D-123 (8) was previously read from the SDK source only | That Google's servers answer this way, and the app on a phone: P8-D123-07 is **not run** |
+
+### Close-out: full checks
+
+| Check | Result |
+|---|---|
+| `npm run check`, first run of this check | **Exit 2**: `tsc` refused `node:fs` in `__tests__/expoSqliteMock.test.ts`, because the app project has no Node types. The two new cases were moved to the `db` project (`__tests__/db/expoSqliteMock.test.ts`), and the app-project file is unchanged from its committed version |
+| `npm run check` | **Exit 0**: typecheck, lint and Prettier pass; **132 suites, 2,242 tests passed** (before: 130 suites, 2,233 tests); 98.91 % lines overall; `src/lib/` 100 %, `src/db/` 100 %, `src/features/sync/services/` 98.37 %, `src/features/auth/services/` 100 %. Jest printed its usual "worker process failed to exit gracefully" note. Targeted runs: db project 4 suites, 99 tests; app project 6 suites, 119 tests; all passed |
+| `npx expo-doctor` | 19 of 20 checks pass. The one failure: 5 packages are one patch release behind (`expo`, `expo-file-system`, `expo-router`, `expo-sqlite`, `jest-expo`). **Not upgraded**; that needs approval |
+| `npx expo export --platform android --clear` | Exit 0; 1,677 modules; Hermes bundle 6.3 MB; **no Supabase code**. `@firebase/analytics`, `messaging`, `performance` and `grpc` occur only as names in Firebase's library-name table and in a Firestore settings message, not as modules |
+| Secrets in tracked files | None. The matches are the made-up fixtures of the service-account refusal tests, the warning in `.env.example` and Decision Log text; `.env` is git-ignored |
+| Code rules (CLAUDE.md §5) | No `console.log`; every `console.error` behind `__DEV__`; no `fontWeight` on text, bare `Text`, `any` or `@ts-ignore` in app code; Diagnostics redirects to Home outside `__DEV__` |
+| Legacy identifiers and branding | Kept: slug `hisaab`, `hisaab.db`, `hisaab-guest.db`, the format `hisaab-export` with `app.name` "Hisaab"; exports are named `penny-pilot-…`; no other "Hisaab" in user-facing code |
+
+### Close-out: release configuration (review only; nothing changed)
+
+| Item | Found | Status |
+|---|---|---|
+| Name, package, scheme | `Penny-Pilot`, `com.ziaships.pennypilot` | As D-120 |
+| Icon, adaptive icon, splash | Configured (`assets/images/…`, navy `#0A1230` in both themes) | Not seen on a device: P8-D120-05 needs a build |
+| Version | `0.1.0`, no `versionCode` | `1.0.0` is a Phase 10 task |
+| Android permissions (computed with `npx expo config --type introspect`) | `INTERNET` (needed for Firebase), `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`. The last four come from defaults; no app code uses them | **Decision needed.** Restricting them changes `app.json`, which was not changed |
+| Android Auto Backup | `allowBackup` true, with backup rules from the SecureStore plugin; whether they cover the SQLite files was **not checked** | **To check** (Phase 10): PROJECT_CONTEXT.md §6 says Android's own backup is not relied upon |
+| Build | No `eas.json`, Android SDK, JDK or Expo account link on this PC | Blocked: TESTING_STRATEGY.md §7.16 lists what a build needs |
+
+### Close-out: device tests still open (none was run in this check)
+
+| Test | Status | Needs |
+|---|---|---|
+| P8-D123-06 | Not run: **blocked, needs a second phone** | A second Android phone. Its logic is covered by `accountDeletion.test.ts` ("phone B edits while the restore runs…"), which is not device coverage |
+| P8-D123-07 | Not run: **blocked, needs a second phone**. A one-phone variant through the Firebase console is **proposed, not approved, not run** (TESTING_STRATEGY.md §7.15) | A second phone, or approval of the variant (it deletes a test account and its cloud data) |
+| P8-F7-04 | Not run: **blocked, needs a second phone** | A second phone. Its logic is covered by `sync.test.ts` ("two edits of the same record…") |
+| P8-F7-03 | Not run: possible on **one phone but destructive locally** (clearing Expo Go's storage erases all local data) | The student's approval |
+| P8-D120-05 | Not run: **needs a development or release build** | TESTING_STRATEGY.md §7.16 |
+| P8-D122-01; 08; parts of 11 | Not confirmed; not applicable: they **need data from before D-122** (migration 4), which can't be recreated on the current build | Accept as documented, or a phone with data from before D-122 |
+| Firestore rules: refusal of bad data | **Not performed**: the emulator tests are not set up | A JDK, `firebase-tools` and `@firebase/rules-unit-testing` (TESTING_STRATEGY.md §7.13) |
+
 ## Known limitations and open items
 
 - **Roadmap F2:** device tests P8-F2-01 … 10 passed on 20 November 2026 (P8-F2-10 with the limitation in its row). A disabled Firebase account gets "Something went wrong. Please try again." (no specific message was approved). The four high `npm audit` findings are in `@grpc/grpc-js`, which the app bundle does not contain.
@@ -495,6 +552,7 @@ The student found in the Firebase console that the `(default)` database of `penn
 - "See all" opens Transactions without a month filter (the existing link from Reports needs a category, D-89).
 - After a month change Home briefly shows its placeholders while that month loads, by design (no other month's numbers under the label).
 - A swipe that starts at the very edge of the screen may be taken by Android's back gesture (gesture navigation); the ‹ › buttons always work.
+- **Android permissions and Auto Backup (found 24 Nov 2026, not changed):** the build would request four permissions the app does not use, and whether Android's own backup includes the database is not checked (see the close-out release review). Both wait for the student's decision.
 
 ## Conclusion
 
