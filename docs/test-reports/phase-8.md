@@ -590,7 +590,14 @@ CI on PR #15 failed only in its `expo-doctor` step (19/20): five packages one pa
 
 ### D-127 — device checks
 
-P8-D127-01 … 04 (TESTING_STRATEGY.md §7.22) **not run yet**: to be run by the student in Expo Go.
+Run by the student in Expo Go after the update (TESTING_STRATEGY.md §7.22).
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| P8-D127-01 | Settings → Diagnostics → Run self-tests | Every check passes, the same number as before the update | **Pass** — reported by the student on 25 November 2026 (the number of checks was not reported) |
+| P8-D127-02 | Settings → Export CSV, then Export JSON; share each | Both files are shared through the share sheet; no error | **Pass** — reported by the student on 25 November 2026 |
+| P8-D127-03 | Welcome → Continue without account → Home; all five tabs; Add Transaction and Android Back; a transaction, a category and Log in, Back from each; Home month buttons and swipe | Each screen opens; Back always returns within the app; tabs and month switching as before | **Pass** — reported by the student on 25 November 2026 |
+| P8-D127-04 | Log in with the **test** account; Settings → Sync now | The sync status reaches "Synced"; no error | **Pass** — reported by the student on 25 November 2026 |
 
 ## Conclusion
 
