@@ -563,6 +563,19 @@ A development build (`expo-dev-client`) is not needed for this test.
 | P8-D126-04 | D-126 (3), FR-SET-05 | Settings → Export CSV, then Export JSON; share each file | Both are shared through the share sheet; no permission prompt; no error |
 | P8-D126-05 | D-126 (4) | As a guest, add a transaction; uninstall, reinstall, open the app. Then sign in with the **test** account that has synced data | After reinstalling: the first-launch Welcome, no data, signed out. After sign-in: the account's data downloads from the cloud |
 
+### 7.22 SDK 58 patch updates (D-127)
+
+**Automated:** `npm run check` (all suites, including PERF-3 in `reloads.test.tsx`), `npx expo install --check`, `npx expo-doctor@1.21.6` and the Android bundle export after the update (TECH_STACK_AND_LIBRARIES.md §7.8).
+
+**On the phone** (Expo Go 58.0.5 runs every SDK 58 patch release; restart with `npx expo start --clear`):
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D127-01 | D-127 (`expo-sqlite`) | Settings → Diagnostics → Run self-tests | Every check passes, the same number as before the update |
+| P8-D127-02 | D-127 (`expo-file-system`), FR-SET-05 | Settings → Export CSV, then Export JSON; share each | Both files are shared through the share sheet; no error |
+| P8-D127-03 | D-127 (`expo-router`) | From Welcome, Continue without account → Home; open all five tabs; the Add button opens Add Transaction and Android Back closes it; open a transaction, a category and Log in, and go Back from each; on Home, change month with the buttons and by swiping | Each screen opens; Back always returns within the app; the tabs and month switching behave as before |
+| P8-D127-04 | D-127 | Log in with the **test** account; Settings → Sync now | The sync status reaches "Synced"; no error |
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.

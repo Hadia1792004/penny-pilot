@@ -130,6 +130,11 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   permissions blocked; the `expo-secure-store` plugin stays for its device-transfer rules
   (`__tests__/appConfig.test.ts`). `npm run check` passes (133 suites, 2,247 tests); device tests
   P8-D126-01 … 05 need a development or release build (Phase 10).
+  **D-127 (25 Nov 2026):** SDK 58 patch updates with `npx expo install --fix` — `expo` 58.0.26,
+  `expo-file-system` 58.0.14, `expo-router` 58.0.32, `expo-sqlite` 58.0.18, `jest-expo` 58.0.15
+  (`TECH_STACK_AND_LIBRARIES.md` §7.8; the added `expo-sqlite` plugin entry not kept).
+  `expo-doctor` 20/20; `npm run check` passes (133 suites, 2,247 tests); device checks
+  P8-D127-01 … 04 to be run by the student.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

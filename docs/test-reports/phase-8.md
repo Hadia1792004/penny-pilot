@@ -509,7 +509,7 @@ Regression test: `__tests__/db/expoSqliteMock.test.ts` (2 cases). With the old s
 |---|---|
 | `npm run check`, first run of this check | **Exit 2**: `tsc` refused `node:fs` in `__tests__/expoSqliteMock.test.ts`, because the app project has no Node types. The two new cases were moved to the `db` project (`__tests__/db/expoSqliteMock.test.ts`), and the app-project file is unchanged from its committed version |
 | `npm run check` | **Exit 0**: typecheck, lint and Prettier pass; **132 suites, 2,242 tests passed** (before: 130 suites, 2,233 tests); 98.91 % lines overall; `src/lib/` 100 %, `src/db/` 100 %, `src/features/sync/services/` 98.37 %, `src/features/auth/services/` 100 %. Jest printed its usual "worker process failed to exit gracefully" note. Targeted runs: db project 4 suites, 99 tests; app project 6 suites, 119 tests; all passed |
-| `npx expo-doctor` | 19 of 20 checks pass. The one failure: 5 packages are one patch release behind (`expo`, `expo-file-system`, `expo-router`, `expo-sqlite`, `jest-expo`). **Not upgraded**; that needs approval |
+| `npx expo-doctor` | 19 of 20 checks pass. The one failure: 5 packages are one patch release behind (`expo`, `expo-file-system`, `expo-router`, `expo-sqlite`, `jest-expo`). **Not upgraded**; that needs approval. **Updated by D-127 (25 Nov 2026):** 20/20 |
 | `npx expo export --platform android --clear` | Exit 0; 1,677 modules; Hermes bundle 6.3 MB; **no Supabase code**. `@firebase/analytics`, `messaging`, `performance` and `grpc` occur only as names in Firebase's library-name table and in a Firestore settings message, not as modules |
 | Secrets in tracked files | None. The matches are the made-up fixtures of the service-account refusal tests, the warning in `.env.example` and Decision Log text; `.env` is git-ignored |
 | Code rules (CLAUDE.md §5) | No `console.log`; every `console.error` behind `__DEV__`; no `fontWeight` on text, bare `Text`, `any` or `@ts-ignore` in app code; Diagnostics redirects to Home outside `__DEV__` |
@@ -570,6 +570,27 @@ The audit of 25 November 2026 (on the PC, read-only; `npx expo config --type int
 ### D-126 — device tests
 
 P8-D126-01 … 05 (TESTING_STRATEGY.md §7.21) **not run**: they need a development or release build (Phase 10). Expo Go uses its own manifest, so testing in Expo Go cannot show them.
+
+## D-127 — SDK 58 patch updates (25 November 2026)
+
+CI on PR #15 failed only in its `expo-doctor` step (19/20): five packages one patch release behind, as found in the close-out. The student approved D-127 (PROJECT_CONTEXT.md): `npx expo install --fix` on the Phase 8 branch. Details and the lockfile changes: TECH_STACK_AND_LIBRARIES.md §7.8. No app code, Firebase setting, rule or cloud record changed.
+
+### D-127 — automated checks (executed on the PC, 25 November 2026)
+
+| Check | Result |
+|---|---|
+| `npm audit --package-lock-only`, before | 31 findings (27 moderate, 4 high) |
+| `npx expo install --fix`, attempts 1 and 2 | **Failed**: npm network error `ECONNRESET` while downloading `expo`; npm's rollback hit `EPERM` on files under `node_modules/expo/node_modules/@expo/cli` and `ws-tunnel` (likely held by VS Code). `package.json` restored; `@expo/cli` 58.1.20 and `@expo/ws-tunnel` 2.0.1 matched the lockfile; `npm ls` passed; `npm run check` passed on the restored tree (133 suites, 2,247 tests) |
+| `npx expo install --fix`, attempt 3 (`npm_config_fetch_retries=5`) | **Exit 0**: the five packages at 58.0.26 · 58.0.14 · 58.0.32 · 58.0.18 · 58.0.15; 26 lockfile entries changed version, none added or removed, all from `registry.npmjs.org`. The `"expo-sqlite"` plugin entry it added to `app.json` was removed (the student's decision) |
+| `npx expo install --check` | *Dependencies are up to date* |
+| `npx expo-doctor@1.21.6` (the CI version) | **20/20 checks passed**, with and without the plugin entry |
+| `npm run check` | **Exit 0** on the first run: typecheck, lint and Prettier pass; **133 suites, 2,247 tests passed**, including PERF-3 (`reloads.test.tsx`) after the `expo-router` render change; 98.91 % lines |
+| `npx expo export --platform android --clear` | Exit 0; **1,677 modules** (unchanged); Hermes bundle 6.25 MB (6.3 MB before); no `@supabase/*` or `@grpc/*` code ("supabase" occurs only in the app's clean-up of the old session key, `firebaseClient.ts`) |
+| `npm audit --package-lock-only`, after | 31 findings (27 moderate, 4 high), **the same as before** |
+
+### D-127 — device checks
+
+P8-D127-01 … 04 (TESTING_STRATEGY.md §7.22) **not run yet**: to be run by the student in Expo Go.
 
 ## Conclusion
 
