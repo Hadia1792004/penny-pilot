@@ -139,6 +139,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   **P8-F7-03 (reinstall restore) passed on 25 Nov 2026 as the one-phone variant** (temporary
   slug, test account; `TESTING_STRATEGY.md` §7.14; counts not noted); P8-F7-04 still needs a
   second phone.
+  **P8-D122-01 (Welcome note) passed on 25 Nov 2026 as a one-phone variant** (old build `22ec447`
+  in a temporary worktree, temporary slug, new test account; migration 4 ran on a device;
+  P8-D122-08 in part); `TESTING_STRATEGY.md` §7.18.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
