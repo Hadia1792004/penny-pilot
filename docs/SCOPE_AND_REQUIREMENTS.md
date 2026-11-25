@@ -189,14 +189,14 @@ Requirements as given by the supervisor. The provider is **Firebase** — Fireba
 |---|---|---|
 | FR-SYNC-01 | The user's data is stored in the cloud and kept in sync with the phone. | Must (provider: Cloud Firestore in the United States (`nam5`), D-108, D-125; offline: Q-P8-02) — implemented (D-113, D-115); device tests P8-F7-01, 02, 05, 06 passed (20 Nov 2026) |
 | FR-SYNC-02 | Changes made on different phones are combined by a documented conflict rule. | Must (rule: Q-P8-04, provisionally D-113) — implemented; device test P8-F7-04 (two phones) passed (20 Nov 2026); **not repeated on the current code** since D-122 (P8-D122-10 ran without P8-F7-03 and F7-04: one phone, and a reinstall would erase all local data) |
-| FR-SYNC-03 | After uninstalling and reinstalling, the user's data returns when they sign in again. | Must (existing data: Q-P8-03, provisionally D-113: merge, **superseded by D-122**: keep local — each profile in its own file, nothing merged; supervisor confirmation pending) — implemented; device test P8-F7-03 (reinstall) passed (20 Nov 2026); **not repeated on the current code** since D-122 (P8-D122-10 ran without P8-F7-03 and F7-04: one phone, and a reinstall would erase all local data) |
-| FR-SYNC-04 | After signing in on another phone, the user's data is available there. | Must — implemented (D-113); device tests P8-F7-03 (reinstall) and P8-F7-04 (two phones) passed (20 Nov 2026); **not repeated on the current code** since D-122 (P8-D122-10 ran without P8-F7-03 and F7-04: one phone, and a reinstall would erase all local data) |
+| FR-SYNC-03 | After uninstalling and reinstalling, the user's data returns when they sign in again. | Must (existing data: Q-P8-03, provisionally D-113: merge, **superseded by D-122**: keep local — each profile in its own file, nothing merged; supervisor confirmation pending) — implemented; device test P8-F7-03 (reinstall) passed (20 Nov 2026); repeated on the current code on 25 Nov 2026 as the one-phone variant (temporary slug, test account; TESTING_STRATEGY.md §7.14) — **Pass** |
+| FR-SYNC-04 | After signing in on another phone, the user's data is available there. | Must — implemented (D-113); device tests P8-F7-03 (reinstall) and P8-F7-04 (two phones) passed (20 Nov 2026); on the current code P8-F7-03 passed as the one-phone variant (25 Nov 2026); **P8-F7-04 not repeated** since D-122 (needs a second phone) |
 
 ### 3.11 Backup and restore (BAK) — added by D-97
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-BAK-01 | Back up the user's data and restore it. | Must (form: Q-P8-06, provisionally D-116: the cloud copy is the backup; no restore-from-file) — implemented through sync; restore after a reinstall passed (P8-F7-03, 20 Nov 2026); **not repeated on the current code** since D-122 (P8-D122-10 ran without P8-F7-03 and F7-04: one phone, and a reinstall would erase all local data) |
+| FR-BAK-01 | Back up the user's data and restore it. | Must (form: Q-P8-06, provisionally D-116: the cloud copy is the backup; no restore-from-file) — implemented through sync; restore after a reinstall passed (P8-F7-03, 20 Nov 2026); repeated on the current code on 25 Nov 2026 as the one-phone variant (temporary slug, test account) — **Pass** |
 
 ### 3.12 Home month navigation and UI/UX (DSH, UIX) — added by D-97
 
