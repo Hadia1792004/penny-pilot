@@ -429,6 +429,21 @@ Cases P8-F5-06 … 13 of the earlier draft (writes with bad fields) are **moved 
 | P8-F10-01 | FR-SET-05 | Settings → Export JSON → save or share | `penny-pilot-data-<date>.json` (D-124; earlier `hisaab-data-…`) opens as text with the format header, categories, transactions and budgets; Export CSV still works |
 | P8-F10-02 | NFR-10, NFR-11 | Light/dark, largest font, TalkBack on the new rows and the Delete account screen | Readable; statuses read as words; disabled rows announced as disabled |
 
+**P8-F7-03, one-phone variant (temporary slug; approved by the student 25 Nov 2026).** Expo Go keeps the app's on-phone data under the `slug` in `app.json` (the reason D-120 kept `hisaab`). A different slug gives the app a new data area, the state the app sees after a reinstall, while the real data stays under `hisaab`. That the new area is **completely empty** (SQLite and SecureStore) is an assumption, checked by step 3 before anyone signs in. Use the **test** account only; the main account's cloud copy is not involved. On the empty area `hisaab.db` has no owner, so the account opens a new `hisaab-account-<uid>.db` that starts with the defaults and fills by download (D-122) — the path of a real reinstall on the current code.
+
+| # | Who | Steps | Expected |
+|---|---|---|---|
+| 1 | Student | Normal app (slug `hisaab`): log in with the test account; its data includes a renamed default category, a custom category, transactions in at least two months, a budget and one deleted transaction. Sync now; Export JSON and keep the file off the phone; note Home's figures for the current month; log out | "Synced"; the export is the reference |
+| 2 | Claude | Set `"slug": "hisaab-f7-03"` in `app.json`, **temporarily — never committed** | — |
+| 3 | Student | `npx expo start --clear`; open the app in Expo Go | **Welcome** (a fresh install). Home or a signed-in account instead: **stop**, the area is not empty; step 7 at once |
+| 4 | Student | Log in with the test account; wait for the automatic sync; Sync now once more | "Synced"; no error |
+| 5 | Student | Compare with step 1: Export JSON (counts and names), the renamed default's name, the deleted transaction, the budget, Home's figures for the current month | All equal; the deleted transaction absent; nothing duplicated after the second sync |
+| 6 | Student | Log out. **Do not use Reset all data in this copy while signed in**: it would also clear the test account's cloud copy (D-114) | Welcome |
+| 7 | Claude | `git checkout -- app.json`; `git status` clean | Slug `hisaab` again |
+| 8 | Student | `npx expo start --clear`; open the app | The normal app exactly as before: same profile, data and theme |
+
+Differences from a reinstall: Expo Go itself is not reinstalled — only the app's data area is new, which is what FR-SYNC-03 depends on. A copy of the test account's data stays in Expo Go's storage under `hisaab-f7-03` (not encrypted, like all local data) until Expo Go's storage is cleared. It does not replace P8-F7-04 (two phones). The result is recorded as P8-F7-03 with "one-phone variant (temporary slug)".
+
 
 ### 7.15 Account deletion recovery (D-123)
 
