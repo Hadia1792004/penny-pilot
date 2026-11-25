@@ -467,15 +467,24 @@ Differences from a reinstall: Expo Go itself is not reinstalled — only the app
 
 **Automated half of P8-D123-07 (24 Nov 2026):** `src/features/auth/services/authSession.test.ts` uses the real Firebase React Native SDK with a fake Identity Toolkit. An account deleted elsewhere while the phone was closed stays signed in when the app opens offline, and is signed out by Firebase's own account lookup (`USER_NOT_FOUND`) when it opens online. This is not a device result.
 
-**P8-D123-07, one-phone variant: proposed only, not approved, not run.** It replaces "the account is deleted on another phone" with the Firebase console. **It deletes a test account and its cloud data, so it needs the student's explicit approval first. Never the personal account.** The phone sees the same server state as after a deletion on another phone; the stopped-deletion stages are not involved, because nothing is deleted from this phone.
-1. Phone: a verified **test** account with a few records, synced ("Synced …"). Console: note its User UID (Authentication → Users).
-2. Phone: swipe the app away from Recent apps, then switch Airplane mode **on**.
-3. Console: Firestore → Data → `users/<test uid>` → delete `transactions`, `budgets` and `categories`, in the order the app uses; then Authentication → Users → the test user → **Delete account**.
-4. Phone, still offline: open the app. Expected: still signed in as the test account; the app works; no record is missing.
-5. Phone: swipe the app away, switch Airplane mode **off**, open the app again.
-6. Expected: signed out by Firebase (Welcome, or Settings as the guest); none of the test account's records is shown; no error; in the console, `users/<test uid>` stays empty, because nothing was uploaded.
+**P8-D123-07, one-phone variant (Firebase console): procedure approved by the student on 25 Nov 2026, as amended below; not run. Running it needs the student's separate approval, given after the test account is confirmed.** It replaces "the account is deleted on another phone" with the Firebase console. **It permanently deletes a test account and its cloud data. Never the personal account.** The phone sees the same server state as after a deletion on another phone; the stopped-deletion stages are not involved, because nothing is deleted from this phone.
 
-**Pass:** steps 4 and 6 as expected. **Fail:** still signed in after step 6 (reopen once more after a minute online before deciding); an error screen; the test account's records shown to the guest; or anything written under `users/<test uid>`.
+**Amended on 25 Nov 2026** (from the first proposal of 24 Nov 2026): step 1 checks that the UID belongs to the test address and forbids any change until step 7; step 4 is look-only; steps 7 and 8 are new; the pass and fail criteria cover them. Reason: a normal sync uploads only rows with a change waiting (`change_rev > synced_rev`), and recreating missing cloud documents (`fillGaps`) runs only from Keep my account, so with no change waiting a sync started with the old session before Firebase's sign-out can only download. A change made offline would wait to upload, and the deleted user's ID token stays valid for up to about an hour (D-123 known limitation), so it could recreate documents under `users/<test uid>`.
+
+| # | Who | Steps | Expected |
+|---|---|---|---|
+| 1 | Student | Phone: a verified **test** account with a few records; Settings → Sync now. **From here until step 7, change nothing on the phone.** Console → Authentication → Users: note the test account's User UID and **check that the email next to it is the test address** | "Synced …"; the UID noted and matched to the test address. Any doubt about the account: **stop** |
+| 2 | Student | Phone: swipe the app away from Recent apps; Airplane mode **on** | — |
+| 3 | Student | Console: Firestore → Data → `users/<test uid>` → delete `transactions`, then `budgets`, then `categories` (the app's order); then Authentication → Users → the test user → **Delete account** | The three collections and the user are gone in the console |
+| 4 | Student | Phone, offline: open the app and **only look** — Home, Transactions, Settings. **No add, edit or delete; no Sync now** | Still signed in as the test account; every record there; no error |
+| 5 | Student | Phone: swipe the app away; Airplane mode **off**; open the app | — |
+| 6 | Student | Watch for about a minute; if still signed in, swipe the app away and open it once more | Signed out by Firebase (Welcome, or Settings as the guest); none of the test account's records shown; no error |
+| 7 | Student | Console → Firestore → `users/<test uid>` | **Empty**: nothing was uploaded |
+| 8 | Student | Phone: Log in with the test account's email and password | Refused (the account no longer exists); the guest's data unchanged |
+
+**Pass:** steps 4, 6, 7 and 8 as expected. **Fail:** still signed in after the second opening in step 6; an error screen; the test account's records shown to the guest; anything written under `users/<test uid>`; or a successful login in step 8.
+
+**Afterwards:** the phone keeps the deleted account's file. It is never marked deleted (an Auth error is never taken as proof of a deletion, D-123 (8)) and never opened again, unreachable like a deleted account's file (D-122); recorded as observed, not as a defect. For later tests, create a new test account (the same email can be used again once the old account is deleted). P8-D123-06 stays open: it needs two phones editing at the same time.
 
 ### 7.16 Rebrand to Penny-Pilot (D-120)
 
