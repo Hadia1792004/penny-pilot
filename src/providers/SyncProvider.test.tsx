@@ -274,6 +274,12 @@ describe('SyncProvider', () => {
 
     // The same database's gate: the new provider does not start a second sync meanwhile.
     const { result } = await renderSync();
+    // Its sign-in sync starts from a 0 ms timer: let it run now, while the first sync still runs,
+    // so it is refused too instead of starting after the first one has finished.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(engine.syncNow).toHaveBeenCalledTimes(1);
     await act(async () => {
       await expect(result.current.syncNow()).resolves.toEqual({ ok: false, reason: 'busy' });
     });
