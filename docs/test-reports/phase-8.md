@@ -522,8 +522,8 @@ Regression test: `__tests__/db/expoSqliteMock.test.ts` (2 cases). With the old s
 | Name, package, scheme | `Penny-Pilot`, `com.ziaships.pennypilot` | As D-120 |
 | Icon, adaptive icon, splash | Configured (`assets/images/…`, navy `#0A1230` in both themes) | Not seen on a device: P8-D120-05 needs a build |
 | Version | `0.1.0`, no `versionCode` | `1.0.0` is a Phase 10 task |
-| Android permissions (computed with `npx expo config --type introspect`) | `INTERNET` (needed for Firebase), `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`. The last four come from defaults; no app code uses them | **Decision needed.** Restricting them changes `app.json`, which was not changed |
-| Android Auto Backup | `allowBackup` true, with backup rules from the SecureStore plugin; whether they cover the SQLite files was **not checked** | **To check** (Phase 10): PROJECT_CONTEXT.md §6 says Android's own backup is not relied upon |
+| Android permissions (computed with `npx expo config --type introspect`) | `INTERNET` (needed for Firebase), `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`. The last four come from defaults; no app code uses them | **Decision needed.** Restricting them changes `app.json`, which was not changed. **Decided by D-126 (25 Nov 2026):** the four are blocked |
+| Android Auto Backup | `allowBackup` true, with backup rules from the SecureStore plugin; whether they cover the SQLite files was **not checked** | **To check** (Phase 10): PROJECT_CONTEXT.md §6 says Android's own backup is not relied upon. **Decided by D-126 (25 Nov 2026):** checked in the audit of 25 Nov 2026 (the rules include only SharedPreferences, so the SQLite files were already left out); `allowBackup` is now false |
 | Build | No `eas.json`, Android SDK, JDK or Expo account link on this PC | Blocked: TESTING_STRATEGY.md §7.16 lists what a build needs |
 
 ### Close-out: device tests still open (none was run in this check)
@@ -552,7 +552,24 @@ Regression test: `__tests__/db/expoSqliteMock.test.ts` (2 cases). With the old s
 - "See all" opens Transactions without a month filter (the existing link from Reports needs a category, D-89).
 - After a month change Home briefly shows its placeholders while that month loads, by design (no other month's numbers under the label).
 - A swipe that starts at the very edge of the screen may be taken by Android's back gesture (gesture navigation); the ‹ › buttons always work.
-- **Android permissions and Auto Backup (found 24 Nov 2026, not changed):** the build would request four permissions the app does not use, and whether Android's own backup includes the database is not checked (see the close-out release review). Both wait for the student's decision.
+- **Android permissions and Auto Backup (found 24 Nov 2026, not changed):** the build would request four permissions the app does not use, and whether Android's own backup includes the database is not checked (see the close-out release review). Both wait for the student's decision. **Decided by D-126 (25 Nov 2026):** see the D-126 section; its device tests need a build.
+
+## D-126 — Android backup and permissions (25 November 2026)
+
+The audit of 25 November 2026 (on the PC, read-only; `npx expo config --type introspect`) found `allowBackup` true. The SecureStore plugin's rules (cloud backup, device transfer, Android 11 and lower) include only SharedPreferences and exclude `SecureStore`, so the SQLite files and the session were already left out. Four permissions the app does not use came from Expo's defaults. The student approved D-126 (PROJECT_CONTEXT.md): `allowBackup: false` and the four permissions blocked in `app.json`, with the SecureStore plugin kept for device transfer. No app code, Firebase setting, rule, cloud record or dependency changed.
+
+### D-126 — automated checks (executed on the PC, 25 November 2026)
+
+| Check | Result |
+|---|---|
+| Computed manifest (`npx expo config --type introspect`, after the change) | `android:allowBackup="false"`; `fullBackupContent` and `dataExtractionRules` still point to the SecureStore rules; `INTERNET` requested; `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` marked `tools:node="remove"` |
+| New tests | `__tests__/appConfig.test.ts` (5: backup off, blocked permissions, plugin kept, the plugin's rules for Android 12+ and for Android 11 and lower) |
+| `npm run check`, first run | **Exit 1**: typecheck, lint and Prettier pass; 1 test failed: `__tests__/largeFont.test.tsx` "tab labels grow up to 1.5×…" exceeded Jest's default 5 s timeout (132 of 133 suites, 2,246 of 2,247 tests passed). Alone it timed out once more, then passed twice in a row with the D-126 `app.json`. Seen as a slow first render, not caused by D-126; the timeout was not raised (as in the close-out of 24 Nov 2026) |
+| `npm run check`, second run | **Exit 0**: typecheck, lint and Prettier pass; **133 suites, 2,247 tests passed** (before: 132 suites, 2,242 tests); 98.91 % lines overall. Jest printed its usual "worker process failed to exit gracefully" note |
+
+### D-126 — device tests
+
+P8-D126-01 … 05 (TESTING_STRATEGY.md §7.21) **not run**: they need a development or release build (Phase 10). Expo Go uses its own manifest, so testing in Expo Go cannot show them.
 
 ## Conclusion
 

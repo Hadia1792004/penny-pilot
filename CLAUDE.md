@@ -126,6 +126,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   its temporary folder; rules consistency tests (`firestoreRulesConsistency.test.ts`, text-based,
   not enforcement) and deleted-elsewhere session tests (D-123 (8)) added; emulator tests prepared,
   not set up (`TESTING_STRATEGY.md` §7.13). `npm run check` passes (132 suites, 2,242 tests).
+  **D-126 (25 Nov 2026):** `app.json` → `android.allowBackup: false` and four unused default
+  permissions blocked; the `expo-secure-store` plugin stays for its device-transfer rules
+  (`__tests__/appConfig.test.ts`). `npm run check` passes (133 suites, 2,247 tests); device tests
+  P8-D126-01 … 05 need a development or release build (Phase 10).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

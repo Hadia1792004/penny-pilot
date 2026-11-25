@@ -549,6 +549,20 @@ A development build (`expo-dev-client`) is not needed for this test.
 |---|---|---|---|
 | P8-D125-01 | D-125 (3), NFR-11 | Read Settings → About, then the Log in and Create account screens, at the default and the largest font size | The same sentence on all three, ending "…stored in Cloud Firestore, in the nam5 multi-region (United States — Central)."; nothing cut off; no mention of Doha or Qatar |
 
+### 7.21 Android backup and permissions (D-126)
+
+**Automated:** `__tests__/appConfig.test.ts`: `app.json` has `allowBackup: false`, the four blocked permissions and the bare `expo-secure-store` plugin; the plugin's rule files (cloud backup, device transfer, Android 11 and lower) include only SharedPreferences and exclude `SecureStore`. The test reads files as text; what Android does with them is checked only on a build.
+
+**On a development or release build** (Expo Go uses its own manifest, so these cannot run in Expo Go; Phase 10):
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D126-01 | D-126 (3) | `adb shell dumpsys package com.ziaships.pennypilot`: the requested permissions | `android.permission.INTERNET`; none of `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`. Any other permission the build adds is recorded with its source |
+| P8-D126-02 | D-126 (1) | The same output: the package flags | `ALLOW_BACKUP` is absent |
+| P8-D126-03 | D-126 (1) | `adb shell bmgr backupnow com.ziaships.pennypilot` | The app is reported as not eligible for backup; nothing is backed up |
+| P8-D126-04 | D-126 (3), FR-SET-05 | Settings → Export CSV, then Export JSON; share each file | Both are shared through the share sheet; no permission prompt; no error |
+| P8-D126-05 | D-126 (4) | As a guest, add a transaction; uninstall, reinstall, open the app. Then sign in with the **test** account that has synced data | After reinstalling: the first-launch Welcome, no data, signed out. After sign-in: the account's data downloads from the cloud |
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.
