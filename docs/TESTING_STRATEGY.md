@@ -486,6 +486,23 @@ Differences from a reinstall: Expo Go itself is not reinstalled — only the app
 
 **Afterwards:** the phone keeps the deleted account's file. It is never marked deleted (an Auth error is never taken as proof of a deletion, D-123 (8)) and never opened again, unreachable like a deleted account's file (D-122); recorded as observed, not as a defect. For later tests, create a new test account (the same email can be used again once the old account is deleted). P8-D123-06 stays open: it needs two phones editing at the same time.
 
+**P8-D123-06, one-phone variant (two temporary slugs): procedure approved by the student on 25 Nov 2026; not run.** Two Expo Go data areas on the same phone stand in for phones A and B (the temporary-slug method of P8-F7-03 and P8-D122-01): each slug has its own database and session, both sign in to the same **new** test account, and Claude switches the project's slug between them. Both run the current build from the project folder, so there is no worktree and no install. It checks that another phone's edit, made while A's account deletion is stopped, survives A's **Keep my account**: the restore downloads it first, and its gap-filling (`fillGaps`) only creates documents that are missing (base version 0), so it never overwrites B's edit. **Not covered:** B uploading *during* the restore itself — that interleaving needs a test hook and stays covered by `accountDeletion.test.ts` ("phone B edits while the restore runs"). A's deletion goes transactions → budgets → categories, so by step 3 X's cloud document may already be gone; B's edit then uploads over a missing or deleted document, which is the conflict the automated test checks. If the deletion is not interrupted in time the test account is deleted: only test data is lost, and the run gives no result. Never the main account.
+
+| # | Who | Steps | Expected |
+|---|---|---|---|
+| 1 | Claude, then Student | Claude sets `"slug": "hisaab-d123-06a"` in `app.json` (**temporary — never committed**). Student: `npx expo start --clear`; open; Create account with a **new** test address; verify; add two transactions, one with the note **"X"**; Sync now | Welcome first (an empty area; anything else: **stop**); then "Synced" |
+| 2 | Claude, then Student | Stop Expo; Claude sets `hisaab-d123-06b`. Student: start; open; Welcome → **Log in** with the same account; Sync now | Both transactions downloaded, X among them |
+| 3 | Claude, then Student | Stop Expo; Claude sets `hisaab-d123-06a`. Student: open; Settings → Delete account → password → Delete; switch Airplane mode **on** while "Deleting your account…" shows (as P8-D123-02) | The offline message; Settings shows "Account deletion didn't finish". "Account deleted" instead: **stop**, no result |
+| 4 | Student, then Claude | Swipe the app away; Airplane mode **off**. Stop Expo; Claude sets `hisaab-d123-06b` | — |
+| 5 | Student | Open (B): change X's note to **"X (B)"**; Sync now | "Synced" |
+| 6 | Claude, then Student | Stop Expo; Claude sets `hisaab-d123-06a`. Student: open (A, online): the card is still there; **Keep my account → Keep account** | The progress dialog; "Account kept…" |
+| 7 | Student | A: Sync now; open the transactions | "Synced"; **X reads "X (B)"**; both transactions there |
+| 8 | Claude, then Student | Stop Expo; Claude sets `hisaab-d123-06b`. Student: open (B); Sync now | **X reads "X (B)"**; the same records as A |
+| 9 | Student | Firebase console → Firestore → `users/<test uid>/transactions` | Both documents live; X's note "X (B)" |
+| 10 | Claude, then Student | Claude: `git checkout -- app.json`; `git status` clean. Student: `npx expo start --clear`; open | Slug `hisaab`; the normal app exactly as before |
+
+**Pass:** steps 3, 6, 7, 8 and 9 as expected. **Stop without a result** if step 1 does not show an empty area, or step 3 ends in "Account deleted". Limits: two data areas are not two devices and never run at the same time; B's edit comes before the restore, not during it; Airplane mode is phone-wide, so it is on only in step 3; Expo Go keeps both data areas until its storage is cleared; the test account remains afterwards, with its data restored. Recorded as "one-phone variant (two temporary slugs)".
+
 ### 7.16 Rebrand to Penny-Pilot (D-120)
 
 **Automated:** `src/theme/contrast.test.ts` (the documented ratios for the new palette, both themes), `src/theme/colors.test.ts`, `src/components/common/common.test.tsx` (a long category name hyphenates), and the route tests that show the app name.
