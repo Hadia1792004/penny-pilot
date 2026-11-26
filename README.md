@@ -1,26 +1,39 @@
-# Hisaab
+# Penny-Pilot
 
 **Every rupee, accounted for.**
 
-Hisaab is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts — with all data kept privately on your phone.
+Penny-Pilot is an offline-first personal expense tracker for Android. It helps you record daily income and expenses in Pakistani Rupees, organise them into categories, stay within monthly budgets, and understand your spending through clear charts. Your data is stored on your phone and works without an account; with an optional account it is also synced to your own cloud copy (see [Data and privacy](#data-and-privacy)).
 
-> **Project status: Phase 7 — Settings, themes and optional features is complete (merged into `main`, tagged `phase-7-complete`). Phase 8 — Accounts, cloud sync, backup and Home improvements — was approved by the supervisor on 17 November 2026 (D-97); its first tasks — Home month navigation, the sync groundwork (database migration 2), the NFR-17 loading-performance targets and measurement, and optional email accounts (sign up, sign in, sign out; Supabase — D-104, D-105; no cloud sync yet) — are complete and device-tested. On the supervisor's instruction the account and cloud provider is now **Firebase** (D-108): the email accounts have moved to Firebase in the code (roadmap F2, D-109; complete — automated checks pass and device tests P8-F2-01 – 10 passed on 20 November 2026; roadmap F3, the password limit, D-110, complete), email verification and password reset are implemented and device-tested (roadmap F4, D-111, 20 November 2026; the supervisor has not yet confirmed both are required), cloud sync (Cloud Firestore in the United States, `nam5` multi-region — D-125), backup and restore through the cloud copy, account deletion and JSON export are **implemented and device-tested** (20 November 2026; the Firestore database was created the same day) (roadmap F5–F10, D-112 … D-116, 20 November 2026, commits `ed2c29f` … `283054f`); Google and Apple sign-in are **not implemented** (D-117, D-118). Open decisions Q-P8-02, Q-P8-04 – Q-P8-06 and Q-P8-08 – Q-P8-11 are pending; Q-P8-03 is answered by D-122 (the student's decision, supervisor confirmation pending).**
-> Transactions, categories and budgets are saved in a local SQLite database: Add/Edit Transaction, Home (including the budget snapshot), the Transactions history, the category screens, Budgets and Reports (weekly and monthly charts, category breakdown) use real data; the Phase 2 sample data has been removed. Phases 1–7 are complete and merged into `main` ([Phase 1](docs/test-reports/phase-1.md), [Phase 2](docs/test-reports/phase-2.md), [Phase 3](docs/test-reports/phase-3.md), [Phase 4](docs/test-reports/phase-4.md) and [Phase 5](docs/test-reports/phase-5.md) test reports; two Phase 2 acceptance criteria accepted with documented gaps, D-51; Phase 3 device cases that need later features deferred, D-52). Phase 6: automated checks, all TC-REP device tests, the theme and font-size checks and the on-phone Diagnostics (28/28) pass ([Phase 6 test report](docs/test-reports/phase-6.md); the optional trend line is not done in Phase 6 and the narrow bar tap targets are an accepted gap, D-90). Phase 7 adds theme selection, Reset all data, CSV export and the six-month spending trend line ([Phase 7 test report](docs/test-reports/phase-7.md); automated checks, all device tests and the on-phone Diagnostics (29/29) pass). Features below are **planned** for Version 1.
+> **Project status (26 November 2026):** Phases 1–7 are complete, merged into `main` and tagged (`phase-1-complete` … `phase-7-complete`). **Phase 8** — accounts, cloud sync, backup and Home improvements — is implemented on the branch `phase-8/supabase-auth-cloud-sync` (draft pull request #15, **not merged**) and is **not yet complete**.
+>
+> - **Branding:** the app is **Penny-Pilot** (D-120); Android package `com.ziaships.pennypilot`; Expo slug `pennypilot` (D-128). Some internal names keep "hisaab" on purpose, for compatibility with existing data — for example the database file `hisaab.db` and the export format `hisaab-export`.
+> - **Accounts (optional):** create an account, log in and log out with email and password through **Firebase Authentication**, with email verification and password reset (D-108 … D-111, D-121). Google and Apple sign-in are **not implemented** (D-117, D-118).
+> - **Local storage:** every record is stored on the phone in SQLite. The guest and each account have their own database file, so their data is kept apart (D-122).
+> - **Cloud sync:** with a verified email, categories, transactions and budgets also sync with **Cloud Firestore** (United States — Central multi-region, `nam5`, D-125), automatically and with **Sync now** (D-113, D-115).
+> - **Backup, restore and account deletion:** the cloud copy is the backup — logging in again after a reinstall or on another phone restores the synced records (D-116). Deleting the account deletes its cloud copy and the Firebase account; a deletion that stops part-way can be finished or undone (D-114, D-123).
+> - **Export:** CSV (transactions) and JSON (all records) (D-94, D-116).
+> - **Checks:** `npm run check` passes (133 suites, 2,247 tests, 26 November 2026); the GitHub Actions checks passed on PR #15 at `b1a8405`. Device results are in the [Phase 8 test report](docs/test-reports/phase-8.md). On 26 November 2026, on an Expo load verified on the PC, P8-D128-01 (a new, empty data area), P8-D127-01 (Diagnostics, 32/32) and P8-D127-03 (navigation, including Home, Transactions and Settings) passed, as did the JSON part of P8-D127-02. **Reported by the student from separate phone testing on 26 November 2026** (not matched to an Expo run in the PC's logs; not yet in the test report): P8-D127-02 (CSV export), P8-D127-04 (sync with Firebase) and P8-D128-02 (restore from the cloud copy) passed, with no errors or crashes. **Still open:** reruns of several 25 November results, the two-phone tests, the development-build checks and the Firestore emulator tests.
+> - **Pending decisions:** the supervisor's answers to Q-P8-02, Q-P8-04 – Q-P8-06 and Q-P8-08 – Q-P8-11, and confirmation of Q-P8-01, Q-P8-03 and Q-P8-07. D-112 … D-128 are the student's decisions and are **not supervisor-approved**.
+>
+> **Phases 1–7 (history):** [Phase 1](docs/test-reports/phase-1.md), [Phase 2](docs/test-reports/phase-2.md), [Phase 3](docs/test-reports/phase-3.md), [Phase 4](docs/test-reports/phase-4.md) and [Phase 5](docs/test-reports/phase-5.md) test reports; two Phase 2 acceptance criteria accepted with documented gaps, D-51; Phase 3 device cases that need later features deferred, D-52. Phase 6: automated checks, all TC-REP device tests, the theme and font-size checks and the on-phone Diagnostics (28/28) pass ([Phase 6 test report](docs/test-reports/phase-6.md); the optional trend line is not done in Phase 6 and the narrow bar tap targets are an accepted gap, D-90). Phase 7 adds theme selection, Reset all data, CSV export and the six-month spending trend line ([Phase 7 test report](docs/test-reports/phase-7.md); automated checks, all device tests and the on-phone Diagnostics (29/29) pass).
 
 ---
 
-## Main features (planned for Version 1)
+## Main features (Version 1)
 
-- **Dashboard** — available balance, this month's income and expenses, budget snapshot, recent transactions.
+- **Dashboard** — available balance, the selected month's income and expenses (with month navigation), budget snapshot, recent transactions.
 - **Income and expense tracking** — add, edit, and delete transactions with amount, category, date, and note.
 - **Categories** — 13 default categories plus custom categories (create, edit, archive).
 - **Transaction history** — search, filter by type, category, and date range, and sort.
 - **Monthly budgets** — overall and per-category budgets that repeat every month, with progress bars and warnings at 80 % and 100 %. Changing a budget never alters past months.
 - **Reports** — income vs. expenses, category breakdown, weekly and monthly summaries.
 - **Themes** — Light, Dark, and System.
-- **Private and offline** — no account and no internet needed for normal use; without an account no data leaves the device (see [Data and privacy](#data-and-privacy)).
+- **Works offline, account optional** — no account and no internet needed for normal use; without an account no data leaves the device (see [Data and privacy](#data-and-privacy)).
+- **Accounts (optional, Phase 8)** — create an account, log in and log out with email and password (Firebase Authentication), with email verification and password reset. Google and Apple sign-in are not implemented.
+- **Cloud sync and backup (Phase 8)** — with a verified email, records sync with your own Cloud Firestore copy, automatically and with Sync now; logging in after a reinstall or on another phone restores them. Deleting the account deletes its cloud copy.
+- **Export** — CSV (transactions) and JSON (all records).
 
-Stretch goal: CSV export. See [docs/FEATURES.md](docs/FEATURES.md) for the full feature list and what is planned for later versions.
+The Phase 8 features are on the Phase 8 branch and not yet merged into `main`. See [docs/FEATURES.md](docs/FEATURES.md) for the full feature list and what is planned for later versions.
 
 ## Technology stack
 
@@ -32,8 +45,13 @@ Installed:
 | Language | TypeScript (strict) |
 | Navigation | Expo Router |
 | Icons | Ionicons (`@expo/vector-icons`) |
-| Fonts | Inter (`@expo-google-fonts/inter`) — Phase 2 |
-| Testing | Jest (jest-expo), React Native Testing Library |
+| Fonts | Inter (`@expo-google-fonts/inter`) |
+| Database | Expo SQLite (local; one file per profile since D-122) |
+| Forms and validation | React Hook Form + Zod |
+| Charts | react-native-gifted-charts (with react-native-svg and expo-linear-gradient) |
+| Export and sharing | expo-file-system, expo-sharing |
+| Accounts and cloud sync (Phase 8 branch) | Firebase JS SDK (Authentication, Cloud Firestore); `expo-secure-store` for the sign-in session |
+| Testing | Jest (jest-expo), React Native Testing Library; real-SQLite tests (`node:sqlite`); on-device Diagnostics self-tests |
 | Code quality | ESLint (Expo config), Prettier, GitHub Actions checks on pull requests |
 | Device testing | Physical Android phone with Expo Go |
 
@@ -41,12 +59,10 @@ Planned (installed in the phase that needs them):
 
 | Area | Technology | Phase |
 |---|---|---|
-| Database | Expo SQLite (offline, local) | 3 |
-| Forms and validation | React Hook Form + Zod | 3 |
-| Dates | date-fns | 3 |
-| Database testing | Real-SQLite tests (`node:sqlite`) and on-device self-tests | 3 |
-| Charts | react-native-gifted-charts | 6 |
-| Release build | EAS Build (APK) | 9 |
+| Firestore rules tests | Firebase emulator with `@firebase/rules-unit-testing` (prepared, not set up) | 9 |
+| Release build | EAS Build (APK) | 10 |
+
+`date-fns`, planned for Phase 3, was not needed and is not installed (D-59, D-85).
 
 Details, exact versions and justification: [docs/TECH_STACK_AND_LIBRARIES.md](docs/TECH_STACK_AND_LIBRARIES.md).
 
@@ -166,7 +182,7 @@ Optional — accounts (D-108, D-109): copy `.env.example` to `.env` and fill in 
 | 5 | Budgets | 🟢 Complete — merged into `main` (PR #9); all automated checks, device tests and the on-phone Diagnostics (28/28) passed; acceptance criteria met (TC-BUD-06 and TC-BUD-07 automated only); tagged `phase-5-complete` (`5eac156`) — [test report](docs/test-reports/phase-5.md) |
 | 6 | Reports | 🟢 Complete — merged into `main` (PR #11); all automated checks, device tests TC-REP-01–09, P6-02, P6-03 and the on-phone Diagnostics (28/28) passed; acceptance criteria met (task 6, trend line, not done; bar tap-target gap accepted — D-90); tagged `phase-6-complete` (`6f79c5f`) — [test report](docs/test-reports/phase-6.md) |
 | 7 | Settings and themes | 🟢 Complete — merged into `main` (PR #13); tasks 1–6 implemented (theme, reset, About, Diagnostics, CSV export, trend line; D-91 – D-96); all automated checks, device tests and the on-phone Diagnostics (29/29) passed; acceptance criteria met (TC-SET-07 deferred to Phase 10, D-93, D-98); tagged `phase-7-complete` (`f48c681`) — [test report](docs/test-reports/phase-7.md) |
-| 8 | Accounts, cloud sync, backup and Home improvements | 🟡 In progress — scope approved by the supervisor (D-97); task 1, Home month navigation and selected-month figures (D-100), complete (automated checks and device tests P8-01 – P8-07 passed); task 2, sync groundwork (migration 2, D-101), complete (automated checks and device tests P8-08 – P8-11 passed); task 3, NFR-17 loading-performance targets and measurement (D-102, D-103), complete (automated checks and device tests P8-12 – P8-16 passed; slowest screen load 23 ms against 300 ms); tasks 4A and 4B, email accounts (sign up, sign in, sign out; Supabase, optional — D-104, D-105), complete (automated checks and device tests TC-AUTH-01 – TC-AUTH-09 passed) — [test report](docs/test-reports/phase-8.md); task 4C (email confirmation and password reset on Supabase, D-106/D-107) not completed and superseded; **Firebase replaces Supabase (D-108)** — roadmap F0–F13: F0 (decision and documents) done, approved by the student (19 Nov 2026), F1 (clean-up of the Task 4C work) done (automated checks pass), F2 (email accounts on Firebase, D-109) complete — automated checks pass, device tests P8-F2-01 – 10 passed (20 Nov 2026), `@supabase/supabase-js` uninstalled; F3 (password limit and password-policy message, D-110) complete — automated checks pass, device test P8-F3-01 passed (20 Nov 2026); F4 (email verification and password reset, D-111) complete — automated checks pass, device tests P8-F4-01 – 07 passed (20 Nov 2026); F5 Firestore rules written, location recorded as Doha (`me-central1`) — in error, the database is in `nam5` (United States — Central multi-region, D-125), database created and the Rules Playground ownership cases passed (20 Nov 2026, D-112); F6–F10 sync, account deletion and JSON export implemented with automated checks (117 suites, 1,984 tests), device tests passed (D-113 … D-116, 20 Nov 2026); F11 Google and F12 Apple sign-in not implemented (D-117, D-118); F13 close-out in progress; D-123 account deletion recovery implemented (22 Nov 2026); device tests passed on 24 Nov 2026 except P8-D123-06 (needs a second phone, not run; its one-phone variant stopped without a result on 25 Nov 2026; 07 passed on 25 Nov 2026 as a one-phone variant, reported by the student — not supported by the PC's Expo logs; rerun pending); open decisions Q-P8-02, Q-P8-04 – Q-P8-06 and Q-P8-08 – Q-P8-11 pending; Q-P8-03 answered by D-122 (supervisor confirmation pending) |
+| 8 | Accounts, cloud sync, backup and Home improvements | 🟡 In progress — on branch `phase-8/supabase-auth-cloud-sync` (draft PR #15, **not merged**); scope approved by the supervisor (D-97). Implemented: Home month navigation (D-100), sync groundwork (D-101), loading-performance targets (D-102, D-103), email accounts on Firebase with verification and password reset (D-108 … D-111; the earlier Supabase accounts, D-104 and D-105, are superseded), Firestore rules and sync, logout and Reset rules, account deletion and its recovery, Export JSON (D-112 … D-116, D-123), the Penny-Pilot rebrand, Welcome and guest mode, profile isolation (D-120 … D-122), post-testing fixes and updates (D-124 … D-127) and the `pennypilot` slug (D-128). Google and Apple sign-in not implemented (D-117, D-118); FR-UIX-01 in part (D-119). Device results and open tests: [test report](docs/test-reports/phase-8.md). Supervisor decisions pending: Q-P8-02, Q-P8-04 – Q-P8-06, Q-P8-08 – Q-P8-11; confirmation of Q-P8-01, Q-P8-03 and Q-P8-07 |
 | 9 | Testing and fixes | ⚪ Not started (was Phase 8, D-98) |
 | 10 | Release and delivery | ⚪ Not started (was Phase 9, D-98) |
 
@@ -174,16 +190,17 @@ Plan: [docs/DEVELOPMENT_PHASES.md](docs/DEVELOPMENT_PHASES.md) · Testing: [docs
 
 ## Data and privacy
 
-**Current implementation (20 November 2026):**
+**Current implementation (26 November 2026; Phase 8 is on its branch, not yet merged):**
 
-- **Stored locally:** all data is stored on the phone, in a local SQLite database, and every screen reads it from there. Without an account nothing is sent anywhere.
+- **Stored locally:** every record is stored on the phone in local SQLite databases — one file for the guest and one for each account (D-122) — and every screen reads it from there. Without an account nothing is sent anywhere.
 - **Optional account (Firebase):** email accounts use Firebase Authentication (D-108 … D-111; device-tested on 20 November 2026). Your email and password go to Firebase (Google); the sign-in session is kept only in Android's encrypted storage. (Until 19 November 2026 the accounts used Supabase, D-104, D-105.)
 - **Cloud copy when signed in (D-112, D-113):** with a verified email, your categories, transactions and budgets are also kept in your own Cloud Firestore documents, in the **United States — Central multi-region** (`nam5`, D-125) — outside Pakistan, as Firestore has no location there. Only you can read or change them (security rules, `firestore.rules`). Deleting your account deletes the cloud copy too; the data on the phone is kept (D-114).
 - **Not encrypted:** the SQLite database is **not encrypted**. It sits in the app's private storage, but anyone with low-level access to the device (for example a rooted phone) could read it. The app stores no passwords or bank details.
 - **Backup and restore:** with an account, signing in again after a reinstall or on another phone brings the synced data back (FR-BAK-01, D-116). **Without an account, uninstalling the app deletes all data.** Changes not yet synced are lost on uninstall. Before a database upgrade the app keeps a copy of the database next to it (also **not encrypted**; Reset all data deletes it); it is in the same private storage, so uninstalling removes it too. Export JSON and Export CSV save a copy you can keep, but the app cannot import them.
 - **Internet:** the app does **not** need an internet connection for normal use; signing in, verification, password reset, sync and account deletion do. During development only, running the app through Expo Go requires the phone to connect to the development server on the PC (same Wi-Fi network, a hotspot, or an Expo tunnel).
+- **Development in Expo Go:** Expo Go keeps the app's data under its Expo slug. Since D-128 that is `pennypilot`; data saved earlier under `hisaab` stays in a separate area and is not moved. Only an account's synced records come back through Firebase; guest data and unsynced changes do not.
 
-**Phase 8 accounts and sync — implemented on the Phase 8 branch, not yet merged:** on the supervisor's instruction Firebase replaced Supabase (D-108). With a verified email, Cloud Firestore keeps a per-user cloud copy for sync, and for restore on a reinstalled or second phone (D-113, D-116). The account stays optional and the app keeps working offline; the phone's SQLite database stays the main store, with one file per profile (D-122). Google and Apple sign-in are not implemented (D-117, D-118). Details, and the decisions still pending, are in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) (D-108 … D-125) and [docs/DEVELOPMENT_PHASES.md](docs/DEVELOPMENT_PHASES.md) (roadmap F0–F13).
+**Phase 8 accounts and sync — implemented on the Phase 8 branch, not yet merged:** on the supervisor's instruction Firebase replaced Supabase (D-108). With a verified email, Cloud Firestore keeps a per-user cloud copy for sync, and for restore on a reinstalled or second phone (D-113, D-116). The account stays optional and the app keeps working offline; the phone's SQLite database stays the main store, with one file per profile (D-122). Google and Apple sign-in are not implemented (D-117, D-118). Details, and the decisions still pending, are in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) (D-108 … D-128) and [docs/DEVELOPMENT_PHASES.md](docs/DEVELOPMENT_PHASES.md) (roadmap F0–F13).
 
 ## Future improvements
 
