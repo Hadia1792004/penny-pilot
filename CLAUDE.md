@@ -114,7 +114,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   Device tests P8-D123-01 … 05, 08 and 09 passed on 24 November 2026 (reported by the student);
   **06 not run** (needs a second phone; its one-phone variant was stopped without a result on
   25 Nov 2026); 07 passed on 25 Nov 2026 as the one-phone variant
-  (Firebase console, test account; `TESTING_STRATEGY.md` §7.15).
+  (Firebase console, test account; `TESTING_STRATEGY.md` §7.15) — reported by the student; not
+  supported by the PC's Expo logs; rerun pending (note of 26 Nov 2026).
   **D-124 (23 Nov 2026):** post-device-testing fixes — `penny-pilot-…` export names, largest-font
   layout (tab bar, category grid, list rows), one account-data text, separate Log in and Create
   account screens, Resend toast, account card. `npm run check` passes (129 suites, 2,229 tests);
@@ -143,6 +144,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   **P8-D122-01 (Welcome note) passed on 25 Nov 2026 as a one-phone variant** (old build `22ec447`
   in a temporary worktree, temporary slug, new test account; migration 4 ran on a device;
   P8-D122-08 then passed with a second variant, slug `hisaab-d122-08`); `TESTING_STRATEGY.md` §7.18.
+  **Note (26 Nov 2026):** these 25 Nov results (P8-D127-01 … 04, P8-F7-03, P8-D123-07,
+  P8-D122-01, P8-D122-08), reported by the student, are not supported by the PC's Expo logs —
+  no `expo start` that day before 15:09:42; rerun pending (`docs/test-reports/phase-8.md`, "25 November 2026 results and
+  the Expo logs").
   **D-128 (26 Nov 2026):** Expo slug `hisaab` → `pennypilot` (supersedes D-120 (5) for the slug
   only; every other legacy identifier kept). The old `hisaab` Expo Go data area stays separate;
   only synced account records return through Firebase. Not committed; device checks P8-D128-01
