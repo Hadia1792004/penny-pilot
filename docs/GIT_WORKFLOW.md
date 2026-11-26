@@ -9,7 +9,7 @@
 
 | Item | Value |
 |---|---|
-| Name | `hisaab-expense-tracker` |
+| Name | `penny-pilot` (`Hadia1792004/penny-pilot`) — renamed from `hisaab-expense-tracker`; GitHub redirects the old name, which must not be reused for a new repository |
 | Description | Offline-first personal expense tracker for Android, built with React Native, Expo, TypeScript and SQLite. |
 | Topics (tags) | `react-native`, `expo`, `typescript`, `sqlite`, `android`, `expense-tracker`, `personal-finance` |
 | Default branch | `main` |
@@ -99,6 +99,8 @@ Each phase pull request includes: summary, requirement IDs covered, test results
    ```
 
 ### 6.2 Create the repository on GitHub
+
+> **History (Phase 0 set-up, done once):** §6.2 and §6.3 record how the repository was first created, under its original name `hisaab-expense-tracker`. It is now `penny-pilot` (§1); a new clone uses `git clone https://github.com/Hadia1792004/penny-pilot.git`.
 
 1. GitHub → **New repository**.
 2. Name `hisaab-expense-tracker`; paste the description from §1.

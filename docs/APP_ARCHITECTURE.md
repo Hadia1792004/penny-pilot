@@ -42,7 +42,7 @@ Dotted arrows show **cross-cutting helpers** used by a layer; they are not extra
 ## 2. Folder structure (planned)
 
 ```
-hisaab-expense-tracker/
+penny-pilot/
 ├── app/                          # Expo Router screens (see UI_UX_AND_BRANDING.md §4.3)
 ├── assets/                       # App icon, adaptive icon, splash image
 ├── src/

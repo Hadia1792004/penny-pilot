@@ -63,7 +63,7 @@ _Screenshots will be added when the screens are implemented and tested on a real
 Current (Phase 1):
 
 ```
-hisaab-expense-tracker/
+penny-pilot/
 ├── app/                        Expo Router routes (each file is a screen)
 │   ├── _layout.tsx             Root stack + navigation theme
 │   ├── (tabs)/
@@ -128,8 +128,8 @@ Prerequisites:
 - The phone and PC on the same Wi-Fi network (or the PC on the phone's hotspot)
 
 ```bash
-git clone <repository-url>
-cd hisaab-expense-tracker
+git clone https://github.com/Hadia1792004/penny-pilot.git
+cd penny-pilot
 npm install
 npm start                   # then scan the QR code with Expo Go
 ```
