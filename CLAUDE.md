@@ -146,8 +146,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   P8-D122-08 then passed with a second variant, slug `hisaab-d122-08`); `TESTING_STRATEGY.md` §7.18.
   **Note (26 Nov 2026):** these 25 Nov results (P8-D127-01 … 04, P8-F7-03, P8-D123-07,
   P8-D122-01, P8-D122-08), reported by the student, are not supported by the PC's Expo logs —
-  no `expo start` that day before 15:09:42; rerun pending (`docs/test-reports/phase-8.md`, "25 November 2026 results and
-  the Expo logs").
+  no `expo start` that day before 15:09:42 (`docs/test-reports/phase-8.md`, "25 November 2026
+  results and the Expo logs"). P8-D127-01 … 04 were rerun on 26 Nov 2026 (below); the reruns of
+  P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 are pending.
   **D-128 (26 Nov 2026):** Expo slug `hisaab` → `pennypilot` (supersedes D-120 (5) for the slug
   only; every other legacy identifier kept). The old `hisaab` Expo Go data area stays separate;
   only synced account records return through Firebase (commits `cd513b4`, `48e6a4b`).
@@ -156,6 +157,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   from separate phone testing (26 Nov 2026; not matched to an Expo run in the PC's logs):**
   P8-D127-02's CSV part, P8-D127-04 and P8-D128-02 passed
   (`docs/test-reports/phase-8.md`, "D-127 — device checks rerun"; `TESTING_STRATEGY.md` §7.23).
+  **Close-out review (26 Nov 2026): Phase 8 not complete — blocked** on the supervisor's approval
+  of the excluded requirements (Google and Apple sign-in, FR-UIX-01 in part) and on the open
+  device tests (`docs/test-reports/phase-8.md`, "Conclusion"). PR #15 stays a draft; no
+  `phase-8-complete` tag.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
