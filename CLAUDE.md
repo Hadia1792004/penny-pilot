@@ -142,6 +142,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   **P8-D122-01 (Welcome note) passed on 25 Nov 2026 as a one-phone variant** (old build `22ec447`
   in a temporary worktree, temporary slug, new test account; migration 4 ran on a device;
   P8-D122-08 then passed with a second variant, slug `hisaab-d122-08`); `TESTING_STRATEGY.md` §7.18.
+  **D-128 (26 Nov 2026):** Expo slug `hisaab` → `pennypilot` (supersedes D-120 (5) for the slug
+  only; every other legacy identifier kept). The old `hisaab` Expo Go data area stays separate;
+  only synced account records return through Firebase. Not committed; device checks P8-D128-01
+  and 02 not run (`TESTING_STRATEGY.md` §7.23).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

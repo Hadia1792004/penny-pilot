@@ -315,7 +315,7 @@ Run by the student on one Android phone (Expo Go) on 24 November 2026: the perso
 | P8-D120-01 | Open Home, Settings, About, Account, Delete account (test account) and, after Log out, Welcome | "Penny-Pilot" wherever the app's name appears; "Hisaab" in none of the app's texts | **Pass** |
 | P8-D120-02 | Light and Dark theme: Home, Transactions, Budgets, Reports, Settings, a dialog and a toast | The navy and amber palette; amounts, buttons, chips and captions readable; nothing faint | **Pass** |
 | P8-D120-03 | Manage Categories and the Add Transaction category grid, with a long name (e.g. "Transportation"), at the default and the largest font size | A long name breaks with a hyphen or fits; never split mid-word without one | **Pass** |
-| P8-D120-04 | After installing this build over the previous one: the data, the theme, the signed-in account; Export CSV and Export JSON | Data, theme and sign-in unchanged (the slug is kept, so Expo Go keeps the data); file names `penny-pilot-transactions-*.csv` and `penny-pilot-data-*.json` (renamed by D-124; the contents are unchanged) | **Pass**, current state only: the upgrade itself (23 Nov 2026) was not observed as a test; the file names passed in P8-D124-01 |
+| P8-D120-04 | After installing this build over the previous one: the data, the theme, the signed-in account; Export CSV and Export JSON | Data, theme and sign-in unchanged (the slug is kept, so Expo Go keeps the data); file names `penny-pilot-transactions-*.csv` and `penny-pilot-data-*.json` (renamed by D-124; the contents are unchanged) | **Pass**, current state only: the upgrade itself (23 Nov 2026) was not observed as a test; the file names passed in P8-D124-01. *Note (26 Nov 2026): the "slug is kept" expectation is superseded by D-128 (slug `pennypilot`); this result stays as recorded* |
 | P8-D120-05 | **Development or release build only (Phase 10):** launcher icon, adaptive icon, splash in both themes, the installed package | The supplied coin logo; splash on navy `#0A1230` in both themes; package `com.ziaships.pennypilot` | **Not run**: needs a development or release build (Phase 10) |
 
 ## D-121 — Welcome with accounts, guest mode and Log out
@@ -513,7 +513,7 @@ Regression test: `__tests__/db/expoSqliteMock.test.ts` (2 cases). With the old s
 | `npx expo export --platform android --clear` | Exit 0; 1,677 modules; Hermes bundle 6.3 MB; **no Supabase code**. `@firebase/analytics`, `messaging`, `performance` and `grpc` occur only as names in Firebase's library-name table and in a Firestore settings message, not as modules |
 | Secrets in tracked files | None. The matches are the made-up fixtures of the service-account refusal tests, the warning in `.env.example` and Decision Log text; `.env` is git-ignored |
 | Code rules (CLAUDE.md §5) | No `console.log`; every `console.error` behind `__DEV__`; no `fontWeight` on text, bare `Text`, `any` or `@ts-ignore` in app code; Diagnostics redirects to Home outside `__DEV__` |
-| Legacy identifiers and branding | Kept: slug `hisaab`, `hisaab.db`, `hisaab-guest.db`, the format `hisaab-export` with `app.name` "Hisaab"; exports are named `penny-pilot-…`; no other "Hisaab" in user-facing code |
+| Legacy identifiers and branding | Kept: slug `hisaab`, `hisaab.db`, `hisaab-guest.db`, the format `hisaab-export` with `app.name` "Hisaab"; exports are named `penny-pilot-…`; no other "Hisaab" in user-facing code. *Note (26 Nov 2026): the slug is `pennypilot` since D-128; the other kept names are unchanged* |
 
 ### Close-out: release configuration (review only; nothing changed)
 
@@ -694,6 +694,20 @@ The first variant checked a held record that was never uploaded, so the special 
 **Results:** **P8-D122-08: Pass** (second one-phone variant, old build `22ec447`, temporary slug `hisaab-d122-08`): the Settings count, the caption, both delete dialogs and both toasts, and in the console that neither the edit nor the deletion of a held record uploaded and that a never-uploaded held record never reached the cloud. **P8-D122-11, the held-record part: Pass** (step 8). All reported by the student on 25 November 2026; **the exact dialog and toast texts seen were not reported**, only that each matched the expected text given in the steps.
 
 **Limits:** the console check found T-up and T-new by their notes; T-up's older copy stays in the test account's cloud copy, as the dialog says; Expo Go keeps the `hisaab-d122-08` data area until its storage is cleared.
+
+## D-128 — Expo slug `pennypilot` (26 November 2026)
+
+The student approved changing the permanent Expo slug from `hisaab` to `pennypilot` (PROJECT_CONTEXT.md D-128), superseding D-120 (5) for the slug only. Only `"slug"` in `app.json` changed; the SQLite file names, the other legacy identifiers, the Android package, the Firebase configuration and the rest of `app.json` are unchanged. No app data was migrated, copied, cleared or deleted. The old `hisaab` Expo Go data area stays separate; only an account's synced records can come back through Firebase, and guest data, held records and unsynced changes must not be assumed recoverable that way. Earlier results that mention the slug `hisaab` stay as recorded.
+
+### D-128 — automated checks (executed on the PC, 26 November 2026)
+
+| Check | Result |
+|---|---|
+| `npm run check` | **Exit 0**: typecheck, lint and Prettier pass; **133 suites, 2,247 tests passed** (unchanged; no code changed); 98.91 % lines |
+
+### D-128 — device checks
+
+P8-D128-01 and 02 (TESTING_STRATEGY.md §7.23) **not run**.
 
 ## Conclusion
 
