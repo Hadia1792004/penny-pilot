@@ -599,6 +599,29 @@ Run by the student in Expo Go after the update (TESTING_STRATEGY.md §7.22). *No
 | P8-D127-03 | Welcome → Continue without account → Home; all five tabs; Add Transaction and Android Back; a transaction, a category and Log in, Back from each; Home month buttons and swipe | Each screen opens; Back always returns within the app; tabs and month switching as before | **Pass** — reported by the student on 25 November 2026 |
 | P8-D127-04 | Log in with the **test** account; Settings → Sync now | The sync status reaches "Synced"; no error | **Pass** — reported by the student on 25 November 2026 |
 
+### D-127 — device checks rerun (26 November 2026, verified Expo load)
+
+Run by the student in Expo Go on the guest profile of the new `pennypilot` data area (D-128). Evidence on the PC (Expo event log `17436-mwxgkv8v-mktxou`; times local): `expo start --clear` from `D:\Penny-Pilot\penny-pilot` at 16:17:52; the server's manifest checked by Claude at 16:18:52 (`"slug":"pennypilot"`); the phone (`10.159.57.167`) loaded the app at 16:24:36 and the Android bundle finished at 16:25:30 (1,834 modules); a reload from the same server at 16:42:50 (manifest and bundle). No app error or warning in the log. What the phone showed is the student's report.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| P8-D127-01 | Settings → Diagnostics → Run self-tests | Every check passes, the same number as before the update | **Pass** — reported by the student: 32/32, the number of the current self-tests (DEV-01 … DEV-19 with AC-01 … AC-13). The 25 November 2026 run did not note a number |
+| P8-D127-02 | Settings → Export CSV, then Export JSON; share each | Both files are shared through the share sheet; no error | **Pass in part** — reported by the student: Export JSON shared, no error. Export CSV showed "No transactions to export." (correct for a profile without transactions, D-94), so the CSV share is **not yet tested**; planned after logging in with the test account |
+| P8-D127-03 | See the parts below | Each screen opens; Back always returns within the app | **Pass in part** — see below |
+| P8-D127-04 | Log in with the **test** account; Settings → Sync now | "Synced"; no error | **Not run yet** |
+
+| Part of P8-D127-03 | Result |
+|---|---|
+| Welcome → Continue without account → Home | **Pass** — reported by the student |
+| All five tabs open | **Pass** — reported by the student |
+| The Add button opens Add Transaction; Android Back returns to Home | **Pass** — reported by the student |
+| A category opens; Back returns | **Pass** — reported by the student |
+| A transaction opens; Back returns | **Reported as passed; needs clarification**: the guest profile had no transactions when Export CSV was tried earlier in this run ("No transactions to export."), and whether a transaction was added before this step is not reported |
+| Log in opens; Back returns to Settings | **Pass** — reported by the student (about 16:50, on the app loaded at 16:42:50; the phone was not connected to the server then, so the log could not show errors) |
+| Home: month buttons in both directions, and swiping left and right | **Pass** — reported by the student |
+
+**Result of P8-D127-03: Pass in part** — one part open (a transaction). **Rerun so far:** P8-D127-01 Pass; P8-D127-02 and 03 Pass in part; P8-D127-04 not run. The 25 November 2026 results above stay as recorded.
+
 ## P8-F7-03 — reinstall restore, one-phone variant (25 November 2026)
 
 P8-F7-03 had not been repeated on the D-122 code: on the only phone, clearing Expo Go's storage would erase all local data. The student approved the one-phone variant (TESTING_STRATEGY.md §7.14, `135a4cd`): a temporary slug gives the app an empty Expo Go data area, the state after a reinstall, while the real data stays under `hisaab`. The test account was used; the main account's cloud copy was not involved. On the empty area the account opens a new `hisaab-account-<uid>.db`, filled by download (D-122). Requirements: FR-SYNC-03, FR-SYNC-04 (reinstall part), FR-BAK-01.
@@ -739,7 +762,12 @@ The student approved changing the permanent Expo slug from `hisaab` to `pennypil
 
 ### D-128 — device checks
 
-P8-D128-01 and 02 (TESTING_STRATEGY.md §7.23) **not run**.
+Run by the student on 26 November 2026 in Expo Go, on the verified load described in "D-127 — device checks rerun" (the server's manifest `"slug":"pennypilot"`, `"scopeKey":"@anonymous/pennypilot-770ff423-…"` at 16:18:52; the phone's load at 16:24:36; the Android bundle at 16:25:30). Expo Go was force-stopped before connecting, so no earlier copy of the app was in use.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| P8-D128-01 | Before opening, the slug the server serves is `pennypilot`; open the app in Expo Go | Welcome (a new, empty data area), the system theme, no signed-in account | **Pass** — reported by the student: Welcome first; Settings shows Log in / Create account; Theme shows "System" |
+| P8-D128-02 | Welcome → Log in with the **test** account; wait for the automatic sync; Sync now | "Synced"; the test account's synced records appear; nothing from the `hisaab` area's guest data or held records | **Not run yet** |
 
 ## Conclusion
 
