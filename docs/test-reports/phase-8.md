@@ -607,7 +607,7 @@ Run by the student in Expo Go on the guest profile of the new `pennypilot` data 
 |---|---|---|---|
 | P8-D127-01 | Settings → Diagnostics → Run self-tests | Every check passes, the same number as before the update | **Pass** — reported by the student: 32/32, the number of the current self-tests (DEV-01 … DEV-19 with AC-01 … AC-13). The 25 November 2026 run did not note a number |
 | P8-D127-02 | Settings → Export CSV, then Export JSON; share each | Both files are shared through the share sheet; no error | **Pass in part** — reported by the student: Export JSON shared, no error. Export CSV showed "No transactions to export." (correct for a profile without transactions, D-94), so the CSV share is **not yet tested**; planned after logging in with the test account |
-| P8-D127-03 | See the parts below | Each screen opens; Back always returns within the app | **Pass in part** — see below |
+| P8-D127-03 | See the parts below | Each screen opens; Back always returns within the app | **Pass** — see below |
 | P8-D127-04 | Log in with the **test** account; Settings → Sync now | "Synced"; no error | **Not run yet** |
 
 | Part of P8-D127-03 | Result |
@@ -615,12 +615,12 @@ Run by the student in Expo Go on the guest profile of the new `pennypilot` data 
 | Welcome → Continue without account → Home | **Pass** — reported by the student |
 | All five tabs open | **Pass** — reported by the student |
 | The Add button opens Add Transaction; Android Back returns to Home | **Pass** — reported by the student |
-| A category opens; Back returns | **Pass** — reported by the student |
-| A transaction opens; Back returns | **Reported as passed; needs clarification**: the guest profile had no transactions when Export CSV was tried earlier in this run ("No transactions to export."), and whether a transaction was added before this step is not reported |
+| A category opens (one category's own screen); Back returns | **Pass** — reported by the student |
+| A transaction opens; Back returns | **Pass** — reported by the student, who added a transaction in this guest profile first (it had none when Export CSV was tried earlier in this run: "No transactions to export.") |
 | Log in opens; Back returns to Settings | **Pass** — reported by the student (about 16:50, on the app loaded at 16:42:50; the phone was not connected to the server then, so the log could not show errors) |
 | Home: month buttons in both directions, and swiping left and right | **Pass** — reported by the student |
 
-**Result of P8-D127-03: Pass in part** — one part open (a transaction). **Rerun so far:** P8-D127-01 Pass; P8-D127-02 and 03 Pass in part; P8-D127-04 not run. The 25 November 2026 results above stay as recorded.
+**Result of P8-D127-03: Pass.** **Rerun so far:** P8-D127-01 and 03 Pass; P8-D127-02 Pass in part (the CSV share not yet tested; the guest profile now holds the transaction added for P8-D127-03); P8-D127-04 not run. The 25 November 2026 results above stay as recorded.
 
 ## P8-F7-03 — reinstall restore, one-phone variant (25 November 2026)
 

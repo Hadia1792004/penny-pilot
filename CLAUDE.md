@@ -151,9 +151,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   **D-128 (26 Nov 2026):** Expo slug `hisaab` → `pennypilot` (supersedes D-120 (5) for the slug
   only; every other legacy identifier kept). The old `hisaab` Expo Go data area stays separate;
   only synced account records return through Firebase (commits `cd513b4`, `48e6a4b`).
-  **Rerun on a verified Expo load (26 Nov 2026, reported by the student):** P8-D128-01 and
-  P8-D127-01 (32/32) passed; P8-D127-02 and 03 passed in part (the CSV share untested; "a
-  transaction opens" needs clarification); P8-D127-04 and P8-D128-02 not run
+  **Rerun on a verified Expo load (26 Nov 2026, reported by the student):** P8-D128-01,
+  P8-D127-01 (32/32) and P8-D127-03 passed; P8-D127-02 passed in part (the CSV share untested);
+  P8-D127-04 and P8-D128-02 not run
   (`docs/test-reports/phase-8.md`, "D-127 — device checks rerun"; `TESTING_STRATEGY.md` §7.23).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
