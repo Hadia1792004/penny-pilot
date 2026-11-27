@@ -165,7 +165,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   58.1.0, `expo-file-system` 58.0.15, `expo-router` 58.0.33, `expo-sharing` 58.0.24,
   `expo-splash-screen` 58.0.15, `jest-expo` 58.0.16 (`TECH_STACK_AND_LIBRARIES.md` §7.9; the added
   `expo-sharing` plugin entry not kept). `expo-doctor` 20/20; `npm run check` passes (133 suites,
-  2,247 tests). Device checks (reported by the student): P8-D129-01 (32/32), 02, 03 and 05 passed;
+  2,247 tests); CI on PR #15 passes (run `45959716795` on `ce03bfb`). Device checks (reported by the student): P8-D129-01 (32/32), 02, 03 and 05 passed;
   **04 completed with an issue** (Welcome once stuck showing only "Penny-Pilot"); **open defect:**
   the Reports trend chart error `Cannot add new property 'isActiveClone'` (cause not established;
   `docs/test-reports/phase-8.md`, "D-129").

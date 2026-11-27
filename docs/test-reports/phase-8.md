@@ -802,6 +802,7 @@ The PR #15 CI run on `593e4ec` (27 November 2026) failed at `expo-doctor@1.21.6`
 | `npm run check` | **Exit 0**: typecheck, lint and Prettier pass; **133 suites, 2,247 tests passed** (unchanged); coverage 97.69 % statements, 91.12 % branches, 97.92 % functions, 98.91 % lines (unchanged) |
 | `npx expo export --platform android --clear` | Exit 0; 1,676 modules (1,677 for D-127; the difference is not identified); Hermes bundle 6,568,234 bytes (6.26 MiB; the CLI prints "6.6MB"); no `@supabase/` or `@grpc/` code |
 | `npm audit --package-lock-only` | 31 findings (27 moderate, 4 high, 0 critical) — the same as before the update; the 4 high are the `@grpc/grpc-js` chain (`firebase`, `@firebase/firestore`, `@firebase/firestore-compat`, `@grpc/grpc-js`); no `audit fix` |
+| GitHub Actions on PR #15 (after the push of `3db7fc9` and `ce03bfb`) | **Pass** — run `45959716795` (workflow "Checks", attempt 1) on `ce03bfb`, 12:37:16–12:40:07: `npm ci`, `npm run check` and `npx --yes expo-doctor@1.21.6` all succeeded (the run on `593e4ec` that morning had failed at `expo-doctor`, 19/20) |
 
 *Corrections to the proposal of 27 November 2026:* `expo-modules-cli` 0.5.0 was already in the lockfile, so **no package was added**; one was removed, `@react-native-masked-view/masked-view` 0.3.2 (unused). The lockfile has 22 changed entries (TECH_STACK_AND_LIBRARIES.md §7.9).
 
@@ -831,7 +832,7 @@ ERROR [TypeError: Cannot add new property 'isActiveClone']
 
 `gifted-charts-core` 0.1.83 copies the chart data by writing a marker property onto each object; the `data` from `TrendLineChart.tsx` holds `labelTextStyle` (`typography.caption` and a `{ color }` object), and at the fourth level an object that does not accept new properties makes it throw. The app's code freezes nothing; `react-native-gifted-charts` 1.4.81 and `gifted-charts-core` were not changed by D-129; Jest does not reproduce it. **Not established:** what the Reports tab showed on the phone, and whether D-129 introduced the error or it existed with the D-127 versions. Not fixed; no app code was changed.
 
-**Result:** automated checks pass; P8-D129-01, 02, 03 and 05 passed (reported by the student); **P8-D129-04 completed with an issue**; one open defect (the trend chart error). One phone only; no second-device testing. D-129 is implemented (commit `3db7fc9`).
+**Result:** automated checks pass, and CI on PR #15 passes; P8-D129-01, 02, 03 and 05 passed (reported by the student); **P8-D129-04 completed with an issue**; one open defect (the trend chart error). One phone only; no second-device testing. D-129 is implemented (commit `3db7fc9`).
 
 ## Conclusion
 
