@@ -769,6 +769,26 @@ P8-D128-01 was run by the student on 26 November 2026 in Expo Go, on the verifie
 | P8-D128-01 | Before opening, the slug the server serves is `pennypilot`; open the app in Expo Go | Welcome (a new, empty data area), the system theme, no signed-in account | **Pass** — reported by the student: Welcome first; Settings shows Log in / Create account; Theme shows "System" |
 | P8-D128-02 | Welcome → Log in with the **test** account; wait for the automatic sync; Sync now | "Synced"; the test account's synced records appear; nothing from the `hisaab` area's guest data or held records | **Pass** — reported by the student from separate physical Android phone testing on 26 November 2026, not matched to an Expo run in the PC's logs (student-reported device evidence, not PC-log-verified): the app was in the Penny-Pilot (`pennypilot`) area; the records synced earlier were restored; the guest-data and local-only (held-record) behaviour were both checked, as expected |
 
+## P8-F7-03 — reinstall restore rerun, one-phone variant, stopped without a result (27 November 2026)
+
+The rerun of the one-phone variant (TESTING_STRATEGY.md §7.14, slug `hisaab-f7-03`) was approved by the student on 27 November 2026 (option A: the documented slug, with step 3 checking that the area is empty) and started following the checks of 26 November 2026 (see "25 November 2026 results and the Expo logs"). It was stopped at step 3 because no Expo server for the temporary slug could be found on the PC; the record below comes from the Claude Code session and Expo CLI's event log (`%LOCALAPPDATA%\Temp\event-log`; times local, UTC+5). **Not run:** steps 3–6 and 8 — the phone did not open the `hisaab-f7-03` area, and there is no result.
+
+| # | Step | Evidence | Outcome |
+|---|---|---|---|
+| 0 | Before starting (Claude): `git status` clean; `npx expo config --type public` → `slug: 'pennypilot'`; no Node process | Session checks | Done |
+| 1 | Normal app (`pennypilot`): test account's data prepared, Sync now, Export JSON kept off the phone, Home's figures noted, log out; Expo stopped (student) | One `expo start --lan` in the project folder at 10:58:33; manifest served to Expo Go three times, 11:11:50–11:12:45, with three Android bundles; server stopped 11:21:26. `app.json` held `pennypilot` throughout; the log does not record the manifest's slug | **Done** — reported by the student; the counts and Home's figures were not reported |
+| 2 | Slug `hisaab-f7-03` set in `app.json` (Claude; not committed) | No Node process before the change; only line 4 changed; `npx expo config --type public` → `slug: 'hisaab-f7-03'` at 11:24:59 | Done |
+| 3 | `npx expo start --clear`; check the served manifest before opening the app | Reported started four times (11:25 … 11:27). At 11:25:25, 11:26:21, 11:26:54 and 11:27:37 Claude found no `node.exe`, nothing listening on ports 8080–8090 and no answer from `http://localhost:8081`; the last check was repeated outside Claude Code's sandbox at 11:27:48 with the same result. The event log has no `expo start` after 10:58:33 — the only newer entries are Claude's `expo config` checks at 11:24:08 and 11:24:52 | **Stopped** — no server serving `hisaab-f7-03` was found; the phone was asked not to open the app |
+| 4–6 | Log in, sync, compare, log out | — | **Not run** |
+| 7 | `git checkout -- app.json` (Claude, 11:28:15) | `git status` clean; `app.json:4` and `npx expo config --type public` → `pennypilot` | Done |
+| 8 | Open the normal app | Not needed: no server ran while the temporary slug was set | **Not run** |
+
+**Result: none** — stopped without a result. P8-F7-03 on the current code stays **rerun pending**; the 25 November 2026 entry stays as recorded.
+
+**Left over:** nothing new. The temporary slug was never committed and no server served it, so today's run created no `hisaab-f7-03` data on the phone; whatever that area held before (see the 25 November 2026 entry) is unchanged. No Firebase or cloud records were changed by Claude.
+
+**For a rerun:** start Expo in the project folder on this PC (`D:\Penny-Pilot\penny-pilot`) and share the terminal's folder line and "Metro waiting on …" address; open the app only after the served manifest shows `hisaab-f7-03`.
+
 ## Conclusion
 
 **Phase 8 close-out review (26 November 2026): not complete — blocked.** Automated checks pass (`npm run check`: 133 suites, 2,247 tests; `npx expo-doctor@1.21.6`: 20/20; GitHub Actions on PR #15). The acceptance criteria (DEVELOPMENT_PHASES.md, Phase 8):
@@ -777,7 +797,7 @@ P8-D128-01 was run by the student on 26 November 2026 in Expo Go, on the verifie
 |---|---|
 | Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02, D-117) and Apple sign-in (FR-AUTH-03, D-118) are not implemented and FR-UIX-01 is done in part (D-119); none of these exclusions is approved by the supervisor (Q-P8-09, Q-P8-10). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-128 |
 | No data loss in migration, sync, restore, logout or account deletion tests | Met in the tests that ran (automated tests; device tests reported by the student) |
-| `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests **not complete**: reruns of P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 (no rerun result reported); P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
+| `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests **not complete**: reruns of P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 (no rerun result reported; the P8-F7-03 rerun of 27 Nov 2026 was stopped at step 3 without a result); P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
 
 The tag `phase-8-complete` is not created and PR #15 is not merged until these are settled and the student confirms (CLAUDE.md §10, §11).
 
