@@ -73,6 +73,18 @@ jest.mock('@/features/sync/services/firestoreCloudStore', () => {
   return { store, createFirestoreCloudStore: () => store };
 });
 
+/** Home's data hook, wrapped so a test can tell whether Home mounted (P8-D129-04). */
+jest.mock('@/features/transactions/hooks/useDashboard', () => {
+  const actual = jest.requireActual<typeof import('@/features/transactions/hooks/useDashboard')>(
+    '@/features/transactions/hooks/useDashboard',
+  );
+  return { ...actual, useDashboard: jest.fn(actual.useDashboard) };
+});
+
+const mockUseDashboard = jest.requireMock<{ useDashboard: jest.Mock }>(
+  '@/features/transactions/hooks/useDashboard',
+).useDashboard;
+
 const mockCloud = jest.requireMock<{ cloud: { enabled: boolean } }>(
   '@/features/sync/services/firestoreClient',
 ).cloud;
@@ -264,6 +276,38 @@ describe('Settings → Account', () => {
     await expect(db.getAll('SELECT * FROM categories ORDER BY id')).resolves.toEqual(
       categoriesBefore,
     );
+  });
+
+  // P8-D129-04: after Log out, Welcome must replace Settings without Home showing first (D-121).
+  describe.each([
+    ['after continuing as the guest (Welcome flag set)', true],
+    ['after logging in from Welcome (flag not set)', false],
+  ])('logging out %s', (_case, onboarded) => {
+    it('opens Welcome without mounting Home first', async () => {
+      mockState.account = VERIFIED;
+      await renderApp({ initialUrl: '/settings', onboarded });
+      await screen.findByText(EMAIL);
+      const homeRendersBefore = mockUseDashboard.mock.calls.length;
+
+      await press('Log out');
+      const confirm = screen.getAllByRole('button', { name: 'Log out' }).at(-1);
+      if (!confirm) throw new Error('No Log out button in the dialog');
+      await act(async () => {
+        await fireEvent.press(confirm);
+      });
+
+      expect(
+        await screen.findByRole('button', { name: 'Continue without account' }),
+      ).toBeOnTheScreen();
+      expect(await screen.findByText('Logged out')).toBeOnTheScreen();
+      expect(screen).toHavePathname('/welcome');
+      expect(mockUseDashboard.mock.calls.length).toBe(homeRendersBefore);
+
+      // The spy does see Home: continuing as the guest mounts it.
+      await press('Continue without account');
+      await screen.findByText('Income and expenses');
+      expect(mockUseDashboard.mock.calls.length).toBeGreaterThan(homeRendersBefore);
+    });
   });
 });
 
