@@ -167,7 +167,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   `expo-sharing` plugin entry not kept). `expo-doctor` 20/20; `npm run check` passes (133 suites,
   2,247 tests); CI on PR #15 passes (run `45959716795` on `ce03bfb`). Device checks (reported by the student): P8-D129-01 (32/32), 02, 03 and 05 passed;
   **04 completed with an issue** (Welcome once stuck showing only "Penny-Pilot"); **open defect:**
-  the Reports trend chart error `Cannot add new property 'isActiveClone'` (cause not established;
+  the Reports trend chart error `Cannot add new property 'isActiveClone'` (not reproduced in a
+  later device check; cause not established;
   `docs/test-reports/phase-8.md`, "D-129").
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`

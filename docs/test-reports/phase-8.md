@@ -834,6 +834,18 @@ ERROR [TypeError: Cannot add new property 'isActiveClone']
 
 **Result:** automated checks pass, and CI on PR #15 passes; P8-D129-01, 02, 03 and 05 passed (reported by the student); **P8-D129-04 completed with an issue**; one open defect (the trend chart error). One phone only; no second-device testing. D-129 is implemented (commit `3db7fc9`).
 
+## Trend chart error — check on D-129 (27 November 2026)
+
+The rollback test for the Reports trend chart error found during the D-129 device checks (see "D-129") was approved by the student. Step A repeats the steps on the D-129 versions; if the error does not appear, A3 applies: the D-127 rollback (steps B and C) is not done. Times local (UTC+5).
+
+| # | Step | Evidence | Outcome |
+|---|---|---|---|
+| A1 | Claude: `git status` clean at `9a009db`; D-129 versions installed (`expo` 58.1.0 … `jest-expo` 58.0.16; `react-native-gifted-charts` 1.4.81, `gifted-charts-core` 0.1.83 unchanged); `npx expo start --clear --lan` in the project folder, 12:47 | Manifest at 12:47:48 (Claude's check): `"slug":"pennypilot"`, `"scopeKey":"@anonymous/pennypilot-770ff423-…"`, `sdkVersion` 58.0.0 | Done |
+| A2 | Student: force-stop Expo Go; open `exp://10.159.57.47:8081`; Reports → spending trend; switch month and back | A first report (about 12:49) had no phone connection on this server (checked 12:50:02), so it does not count. The phone's load: manifest at **12:52:23**, fresh Android bundle (1,833 modules) at 12:52:55. Server log until 12:54:09: the React warning "There was an error during concurrent rendering but React was able to recover by instead synchronously rendering the entire root." **twice** (from 12:53:22); **no `ERROR`, no `isActiveClone`, no `TrendLineChart` entry** | **Pass** — reported by the student: the chart displayed normally, also after switching month and back; no blank card, error box or red screen |
+| A3 | Error not reproduced → no rollback | `package.json` and `package-lock.json` not touched; `git status` clean; server stopped by Claude at 12:54 | Done |
+
+**Result:** the trend chart error was **not reproduced on D-129 during this device check**. This is **not a confirmed fix**: the cause is unknown, whether D-129 introduced it is not established (the D-127 comparison was not run), and the same React warning that came before the error in the first occurrence was logged twice, without saying which component recovered. The defect stays **open (not reproduced)**; the trend card is watched in later device tests, and if the error appears again the rollback test continues with step B.
+
 ## Conclusion
 
 **Phase 8 close-out review (26 November 2026): not complete — blocked.** Automated checks pass (`npm run check`: 133 suites, 2,247 tests; `npx expo-doctor@1.21.6`: 20/20; GitHub Actions on PR #15). The acceptance criteria (DEVELOPMENT_PHASES.md, Phase 8):
@@ -842,7 +854,7 @@ ERROR [TypeError: Cannot add new property 'isActiveClone']
 |---|---|
 | Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02, D-117) and Apple sign-in (FR-AUTH-03, D-118) are not implemented and FR-UIX-01 is done in part (D-119); none of these exclusions is approved by the supervisor (Q-P8-09, Q-P8-10). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-129 |
 | No data loss in migration, sync, restore, logout or account deletion tests | Met in the tests that ran (automated tests; device tests reported by the student) |
-| `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests **not complete**: reruns of P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 (no rerun result reported; the P8-F7-03 rerun of 27 Nov 2026 was stopped at step 3 without a result); D-129 (27 Nov 2026): P8-D129-04 completed with an issue (a stuck Welcome screen) and the Reports trend chart error is open; P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
+| `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests **not complete**: reruns of P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 (no rerun result reported; the P8-F7-03 rerun of 27 Nov 2026 was stopped at step 3 without a result); D-129 (27 Nov 2026): P8-D129-04 completed with an issue (a stuck Welcome screen) and the Reports trend chart error is open (not reproduced on D-129 in a later device check of 27 Nov 2026; cause not established); P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
 
 The tag `phase-8-complete` is not created and PR #15 is not merged until these are settled and the student confirms (CLAUDE.md §10, §11).
 
