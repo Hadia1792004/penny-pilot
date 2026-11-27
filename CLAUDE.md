@@ -139,8 +139,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   `expo-doctor` 20/20; `npm run check` passes (133 suites, 2,247 tests); CI on PR #15 passes;
   device checks P8-D127-01 … 04 passed on 25 November 2026 (reported by the student).
   **P8-F7-03 (reinstall restore) passed on 25 Nov 2026 as the one-phone variant** (temporary
-  slug, test account; `TESTING_STRATEGY.md` §7.14; counts not noted); P8-F7-04 still needs a
-  second phone.
+  slug, test account; `TESTING_STRATEGY.md` §7.14; counts not noted; Home figures reported by the
+  student on 27 Nov 2026, not verified); P8-F7-04 still needs a second phone. Three rerun
+  attempts on 27 Nov 2026 stopped without a result (step 3, then twice step 1b with no phone load
+  in the Expo log).
   **P8-D122-01 (Welcome note) passed on 25 Nov 2026 as a one-phone variant** (old build `22ec447`
   in a temporary worktree, temporary slug, new test account; migration 4 ran on a device;
   P8-D122-08 then passed with a second variant, slug `hisaab-d122-08`); `TESTING_STRATEGY.md` §7.18.
@@ -166,7 +168,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   `expo-splash-screen` 58.0.15, `jest-expo` 58.0.16 (`TECH_STACK_AND_LIBRARIES.md` §7.9; the added
   `expo-sharing` plugin entry not kept). `expo-doctor` 20/20; `npm run check` passes (133 suites,
   2,247 tests); CI on PR #15 passes (run `45959716795` on `ce03bfb`). Device checks (reported by the student): P8-D129-01 (32/32), 02, 03 and 05 passed;
-  **04 completed with an issue** (Welcome once stuck showing only "Penny-Pilot"); **open defect:**
+  **04 completed with an issue** (Welcome once stuck showing only "Penny-Pilot"; not reproduced in
+  3 recorded attempts on a verified load or in Jest, `a4ef28b`); **open defect:**
   the Reports trend chart error `Cannot add new property 'isActiveClone'` (not reproduced in a
   later device check; cause not established;
   `docs/test-reports/phase-8.md`, "D-129").
