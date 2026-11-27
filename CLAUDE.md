@@ -140,9 +140,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   device checks P8-D127-01 … 04 passed on 25 November 2026 (reported by the student).
   **P8-F7-03 (reinstall restore) passed on 25 Nov 2026 as the one-phone variant** (temporary
   slug, test account; `TESTING_STRATEGY.md` §7.14; counts not noted; Home figures reported by the
-  student on 27 Nov 2026, not verified); P8-F7-04 still needs a second phone. Three rerun
-  attempts on 27 Nov 2026 stopped without a result (step 3, then twice step 1b with no phone load
-  in the Expo log).
+  student on 27 Nov 2026, not verified); P8-F7-04 still needs a second phone. Five rerun
+  attempts on 27 Nov 2026 stopped without a result (step 3, then four times step 1b with no phone
+  load in the Expo log, once over a tunnel).
   **P8-D122-01 (Welcome note) passed on 25 Nov 2026 as a one-phone variant** (old build `22ec447`
   in a temporary worktree, temporary slug, new test account; migration 4 ran on a device;
   P8-D122-08 then passed with a second variant, slug `hisaab-d122-08`); `TESTING_STRATEGY.md` §7.18.
