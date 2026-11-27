@@ -70,7 +70,7 @@ export default function SettingsScreen() {
     if (exporting) return;
     setExporting(true);
     try {
-      if ((await exportCsv()) === 'empty') showToast('No transactions to export.');
+      if ((await exportCsv()) === 'empty') showToast('No transactions to export');
     } catch (error) {
       if (error instanceof ShareUnavailableError) {
         showToast("Sharing isn't available on this phone.");
@@ -198,7 +198,7 @@ export default function SettingsScreen() {
                 {/* The email on its own line; a short status beside it (D-124). */}
                 <ListRow
                   icon="person-circle-outline"
-                  label="Signed in as"
+                  label="Logged in as"
                   detail={auth.account.email}
                   value={unverifiedEmail ? 'Not verified' : undefined}
                 />

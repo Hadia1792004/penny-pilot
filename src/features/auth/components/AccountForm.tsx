@@ -125,7 +125,7 @@ export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: Ac
     void handleSubmit(async (credentials) => {
       setBanner(null);
       const signingIn = modeRef.current === 'signIn';
-      const toast = signingIn ? 'Signed in' : 'Account created';
+      const toast = signingIn ? 'Logged in' : 'Account created';
       // The switch to the account's database shows the toast and lands (D-122).
       expectSwitch(
         arrival === 'home'
@@ -152,8 +152,8 @@ export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: Ac
     setGoogleBusy(true);
     expectSwitch(
       arrival === 'home'
-        ? { route: '/', toast: 'Signed in', onboarding: 'complete' }
-        : { route: '/settings', toast: 'Signed in' },
+        ? { route: '/', toast: 'Logged in', onboarding: 'complete' }
+        : { route: '/settings', toast: 'Logged in' },
     );
     try {
       const result = await signInWithGoogle();

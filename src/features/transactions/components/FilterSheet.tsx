@@ -8,7 +8,7 @@ import { EARLIEST_TRANSACTION_DATE } from '@/constants/limits';
 import type { Category } from '@/db/repositories/categoryRepository';
 import { formatShortDate, monthRange, parseDateKey, toDateKey, todayKey } from '@/lib/dates';
 import type { TransactionType } from '@/lib/money';
-import { iconSize, radius, size, spacing, useTheme } from '@/theme';
+import { iconSize, opacity, radius, size, spacing, useTheme } from '@/theme';
 
 import {
   DEFAULT_HISTORY_FILTERS,
@@ -227,12 +227,13 @@ function DateField({
         accessibilityLabel={`${label}, ${formatShortDate(value)}`}
         accessibilityHint="Opens the date picker"
         onPress={open}
-        style={[
+        style={({ pressed }) => [
           styles.date,
           {
             backgroundColor: colors.surfaceAlt,
             borderColor: invalid ? colors.error : colors.border,
           },
+          pressed && styles.pressed,
         ]}
       >
         <Icon name="calendar-outline" size={iconSize.tile} color={colors.textSecondary} />
@@ -247,6 +248,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   dates: { flexDirection: 'row', gap: spacing.md },
   dateField: { flex: 1, gap: spacing.xs },
+  pressed: { opacity: opacity.pressed },
   date: {
     minHeight: size.inputHeight,
     borderRadius: radius.sm,

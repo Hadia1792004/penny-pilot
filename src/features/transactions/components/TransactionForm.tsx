@@ -26,7 +26,7 @@ import { formatDateLabel, parseDateKey, toDateKey, todayKey } from '@/lib/dates'
 import { categoryGridColumns } from '@/lib/fontScale';
 import { formatAmountInputText, type TransactionType } from '@/lib/money';
 import { useToast } from '@/providers/ToastProvider';
-import { iconSize, radius, size, spacing, useTheme } from '@/theme';
+import { iconSize, opacity, radius, size, spacing, useTheme } from '@/theme';
 import {
   transactionFormSchema,
   type TransactionFormValues,
@@ -301,12 +301,13 @@ export function TransactionForm({
                 accessibilityLabel={`Date, ${formatDateLabel(field.value, today)}`}
                 accessibilityHint="Opens the date picker"
                 onPress={() => openDatePicker(field.value, field.onChange)}
-                style={[
+                style={({ pressed }) => [
                   styles.date,
                   {
                     backgroundColor: colors.surfaceAlt,
                     borderColor: errors.date ? colors.error : colors.border,
                   },
+                  pressed && styles.pressed,
                 ]}
               >
                 <Icon name="calendar-outline" size={iconSize.tile} color={colors.textSecondary} />
@@ -376,6 +377,7 @@ const styles = StyleSheet.create({
   grid: { gap: spacing.sm },
   gridRow: { flexDirection: 'row', gap: spacing.sm },
   field: { gap: spacing.xs },
+  pressed: { opacity: opacity.pressed },
   date: {
     minHeight: size.inputHeight,
     borderRadius: radius.sm,

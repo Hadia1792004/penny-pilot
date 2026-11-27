@@ -14,6 +14,7 @@ import {
   darkColors,
   lightCategoryColors,
   lightColors,
+  MIN_TOUCH_TARGET,
   size,
   withOpacity,
 } from '@/theme';
@@ -234,6 +235,23 @@ describe('BudgetRow', () => {
         name: `Food & Groceries budget, 8,500 rupees of 10,000 rupees, ${label}`,
       }),
     ).toBeOnTheScreen();
+  });
+
+  it('is at least the minimum touch target tall (D-133)', async () => {
+    await render(
+      <BudgetRow
+        name="Food & Groceries"
+        icon="fast-food-outline"
+        color="cat.orange"
+        spentMinor={850000}
+        limitMinor={1000000}
+        status="onTrack"
+        onPress={jest.fn()}
+      />,
+      { wrapper: AppProviders },
+    );
+
+    expect(flat(screen.getByRole('button')).minHeight).toBe(MIN_TOUCH_TARGET);
   });
 
   it('shows "Rs 8,500 of Rs 10,000" and the share used', async () => {

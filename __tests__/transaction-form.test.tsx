@@ -1,11 +1,14 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 
 import type { DbClient } from '@/db/client';
 import { SAVE_FAILED_MESSAGE } from '@/features/transactions/components/TransactionForm';
 import { createTransaction } from '@/features/transactions/services/transactionService';
 import { addDays, todayKey } from '@/lib/dates';
+import { touchEvent } from '@/test/press';
 import { renderApp } from '@/test/renderApp';
+import { opacity } from '@/theme';
 
 /**
  * Add and Edit Transaction on a real database (UI_UX_AND_BRANDING.md §5.4; TC-TXN-01–11).
@@ -101,6 +104,18 @@ describe('Add Transaction', () => {
     }
     expect(screen.queryByRole('button', { name: 'Salary' })).toBeNull();
     expect(screen.getByText('0/200')).toBeOnTheScreen();
+  });
+
+  it('the date field shows the pressed state like the other rows (D-133)', async () => {
+    await openAdd();
+    const date = () => screen.getByRole('button', { name: 'Date, Today' });
+    const dateOpacity = () => StyleSheet.flatten(date().props.style).opacity;
+
+    await fireEvent(date(), 'responderGrant', touchEvent());
+    expect(dateOpacity()).toBe(opacity.pressed);
+    await fireEvent(date(), 'responderRelease', touchEvent());
+    // Pressable keeps the pressed state for its minimum press duration.
+    await waitFor(() => expect(dateOpacity()).toBeUndefined());
   });
 
   it('formats the amount while typing and counts note characters', async () => {

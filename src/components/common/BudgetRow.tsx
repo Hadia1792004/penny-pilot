@@ -5,7 +5,7 @@ import type { IconName } from '@/components/ui/Icon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { BUDGET_STATUS, StatusChip, type BudgetStatus } from '@/components/ui/StatusChip';
 import { formatMinor, formatMinorForSpeech } from '@/lib/money';
-import { opacity, spacing, tabularNums, type CategoryColorToken } from '@/theme';
+import { MIN_TOUCH_TARGET, opacity, spacing, tabularNums, type CategoryColorToken } from '@/theme';
 
 import { CategoryIcon } from './CategoryIcon';
 
@@ -78,7 +78,7 @@ export function BudgetRow({
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.sm, paddingVertical: spacing.sm },
+  row: { gap: spacing.sm, paddingVertical: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   pressed: { opacity: opacity.pressed },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   text: { flex: 1, gap: spacing.xxs },

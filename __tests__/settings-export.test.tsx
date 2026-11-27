@@ -76,7 +76,7 @@ describe('Export CSV', () => {
 
     await press('Export CSV');
 
-    expect(screen.getByText('No transactions to export.')).toBeOnTheScreen();
+    expect(screen.getByText('No transactions to export')).toBeOnTheScreen();
     expect(share).not.toHaveBeenCalled();
   });
 

@@ -58,11 +58,11 @@ export const AUTH_FAILURE_MESSAGES: Readonly<Record<AuthFailure, string>> = {
   INVALID_INPUT: 'Check your email address and password.',
   NETWORK: "Couldn't connect. Check your internet connection and try again.",
   INVALID_CREDENTIALS: 'Incorrect email address or password.',
-  EMAIL_IN_USE: "Couldn't create an account with this email. If you already have one, sign in.",
+  EMAIL_IN_USE: "Couldn't create an account with this email. If you already have one, log in.",
   WEAK_PASSWORD: 'Choose a stronger password.',
   RATE_LIMITED: 'Too many attempts. Wait a few minutes and try again.',
   SIGNUP_DISABLED: "New accounts can't be created at the moment.",
-  RECENT_SIGN_IN_REQUIRED: 'For your security, sign out, sign in again, then try again.',
+  RECENT_SIGN_IN_REQUIRED: 'For your security, log out, log in again, then try again.',
   // The user closed Google's account picker: the screens show nothing for it.
   CANCELLED: 'Sign-in was cancelled.',
   NO_PLAY_SERVICES: 'Google sign-in needs Google Play services on this phone.',

@@ -39,7 +39,7 @@ export function syncStatusLabel(status: SyncStatus): string | undefined {
 export const SYNC_MESSAGES = {
   synced: 'Synced',
   offline: "Couldn't connect. Check your internet connection and try again.",
-  denied: "Couldn't sync. Sign out, sign in again, then try again.",
+  denied: "Couldn't sync. Log out, log in again, then try again.",
   unknown: "Couldn't sync. Try again.",
   needsVerification: 'Verify your email first, then sync.',
   otherAccount:

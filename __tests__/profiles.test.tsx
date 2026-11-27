@@ -211,7 +211,7 @@ describe('profile isolation (D-122)', () => {
 
     await logInFromSettings('uidA');
 
-    expect(await screen.findByText('Signed in')).toBeOnTheScreen();
+    expect(await screen.findByText('Logged in')).toBeOnTheScreen();
     await waitFor(() => expect(screen).toHavePathname('/settings'));
     expect(events).toContain('open hisaab-account-uidA.db');
     await transactionNotes();
@@ -472,7 +472,7 @@ describe('switching lifecycle (D-122)', () => {
 
     expect(await screen.findByText(PROFILE_STATUS_MESSAGES.error)).toBeOnTheScreen();
     expect(screen.queryByText('Guest lunch')).toBeNull();
-    expect(screen.queryByText('Signed in')).toBeNull();
+    expect(screen.queryByText('Logged in')).toBeNull();
 
     await press('Try again');
     expect(await screen.findByRole('button', { name: 'Add transaction' })).toBeOnTheScreen();

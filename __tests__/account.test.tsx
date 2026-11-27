@@ -231,7 +231,7 @@ describe('Settings → Account', () => {
     await openSettings();
 
     expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
-    expect(screen.getByText('Signed in as')).toBeOnTheScreen();
+    expect(screen.getByText('Logged in as')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
     expect(screen.queryByText(/Everything in Penny-Pilot works without/)).toBeNull();
   });
@@ -363,14 +363,14 @@ describe('Account screen', () => {
     expect(mockService.signIn).not.toHaveBeenCalled();
   });
 
-  it('signs in: toast "Signed in", back to Settings, which shows the email', async () => {
+  it('signs in: toast "Logged in", back to Settings, which shows the email', async () => {
     await openAccount();
     await type('Email', ' Hadia@Example.com ');
     await type('Password', PASSWORD);
 
     await submit('Log in');
 
-    expect(await screen.findByText('Signed in')).toBeOnTheScreen();
+    expect(await screen.findByText('Logged in')).toBeOnTheScreen();
     expect(mockService.signIn).toHaveBeenCalledWith({ email: EMAIL, password: PASSWORD });
     await waitFor(() => expect(screen).toHavePathname('/settings'));
     expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
@@ -870,13 +870,13 @@ describe('Google sign-in (FR-AUTH-02, D-130)', () => {
     expect(screen.queryByRole('button', { name: GOOGLE })).toBeNull();
   });
 
-  it('signs in with Google: toast "Signed in", back to Settings, which shows the email', async () => {
+  it('signs in with Google: toast "Logged in", back to Settings, which shows the email', async () => {
     mockService.isGoogleAvailable.mockReturnValue(true);
     await openAccount();
 
     await press(GOOGLE);
 
-    expect(await screen.findByText('Signed in')).toBeOnTheScreen();
+    expect(await screen.findByText('Logged in')).toBeOnTheScreen();
     expect(mockService.signInWithGoogle).toHaveBeenCalledTimes(1);
     expect(mockService.signIn).not.toHaveBeenCalled();
     await waitFor(() => expect(screen).toHavePathname('/settings'));
@@ -895,7 +895,7 @@ describe('Google sign-in (FR-AUTH-02, D-130)', () => {
     await press(GOOGLE);
 
     expect(screen.queryByText('Sign-in was cancelled.')).toBeNull();
-    expect(screen.queryByText('Signed in')).toBeNull();
+    expect(screen.queryByText('Logged in')).toBeNull();
     expect(screen).toHavePathname('/account');
     expect(screen.getByRole('button', { name: GOOGLE })).toBeEnabled();
   });
@@ -1186,7 +1186,7 @@ describe('Welcome and the account (D-121)', () => {
     await type('Password', PASSWORD);
     await submit('Log in');
 
-    expect(await screen.findByText('Signed in')).toBeOnTheScreen();
+    expect(await screen.findByText('Logged in')).toBeOnTheScreen();
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(await screen.findByRole('button', { name: 'Add transaction' })).toBeOnTheScreen();
     expect(router.canGoBack()).toBe(false);

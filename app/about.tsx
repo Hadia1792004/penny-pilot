@@ -34,7 +34,7 @@ export default function AboutScreen() {
       <Card style={styles.section}>
         <AppText variant="title">Your data</AppText>
         <AppText color="textSecondary">
-          {`Your data is stored on this phone. ${CLOUD_DATA_TEXT} They come back when you sign in again. The copy on this phone is not encrypted. Without an account, uninstalling ${APP_NAME} deletes all your data.`}
+          {`Your data is stored on this phone. ${CLOUD_DATA_TEXT} They come back when you log in again. The copy on this phone is not encrypted. Without an account, uninstalling ${APP_NAME} deletes all your data.`}
         </AppText>
       </Card>
 
