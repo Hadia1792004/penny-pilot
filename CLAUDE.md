@@ -140,8 +140,8 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   device checks P8-D127-01 … 04 passed on 25 November 2026 (reported by the student).
   **P8-F7-03 (reinstall restore) passed on 25 Nov 2026 as the one-phone variant** (temporary
   slug, test account; `TESTING_STRATEGY.md` §7.14; counts not noted; Home figures reported by the
-  student on 27 Nov 2026, not verified); P8-F7-04 still needs a second phone. Five rerun
-  attempts on 27 Nov 2026 stopped without a result (step 3, then four times step 1b with no phone
+  student on 27 Nov 2026, not verified); P8-F7-04 still needs a second phone. Six rerun
+  attempts on 27 Nov 2026 stopped without a result (step 3, then five times step 1b with no phone
   load in the Expo log, once over a tunnel).
   **P8-D122-01 (Welcome note) passed on 25 Nov 2026 as a one-phone variant** (old build `22ec447`
   in a temporary worktree, temporary slug, new test account; migration 4 ran on a device;
@@ -150,7 +150,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   P8-D122-01, P8-D122-08), reported by the student, are not supported by the PC's Expo logs —
   no `expo start` that day before 15:09:42 (`docs/test-reports/phase-8.md`, "25 November 2026
   results and the Expo logs"). P8-D127-01 … 04 were rerun on 26 Nov 2026 (below); the reruns of
-  P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 are pending.
+  P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 were pending; on 27 Nov 2026 the student confirmed that all
+  required mobile tests were completed and passed (student-reported, no step results; P8-F7-03's
+  restore steps not verified; second-phone and Phase 10 build tests not covered).
   **D-128 (26 Nov 2026):** Expo slug `hisaab` → `pennypilot` (supersedes D-120 (5) for the slug
   only; every other legacy identifier kept). The old `hisaab` Expo Go data area stays separate;
   only synced account records return through Firebase (commits `cd513b4`, `48e6a4b`).
