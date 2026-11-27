@@ -161,6 +161,14 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   of the excluded requirements (Google and Apple sign-in, FR-UIX-01 in part) and on the open
   device tests (`docs/test-reports/phase-8.md`, "Conclusion"). PR #15 stays a draft; no
   `phase-8-complete` tag.
+  **D-129 (27 Nov 2026, commit `3db7fc9`):** SDK 58 updates with `npx expo install --fix` — `expo`
+  58.1.0, `expo-file-system` 58.0.15, `expo-router` 58.0.33, `expo-sharing` 58.0.24,
+  `expo-splash-screen` 58.0.15, `jest-expo` 58.0.16 (`TECH_STACK_AND_LIBRARIES.md` §7.9; the added
+  `expo-sharing` plugin entry not kept). `expo-doctor` 20/20; `npm run check` passes (133 suites,
+  2,247 tests). Device checks (reported by the student): P8-D129-01 (32/32), 02, 03 and 05 passed;
+  **04 completed with an issue** (Welcome once stuck showing only "Penny-Pilot"); **open defect:**
+  the Reports trend chart error `Cannot add new property 'isActiveClone'` (cause not established;
+  `docs/test-reports/phase-8.md`, "D-129").
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -171,7 +179,7 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 
 | Area          | Package (version)                                                         |
 | ------------- | ------------------------------------------------------------------------- |
-| Framework     | Expo SDK 58 (`expo` 58.0.x), React Native 0.88.1, React 19.3.0            |
+| Framework     | Expo SDK 58 (`expo` 58.1.x), React Native 0.88.1, React 19.3.0            |
 | Language      | TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`)                     |
 | Navigation    | Expo Router 58 (file-based, typed routes, root `app/` folder — D-32)      |
 | Icons         | `@expo/vector-icons` (Ionicons only)                                      |

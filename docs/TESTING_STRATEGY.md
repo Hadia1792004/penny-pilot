@@ -668,6 +668,20 @@ A development build (`expo-dev-client`) is not needed for this test.
 | P8-D128-01 | D-128 (2) | Before opening: `npx expo config --type public` shows `"slug": "pennypilot"`. Open the app in Expo Go | **Welcome** (a new, empty data area), the system theme, no signed-in account. Home with data instead: **stop** — the slug did not take effect |
 | P8-D128-02 | D-128 (3), FR-SYNC-03 | Welcome → Log in with the **test** account; wait for the automatic sync; Sync now | "Synced"; the test account's synced records appear. Nothing from the `hisaab` area's guest data or held records appears (expected, D-128 (3)) |
 
+### 7.24 SDK 58 updates, including `expo` 58.1 (D-129)
+
+**Automated:** `npm run check`, `npx expo install --check`, `npx expo-doctor@1.21.6`, the Android bundle export and `npm audit --package-lock-only` after the update (TECH_STACK_AND_LIBRARIES.md §7.9).
+
+**On the phone** (Expo Go; `npx expo start --clear`). Before opening, confirm the slug the running server serves (its manifest: `pennypilot`), and afterwards the phone's load in Expo's log (`%LOCALAPPDATA%\Temp\event-log`). `expo` 58.1 brings `expo-modules-core` 58.2, whose native side in Expo Go only the phone can check — so P8-D129-01 comes first, and the update does not count as done until it passes.
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D129-01 | D-129 (`expo`, `expo-modules-core`) | Force-stop Expo Go → open the app from the verified server → Settings → Diagnostics → Run self-tests | The app opens with no "incompatible", red-screen or native-module error; every check passes, the same number as before (32/32) |
+| P8-D129-02 | D-129 (`expo-file-system`, `expo-sharing`), FR-SET-05 | Settings → Export CSV, then Export JSON; share each | Both open the share sheet; no error |
+| P8-D129-03 | D-129 (`expo-splash-screen`) | Close Expo Go fully and reopen the app | The splash screen, then the app; no blank or stuck screen |
+| P8-D129-04 | D-129 (`expo-router`, `Stack.Protected`) | As P8-D127-03 (all five tabs; Add opens and Back closes it; a transaction, a category and Log in, Back from each; Home's month by buttons and swipe), and: from Welcome, Continue without account → Home; log out or leave guest mode → Welcome; close Expo Go fully and reopen in each state | Each screen opens; Back stays in the app; the right screen after each reopen — no redirect loop, no blank or stuck screen |
+| P8-D129-05 | D-129 | Log in with the **test** account; Settings → Sync now | "Synced"; no error |
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.

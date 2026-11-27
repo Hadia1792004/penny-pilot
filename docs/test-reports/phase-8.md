@@ -789,15 +789,59 @@ The rerun of the one-phone variant (TESTING_STRATEGY.md §7.14, slug `hisaab-f7-
 
 **For a rerun:** start Expo in the project folder on this PC (`D:\Penny-Pilot\penny-pilot`) and share the terminal's folder line and "Metro waiting on …" address; open the app only after the served manifest shows `hisaab-f7-03`.
 
+## D-129 — SDK 58 updates, including `expo` 58.1 (27 November 2026)
+
+The PR #15 CI run on `593e4ec` (27 November 2026) failed at `expo-doctor@1.21.6` (19/20): Expo had published newer SDK 58 versions on 26 November 2026, after the passing run on `20de97a`. The student approved D-129 (PROJECT_CONTEXT.md) and the procedure; Expo's changelogs were read first (TECH_STACK_AND_LIBRARIES.md §7.9). `npx expo install --fix` updated `expo` 58.1.0, `expo-file-system` 58.0.15, `expo-router` 58.0.33, `expo-sharing` 58.0.24, `expo-splash-screen` 58.0.15 and `jest-expo` 58.0.16; only `package.json` and `package-lock.json` changed (the added `"expo-sharing"` plugin entry in `app.json` was undone). Committed as `3db7fc9`.
+
+### D-129 — automated checks (executed on the PC, 27 November 2026)
+
+| Check | Result |
+|---|---|
+| `npx expo install --check` | *Dependencies are up to date* (exit 0) |
+| `npx --yes expo-doctor@1.21.6` | **20/20 checks passed** (exit 0) |
+| `npm run check` | **Exit 0**: typecheck, lint and Prettier pass; **133 suites, 2,247 tests passed** (unchanged); coverage 97.69 % statements, 91.12 % branches, 97.92 % functions, 98.91 % lines (unchanged) |
+| `npx expo export --platform android --clear` | Exit 0; 1,676 modules (1,677 for D-127; the difference is not identified); Hermes bundle 6,568,234 bytes (6.26 MiB; the CLI prints "6.6MB"); no `@supabase/` or `@grpc/` code |
+| `npm audit --package-lock-only` | 31 findings (27 moderate, 4 high, 0 critical) — the same as before the update; the 4 high are the `@grpc/grpc-js` chain (`firebase`, `@firebase/firestore`, `@firebase/firestore-compat`, `@grpc/grpc-js`); no `audit fix` |
+
+*Corrections to the proposal of 27 November 2026:* `expo-modules-cli` 0.5.0 was already in the lockfile, so **no package was added**; one was removed, `@react-native-masked-view/masked-view` 0.3.2 (unused). The lockfile has 22 changed entries (TECH_STACK_AND_LIBRARIES.md §7.9).
+
+### D-129 — device checks (27 November 2026)
+
+Expo server started by Claude in the project folder (`npx expo start --clear --lan`, 12:16:29; ready 12:16:51); the served Android manifest at 12:17:04 had `"slug":"pennypilot"` and `"scopeKey":"@anonymous/pennypilot-770ff423-…"` (the same data area as the verified load of 26 November 2026), `sdkVersion` 58.0.0. The student was given the plain address `exp://10.159.57.47:8081` (Expo CLI 58.1.22 adds `__expo_disable_*` options when it detects an AI tool; see D-129 (6)). Phone loads in Expo's log: manifest at **12:20:22** (Android bundle, 1,833 modules, at 12:21:17), **12:24:50** and **12:27:21** (each with a cached bundle). The server was stopped by Claude at 12:33. The results below were reported by the student; the log shows the three loads, not which check each belongs to. Times local (UTC+5).
+
+| ID | Expected | Result |
+|---|---|---|
+| P8-D129-01 | The app opens with no error; Diagnostics all pass (32/32) | **Pass** — reported by the student: Diagnostics 32/32 |
+| P8-D129-02 | Export CSV and Export JSON open the share sheet; no error | **Pass** — reported by the student: both exports successful |
+| P8-D129-03 | After closing Expo Go fully and reopening: splash, then the app; no blank or stuck screen | **Pass** — reported by the student: the app relaunched normally |
+| P8-D129-04 | Tabs, Add and Back, edit screens, month switching; Welcome → guest → Welcome; the right screen after each reopen; no loop, no blank or stuck screen | **Completed with an issue — not a clean pass.** Reported by the student: the category change and the guest navigation were completed; **the Welcome screen was once stuck showing only "Penny-Pilot"**; the app recovered after it was reopened through Expo Go. Not reported: which step led to it and whether it happens again. Expo's log has no error for it (the only error is the one below) |
+| P8-D129-05 | Test account: Sync now → "Synced"; no error | **Pass** — reported by the student: Firebase sync successful |
+
+**Defect found during the checks (open; not assessed):** between the loads at 12:24:50 and 12:27:21 the server logged, from the Reports tab's spending trend chart:
+
+```
+WARN  [Error: There was an error during concurrent rendering but React was able to recover by instead synchronously rendering the entire root.]
+ERROR [TypeError: Cannot add new property 'isActiveClone']
+  clone (node_modules\gifted-charts-core\dist\utils\index.js:830:30)  — four levels deep
+  getInterpolatedData / getSanitisedData / useLineChart (gifted-charts-core)
+  LineChart (react-native-gifted-charts)
+  TrendLineChart (src\features\reports\components\TrendLineChart.tsx:52:11)
+  ReportContent (app\(tabs)\reports.tsx:156:11)
+```
+
+`gifted-charts-core` 0.1.83 copies the chart data by writing a marker property onto each object; the `data` from `TrendLineChart.tsx` holds `labelTextStyle` (`typography.caption` and a `{ color }` object), and at the fourth level an object that does not accept new properties makes it throw. The app's code freezes nothing; `react-native-gifted-charts` 1.4.81 and `gifted-charts-core` were not changed by D-129; Jest does not reproduce it. **Not established:** what the Reports tab showed on the phone, and whether D-129 introduced the error or it existed with the D-127 versions. Not fixed; no app code was changed.
+
+**Result:** automated checks pass; P8-D129-01, 02, 03 and 05 passed (reported by the student); **P8-D129-04 completed with an issue**; one open defect (the trend chart error). One phone only; no second-device testing. D-129 is implemented (commit `3db7fc9`).
+
 ## Conclusion
 
 **Phase 8 close-out review (26 November 2026): not complete — blocked.** Automated checks pass (`npm run check`: 133 suites, 2,247 tests; `npx expo-doctor@1.21.6`: 20/20; GitHub Actions on PR #15). The acceptance criteria (DEVELOPMENT_PHASES.md, Phase 8):
 
 | Criterion | Status |
 |---|---|
-| Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02, D-117) and Apple sign-in (FR-AUTH-03, D-118) are not implemented and FR-UIX-01 is done in part (D-119); none of these exclusions is approved by the supervisor (Q-P8-09, Q-P8-10). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-128 |
+| Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02, D-117) and Apple sign-in (FR-AUTH-03, D-118) are not implemented and FR-UIX-01 is done in part (D-119); none of these exclusions is approved by the supervisor (Q-P8-09, Q-P8-10). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-129 |
 | No data loss in migration, sync, restore, logout or account deletion tests | Met in the tests that ran (automated tests; device tests reported by the student) |
-| `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests **not complete**: reruns of P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 (no rerun result reported; the P8-F7-03 rerun of 27 Nov 2026 was stopped at step 3 without a result); P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
+| `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests **not complete**: reruns of P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 (no rerun result reported; the P8-F7-03 rerun of 27 Nov 2026 was stopped at step 3 without a result); D-129 (27 Nov 2026): P8-D129-04 completed with an issue (a stuck Welcome screen) and the Reports trend chart error is open; P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
 
 The tag `phase-8-complete` is not created and PR #15 is not merged until these are settled and the student confirms (CLAUDE.md §10, §11).
 
