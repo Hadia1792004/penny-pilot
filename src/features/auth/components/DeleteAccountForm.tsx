@@ -18,6 +18,10 @@ import { AUTH_MESSAGES } from '@/validation/auth';
 export const DELETE_ACCOUNT_TEXT = {
   unfinished:
     "Your last attempt to delete this account didn't finish. Enter your password to finish deleting it.",
+  unfinishedGoogle:
+    "Your last attempt to delete this account didn't finish. Confirm with Google to finish deleting it.",
+  googleConfirm:
+    "After you tap Delete account, choose this account in Google's sign-in to confirm.",
   deleting: "Deleting your account… Keep the app open until it's done.",
 } as const;
 
@@ -27,6 +31,7 @@ export const DELETE_ACCOUNT_TEXT = {
  * attempt, including Try again after a deletion that did not finish. The account and the cloud
  * copy are deleted; the data on this phone is kept. A running sync finishes first and none starts
  * meanwhile (the sync gate); a failure keeps the deletion's stage for Settings to offer again.
+ * A Google-only account has no password: it confirms in Google's account picker (D-130).
  */
 export function DeleteAccountForm() {
   const db = useDb();
@@ -44,10 +49,11 @@ export function DeleteAccountForm() {
   // Set at once, unlike state: a second tap before the next render does not start a second run,
   // nor cancel the first one's switch.
   const running = useRef(false);
+  const withGoogle = auth.status === 'signedIn' && auth.account.signInMethod === 'google';
 
   const ask = () => {
     setBanner(null);
-    if (password.length === 0) {
+    if (!withGoogle && password.length === 0) {
       setFieldError(AUTH_MESSAGES.passwordEmpty);
       return;
     }
@@ -72,7 +78,7 @@ export function DeleteAccountForm() {
       const result = await finishAccountDeletion(
         { db, store, gate: profile.syncGate, holdProfile: profile.holdProfile },
         auth,
-        { password, confirmed: true },
+        withGoogle ? { method: 'google', confirmed: true } : { password, confirmed: true },
       );
       if (!result.ok) {
         profile.cancelSwitch();
@@ -103,31 +109,39 @@ export function DeleteAccountForm() {
       }
     >
       {banner ? <ErrorBanner message={banner} /> : null}
-      {stage !== null ? <AppText>{DELETE_ACCOUNT_TEXT.unfinished}</AppText> : null}
+      {stage !== null ? (
+        <AppText>
+          {withGoogle ? DELETE_ACCOUNT_TEXT.unfinishedGoogle : DELETE_ACCOUNT_TEXT.unfinished}
+        </AppText>
+      ) : null}
       <AppText>
         {`Deleting your account removes it, together with your ${APP_NAME} cloud copy. This can't be undone.`}
       </AppText>
       <AppText color="textSecondary">
         This account&apos;s data on this phone is kept but can&apos;t be opened in the app again.
       </AppText>
-      <TextField
-        label="Password"
-        value={password}
-        onChangeText={(text) => {
-          setPassword(text);
-          if (fieldError) setFieldError(null);
-        }}
-        error={fieldError ?? undefined}
-        helperText="Enter your password to confirm."
-        secureTextEntry={!showPassword}
-        autoCapitalize="none"
-        autoComplete="password"
-        trailingAction={{
-          icon: showPassword ? 'eye-off-outline' : 'eye-outline',
-          accessibilityLabel: showPassword ? 'Hide password' : 'Show password',
-          onPress: () => setShowPassword((shown) => !shown),
-        }}
-      />
+      {withGoogle ? (
+        <AppText>{DELETE_ACCOUNT_TEXT.googleConfirm}</AppText>
+      ) : (
+        <TextField
+          label="Password"
+          value={password}
+          onChangeText={(text) => {
+            setPassword(text);
+            if (fieldError) setFieldError(null);
+          }}
+          error={fieldError ?? undefined}
+          helperText="Enter your password to confirm."
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          autoComplete="password"
+          trailingAction={{
+            icon: showPassword ? 'eye-off-outline' : 'eye-outline',
+            accessibilityLabel: showPassword ? 'Hide password' : 'Show password',
+            onPress: () => setShowPassword((shown) => !shown),
+          }}
+        />
+      )}
       {deleting ? (
         <AppText color="textSecondary" accessibilityLiveRegion="polite">
           {DELETE_ACCOUNT_TEXT.deleting}

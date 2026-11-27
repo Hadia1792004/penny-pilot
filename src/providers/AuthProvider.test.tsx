@@ -15,7 +15,11 @@ import { AuthProvider, useAuth } from './AuthProvider';
 const EMAIL = 'hadia@example.com';
 const ACCOUNT: Account = { email: EMAIL, emailVerified: false };
 
-function fakeService(options: { available?: boolean; account?: Account | null } = {}) {
+const GOOGLE_ACCOUNT: Account = { email: EMAIL, emailVerified: true, signInMethod: 'google' };
+
+function fakeService(
+  options: { available?: boolean; account?: Account | null; google?: boolean } = {},
+) {
   let listener: (account: Account | null) => void = () => {};
   const calls: string[] = [];
   const service: AuthService = {
@@ -26,6 +30,8 @@ function fakeService(options: { available?: boolean; account?: Account | null } 
       return () => calls.push('stopListening');
     }),
     signIn: jest.fn(async () => ({ ok: true as const, account: ACCOUNT })),
+    signInWithGoogle: jest.fn(async () => ({ ok: true as const, account: GOOGLE_ACCOUNT })),
+    isGoogleAvailable: () => options.google ?? false,
     signUp: jest.fn(async () => ({ ok: true as const })),
     signOut: jest.fn(async () => ({ ok: true as const })),
     sendVerificationEmail: jest.fn(async () => ({ ok: true as const })),
@@ -192,6 +198,21 @@ describe('AuthProvider', () => {
     });
 
     expect(result.current.status).toBe('signedOut');
+  });
+
+  it('offers Google sign-in only when the service can (D-130), and signs in with it', async () => {
+    const without = await renderAuth(fakeService().service);
+    expect(without.result.current.googleAvailable).toBe(false);
+
+    const { service } = fakeService({ google: true });
+    const { result } = await renderAuth(service);
+    expect(result.current.googleAvailable).toBe(true);
+
+    await act(async () => {
+      await result.current.signInWithGoogle();
+    });
+
+    expect(result.current).toMatchObject({ status: 'signedIn', account: GOOGLE_ACCOUNT });
   });
 
   it('stops listening when it goes away', async () => {

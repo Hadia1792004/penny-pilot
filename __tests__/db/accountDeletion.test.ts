@@ -160,8 +160,10 @@ function fakeAuth() {
   return {
     account,
     reauthenticate: jest.fn(async (input: unknown): Promise<AuthResult> => {
-      const { password } = input as { password: string };
-      return account.exists && password === PASSWORD ? ok : failed('INVALID_CREDENTIALS');
+      // A Google-only account confirms in Google's picker instead (D-130).
+      const { password, method } = input as { password?: string; method?: 'google' };
+      const confirmed = method === 'google' || password === PASSWORD;
+      return account.exists && confirmed ? ok : failed('INVALID_CREDENTIALS');
     }),
     deleteAccount: jest.fn(async (): Promise<AuthResult> => {
       account.exists = false;
@@ -384,6 +386,22 @@ describe('finishAccountDeletion (D-123)', () => {
     expect(auth.reauthenticate).toHaveBeenCalledTimes(2);
     expect(auth.reauthenticate).toHaveBeenNthCalledWith(2, { password: PASSWORD });
     expect(auth.deleteAccount).toHaveBeenCalledTimes(2);
+  });
+
+  it('a Google-only account confirms with Google, the first time and again (D-130)', async () => {
+    const a = await accountPhone();
+    const auth = fakeAuth();
+    auth.deleteAccount.mockResolvedValueOnce(failed('RECENT_SIGN_IN_REQUIRED'));
+
+    await expect(
+      finishAccountDeletion(context(a), auth, { method: 'google', confirmed: true }),
+    ).resolves.toEqual({ ok: true });
+    expect(auth.reauthenticate.mock.calls).toEqual([
+      [{ method: 'google' }],
+      [{ method: 'google' }],
+    ]);
+    expect(cloudSize()).toEqual(EMPTY);
+    expect(await markerKeys(a)).toEqual(['account_deleted_at', 'account_uid']);
   });
 
   it('asked again for a recent sign-in: one retry only, and the stage stays', async () => {

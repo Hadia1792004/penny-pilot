@@ -31,6 +31,10 @@ export type AuthStatus =
 
 type AuthValue = AuthStatus & {
   signIn: (input: unknown) => Promise<AuthResult<{ account: Account }>>;
+  /** Google sign-in (D-130); offered only when `googleAvailable`. */
+  signInWithGoogle: () => Promise<AuthResult<{ account: Account }>>;
+  /** A build with Google's native sign-in and a Web client ID (never Expo Go). */
+  googleAvailable: boolean;
   signUp: (input: unknown) => Promise<AuthResult>;
   signOut: () => Promise<AuthResult>;
   /** Email verification and password reset (D-111). */
@@ -84,6 +88,12 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
     [service],
   );
 
+  const signInWithGoogle = useCallback(async () => {
+    const result = await service.signInWithGoogle();
+    if (result.ok) setState(statusOf(result.account));
+    return result;
+  }, [service]);
+
   const signUp = useCallback(
     async (input: unknown) => {
       const result = await service.signUp(input);
@@ -116,6 +126,8 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
     () => ({
       ...state,
       signIn,
+      signInWithGoogle,
+      googleAvailable: service.isGoogleAvailable(),
       signUp,
       signOut,
       sendVerificationEmail: service.sendVerificationEmail,
@@ -125,7 +137,7 @@ export function AuthProvider({ children, service = authService }: AuthProviderPr
       reauthenticate: service.reauthenticate,
       deleteAccount,
     }),
-    [state, signIn, signUp, signOut, service, refreshVerification, deleteAccount],
+    [state, signIn, signInWithGoogle, signUp, signOut, service, refreshVerification, deleteAccount],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

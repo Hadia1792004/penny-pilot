@@ -7,6 +7,7 @@ import {
   type AuthApi,
   type AuthFailure,
 } from './authService';
+import type { GoogleSignInApi, GoogleTokenResult } from './googleSignIn';
 
 /**
  * The auth service (FR-AUTH-01, FR-AUTH-05; Firebase since D-108) on a fake of its Firebase calls:
@@ -30,7 +31,15 @@ const firebaseError = (code: string, message = `Firebase: Error (${code}).`) =>
 
 const UNVERIFIED: AccountInfo = { email: EMAIL, emailVerified: false };
 
-function fakeApi() {
+/** Google's account picker (D-130): returns the given answer. */
+function fakeGoogle(answer: GoogleTokenResult = { status: 'success', idToken: ID_TOKEN }) {
+  return {
+    getIdToken: jest.fn(async (): Promise<GoogleTokenResult> => answer),
+    signOut: jest.fn(async () => undefined),
+  } satisfies GoogleSignInApi;
+}
+
+function fakeApi(google: GoogleSignInApi | null = null) {
   let listener: (info: AccountInfo | null) => void = () => {};
   const api = {
     createAccount: jest.fn(async (email: string, _password: string): Promise<AccountInfo> => ({
@@ -40,6 +49,11 @@ function fakeApi() {
     signIn: jest.fn(async (email: string, _password: string): Promise<AccountInfo> => ({
       email,
       emailVerified: false,
+    })),
+    signInWithGoogle: jest.fn(async (_idToken: string): Promise<AccountInfo> => ({
+      email: EMAIL,
+      emailVerified: true,
+      signInMethod: 'google',
     })),
     signOut: jest.fn(async () => undefined),
     currentAccount: jest.fn(async (): Promise<AccountInfo | null> => UNVERIFIED),
@@ -52,10 +66,14 @@ function fakeApi() {
     sendPasswordReset: jest.fn(async (_email: string) => undefined),
     currentUid: jest.fn((): string | null => 'uid-1'),
     reauthenticate: jest.fn(async (_password: string) => undefined),
+    reauthenticateWithGoogle: jest.fn(async (_idToken: string) => undefined),
     deleteAccount: jest.fn(async () => undefined),
   } satisfies AuthApi;
   const stop = jest.fn();
-  const service = createAuthService(() => api);
+  const service = createAuthService(
+    () => api,
+    () => google,
+  );
   return { api, service, stop, emit: (info: AccountInfo | null) => listener(info) };
 }
 
@@ -511,5 +529,115 @@ describe('account deletion calls (D-114)', () => {
       ['Re-authentication failed (UNKNOWN).'],
       ['Account deletion failed (UNKNOWN).'],
     ]);
+  });
+});
+
+describe('Google sign-in (FR-AUTH-02, D-130)', () => {
+  it('is offered only with Firebase settings and native Google sign-in', async () => {
+    expect(fakeApi().service.isGoogleAvailable()).toBe(false);
+    expect(fakeApi(fakeGoogle()).service.isGoogleAvailable()).toBe(true);
+
+    const noFirebase = createAuthService(
+      () => null,
+      () => fakeGoogle(),
+    );
+    expect(noFirebase.isGoogleAvailable()).toBe(false);
+    await expect(noFirebase.signInWithGoogle()).resolves.toEqual(failure('NOT_CONFIGURED'));
+
+    const { api, service } = fakeApi();
+    await expect(service.signInWithGoogle()).resolves.toEqual(failure('NOT_CONFIGURED'));
+    expect(api.signInWithGoogle).not.toHaveBeenCalled();
+  });
+
+  it("signs in to Firebase with Google's token; the account has no password", async () => {
+    const google = fakeGoogle();
+    const { api, service } = fakeApi(google);
+
+    const result = await service.signInWithGoogle();
+
+    expect(api.signInWithGoogle).toHaveBeenCalledWith(ID_TOKEN);
+    expect(result).toEqual({
+      ok: true,
+      account: { email: EMAIL, emailVerified: true, signInMethod: 'google' },
+    });
+    expect(JSON.stringify(result)).not.toContain(ID_TOKEN);
+    expect(google.signOut).not.toHaveBeenCalled();
+  });
+
+  it('a Firebase user without an email is a failure, and no session is left behind', async () => {
+    const google = fakeGoogle();
+    const { api, service } = fakeApi(google);
+    api.signInWithGoogle.mockResolvedValueOnce({ email: null, emailVerified: true });
+
+    await expect(service.signInWithGoogle()).resolves.toEqual(failure('UNKNOWN'));
+    expect(api.signOut).toHaveBeenCalledTimes(1);
+    expect(google.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('closing the picker is CANCELLED and sends nothing to Firebase', async () => {
+    const { api, service } = fakeApi(fakeGoogle({ status: 'cancelled' }));
+
+    await expect(service.signInWithGoogle()).resolves.toEqual(failure('CANCELLED'));
+    expect(api.signInWithGoogle).not.toHaveBeenCalled();
+  });
+
+  it('explains a phone without Google Play services', async () => {
+    const { service } = fakeApi(fakeGoogle({ status: 'failed', reason: 'NO_PLAY_SERVICES' }));
+
+    await expect(service.signInWithGoogle()).resolves.toEqual(failure('NO_PLAY_SERVICES'));
+  });
+
+  it.each<[string, AuthFailure]>([
+    ['auth/account-exists-with-different-credential', 'ACCOUNT_EXISTS'],
+    ['auth/credential-already-in-use', 'ACCOUNT_EXISTS'],
+    ['auth/network-request-failed', 'NETWORK'],
+    ['auth/operation-not-allowed', 'NOT_CONFIGURED'],
+    ['auth/internal-error', 'UNKNOWN'],
+  ])('a Firebase %s becomes %s and Google forgets the choice', async (code, expected) => {
+    const google = fakeGoogle();
+    const { api, service } = fakeApi(google);
+    api.signInWithGoogle.mockRejectedValueOnce(firebaseError(code, `${EMAIL} ${ID_TOKEN}`));
+
+    await expect(service.signInWithGoogle()).resolves.toEqual(failure(expected));
+    expect(google.signOut).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(consoleCalls)).not.toContain(ID_TOKEN);
+    expect(JSON.stringify(consoleCalls)).not.toContain(EMAIL);
+  });
+
+  it('signing out and deleting the account also make Google forget the account', async () => {
+    const google = fakeGoogle();
+    const { service } = fakeApi(google);
+
+    await expect(service.signOut()).resolves.toEqual({ ok: true });
+    expect(google.signOut).toHaveBeenCalledTimes(1);
+    await expect(service.deleteAccount()).resolves.toEqual({ ok: true });
+    expect(google.signOut).toHaveBeenCalledTimes(2);
+  });
+
+  it('a Google-only account confirms deletion with Google instead of a password', async () => {
+    const { api, service } = fakeApi(fakeGoogle());
+
+    await expect(service.reauthenticate({ method: 'google' })).resolves.toEqual({ ok: true });
+    expect(api.reauthenticateWithGoogle).toHaveBeenCalledWith(ID_TOKEN);
+    expect(api.reauthenticate).not.toHaveBeenCalled();
+
+    api.reauthenticateWithGoogle.mockRejectedValueOnce(firebaseError('auth/user-mismatch'));
+    await expect(service.reauthenticate({ method: 'google' })).resolves.toEqual(
+      failure('INVALID_CREDENTIALS'),
+    );
+  });
+
+  it('a closed picker or no Google sign-in confirms nothing', async () => {
+    const cancelled = fakeApi(fakeGoogle({ status: 'cancelled' }));
+    await expect(cancelled.service.reauthenticate({ method: 'google' })).resolves.toEqual(
+      failure('CANCELLED'),
+    );
+    expect(cancelled.api.reauthenticateWithGoogle).not.toHaveBeenCalled();
+
+    const { api, service } = fakeApi();
+    await expect(service.reauthenticate({ method: 'google' })).resolves.toEqual(
+      failure('NOT_CONFIGURED'),
+    );
+    expect(api.reauthenticate).not.toHaveBeenCalled();
   });
 });

@@ -37,6 +37,9 @@ jest.mock('@/features/auth/services/authService', () => {
       sendVerificationEmail: jest.fn(),
       refreshVerification: jest.fn(),
       requestPasswordReset: jest.fn(),
+      // Expo Go and Jest: no native Google sign-in (D-130).
+      isGoogleAvailable: () => false,
+      signInWithGoogle: jest.fn(),
       getAccountUid: jest.fn(() => (state.account ? 'uidU' : null)),
       reauthenticate: jest.fn(),
       deleteAccount: jest.fn(),

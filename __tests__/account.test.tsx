@@ -23,6 +23,8 @@ jest.setTimeout(60_000);
 const EMAIL = 'hadia@example.com';
 const PASSWORD = 'correct horse battery';
 const VERIFIED: Account = { email: EMAIL, emailVerified: true };
+/** A Google-only account (D-130): verified by Google, no password. */
+const GOOGLE_ACCOUNT: Account = { email: EMAIL, emailVerified: true, signInMethod: 'google' };
 const NETWORK_MESSAGE = "Couldn't connect. Check your internet connection and try again.";
 
 type FakeState = { available: boolean; account: Account | null };
@@ -46,6 +48,9 @@ jest.mock('@/features/auth/services/authService', () => {
       sendVerificationEmail: jest.fn(),
       refreshVerification: jest.fn(),
       requestPasswordReset: jest.fn(),
+      // Expo Go and Jest: no native Google sign-in (D-130).
+      isGoogleAvailable: jest.fn(() => false),
+      signInWithGoogle: jest.fn(),
       getAccountUid: jest.fn(() => (state.account ? 'uid-1' : null)),
       reauthenticate: jest.fn(),
       deleteAccount: jest.fn(),
@@ -97,6 +102,8 @@ const mockService = jest.requireMock<{
     state: FakeState;
     getAccount: jest.Mock;
     signIn: jest.Mock;
+    isGoogleAvailable: jest.Mock;
+    signInWithGoogle: jest.Mock;
     signUp: jest.Mock;
     signOut: jest.Mock;
     sendVerificationEmail: jest.Mock;
@@ -118,6 +125,12 @@ beforeEach(() => {
   mockService.signIn.mockReset().mockImplementation(async () => {
     mockState.account = VERIFIED;
     return { ok: true, account: VERIFIED };
+  });
+  // As in Expo Go: no native Google sign-in unless a test switches it on (D-130).
+  mockService.isGoogleAvailable.mockReset().mockReturnValue(false);
+  mockService.signInWithGoogle.mockReset().mockImplementation(async () => {
+    mockState.account = GOOGLE_ACCOUNT;
+    return { ok: true, account: GOOGLE_ACCOUNT };
   });
   mockService.signUp.mockReset().mockResolvedValue({ ok: true });
   mockService.signOut.mockReset().mockImplementation(async () => {
@@ -845,6 +858,82 @@ describe('Delete account screen (FR-AUTH-06, D-114)', () => {
       await screen.findByText('Accounts are not available in this version of the app.'),
     ).toBeOnTheScreen();
     expect(mockService.reauthenticate).not.toHaveBeenCalled();
+  });
+});
+
+describe('Google sign-in (FR-AUTH-02, D-130)', () => {
+  const GOOGLE = 'Continue with Google';
+
+  it('is not offered where native Google sign-in is missing (Expo Go)', async () => {
+    await openAccount();
+
+    expect(screen.queryByRole('button', { name: GOOGLE })).toBeNull();
+  });
+
+  it('signs in with Google: toast "Signed in", back to Settings, which shows the email', async () => {
+    mockService.isGoogleAvailable.mockReturnValue(true);
+    await openAccount();
+
+    await press(GOOGLE);
+
+    expect(await screen.findByText('Signed in')).toBeOnTheScreen();
+    expect(mockService.signInWithGoogle).toHaveBeenCalledTimes(1);
+    expect(mockService.signIn).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+    expect(await screen.findByText(EMAIL)).toBeOnTheScreen();
+  });
+
+  it('closing the picker shows nothing and stays on the form', async () => {
+    mockService.isGoogleAvailable.mockReturnValue(true);
+    mockService.signInWithGoogle.mockResolvedValueOnce({
+      ok: false,
+      failure: 'CANCELLED',
+      message: 'Sign-in was cancelled.',
+    });
+    await openAccount();
+
+    await press(GOOGLE);
+
+    expect(screen.queryByText('Sign-in was cancelled.')).toBeNull();
+    expect(screen.queryByText('Signed in')).toBeNull();
+    expect(screen).toHavePathname('/account');
+    expect(screen.getByRole('button', { name: GOOGLE })).toBeEnabled();
+  });
+
+  it('a failure shows its message in a banner', async () => {
+    mockService.isGoogleAvailable.mockReturnValue(true);
+    mockService.signInWithGoogle.mockResolvedValueOnce({
+      ok: false,
+      failure: 'ACCOUNT_EXISTS',
+      message: 'This email already has an account. Log in with your email and password.',
+    });
+    await openAccount();
+
+    await press(GOOGLE);
+
+    expect(
+      await screen.findByText(
+        'This email already has an account. Log in with your email and password.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen).toHavePathname('/account');
+  });
+
+  it('a Google-only account confirms deletion with Google, without a password field', async () => {
+    mockCloud.enabled = true;
+    mockService.isGoogleAvailable.mockReturnValue(true);
+    mockState.account = GOOGLE_ACCOUNT;
+    await openSettings();
+    await press('Delete account');
+    await screen.findByText(/choose this account in Google's sign-in to confirm/);
+
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    await press(/^Delete account$/);
+    await press('Delete');
+
+    expect(await screen.findByText('Account deleted')).toBeOnTheScreen();
+    expect(mockService.reauthenticate).toHaveBeenCalledWith({ method: 'google' });
+    expect(mockService.deleteAccount).toHaveBeenCalledTimes(1);
   });
 });
 

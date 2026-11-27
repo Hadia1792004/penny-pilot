@@ -50,11 +50,12 @@ type AccountFormProps = {
  * Account — log in or create an account (UI_UX_AND_BRANDING.md §5.13, FR-AUTH-01, D-105, D-124),
  * one form at a time with a link to the other. The form uses the service's own Zod schemas; a failure shows the service's fixed message in a banner
  * and keeps what was typed. Save cannot run twice at once. "Forgot password?" sends Firebase's
- * reset email and answers the same for every address (FR-AUTH-04, D-111).
+ * reset email and answers the same for every address (FR-AUTH-04, D-111). "Continue with Google"
+ * shows only in a build with Google's native sign-in (FR-AUTH-02, D-130).
  */
 export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: AccountFormProps) {
   const { expectSwitch, cancelSwitch } = useProfile();
-  const { signIn, signUp, requestPasswordReset } = useAuth();
+  const { signIn, signUp, requestPasswordReset, signInWithGoogle, googleAvailable } = useAuth();
   const [mode, setModeState] = useState<Mode>(initialMode);
   // The resolver reads the current mode from a ref, so one form validates both ways; the ref is
   // only written here, never during render.
@@ -89,7 +90,8 @@ export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: Ac
   const [requestingReset, setRequestingReset] = useState(false);
   const resetCooldown = useCooldown(EMAIL_RESEND_COOLDOWN_SECONDS);
   const submittingRef = useRef(false);
-  const busy = isSubmitting || done;
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const busy = isSubmitting || googleBusy || done;
 
   const changeMode = (next: Mode) => {
     setMode(next);
@@ -140,6 +142,31 @@ export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: Ac
     })().finally(() => {
       submittingRef.current = false;
     });
+  };
+
+  // Google sign-in (D-130): the same switch and landing as the form; closing the picker shows nothing.
+  const continueWithGoogle = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setBanner(null);
+    setGoogleBusy(true);
+    expectSwitch(
+      arrival === 'home'
+        ? { route: '/', toast: 'Signed in', onboarding: 'complete' }
+        : { route: '/settings', toast: 'Signed in' },
+    );
+    try {
+      const result = await signInWithGoogle();
+      if (result.ok) {
+        setDone(true);
+      } else {
+        cancelSwitch();
+        if (result.failure !== 'CANCELLED') setBanner(result.message);
+      }
+    } finally {
+      submittingRef.current = false;
+      setGoogleBusy(false);
+    }
   };
 
   const signingUp = mode === 'signUp';
@@ -206,6 +233,16 @@ export function AccountForm({ initialMode = 'signIn', arrival = 'settings' }: Ac
             {`If an account exists for ${resetSentTo}, we sent a link to reset the password. Open it, set a new password, then log in here.`}
           </AppText>
         </Card>
+      ) : null}
+      {googleAvailable ? (
+        <Button
+          label="Continue with Google"
+          variant="secondary"
+          icon="logo-google"
+          onPress={() => void continueWithGoogle()}
+          loading={googleBusy}
+          disabled={busy}
+        />
       ) : null}
       <AppText variant="caption" color="textSecondary">
         {ACCOUNT_PRIVACY_LINE}

@@ -2,6 +2,7 @@ import { deleteApp, type FirebaseApp } from 'firebase/app';
 
 import { AUTH_FAILURE_MESSAGES, createAuthService, firebaseAuthApi } from './authService';
 import { createFirebaseAuth } from './firebaseClient';
+import type { GoogleTokenResult } from './googleSignIn';
 import { FIREBASE_KEY_PREFIX } from './firebaseSessionStorage';
 import type { SecureKeyValueStore } from './secureSessionStorage';
 
@@ -11,7 +12,7 @@ import type { SecureKeyValueStore } from './secureSessionStorage';
  * SecureStore, under SecureStore-safe keys and in chunks; it survives a restart, even offline;
  * signing out without internet removes it; failures give the right message and store nothing;
  * and nothing secret is logged. Verification and password-reset emails (D-111) go through the same
- * fake server.
+ * fake server. Google sign-in (D-130) is a Google credential through `signInWithIdp`.
  */
 
 const CONFIG = {
@@ -58,10 +59,15 @@ const serverError = (message: string) => json({ error: { code: 400, message, err
  * phone without internet. `emails` lists the emails "sent", by type and address.
  */
 function fakeServer() {
-  const accounts = new Map<string, { uid: string; password: string; verified?: boolean }>();
+  const accounts = new Map<
+    string,
+    { uid: string; password: string; verified?: boolean; provider?: 'google.com' }
+  >();
   const server = {
     online: true,
     requests: [] as string[],
+    /** What `signInWithIdp` received (D-130): the provider and the Google ID token. */
+    idpPosts: [] as URLSearchParams[],
     emails: [] as { type: string; email: string }[],
     accounts,
     fetch: async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -101,6 +107,26 @@ function fakeServer() {
           }
           return signedIn(email, account.uid);
         }
+        case 'accounts:signInWithIdp': {
+          // A Google credential (D-130): Google's ID token names the email, as `google-id:<email>`.
+          const post = new URLSearchParams(String(body.postBody));
+          server.idpPosts.push(post);
+          const email = String(post.get('id_token')).replace(/^google-id:/, '');
+          const existing = accounts.get(email);
+          const uid = existing?.uid ?? `uid-${accounts.size + 1}`;
+          accounts.set(email, { uid, password: '', verified: true, provider: 'google.com' });
+          return json({
+            kind: 'identitytoolkit#VerifyAssertionResponse',
+            providerId: 'google.com',
+            federatedId: `https://accounts.google.com/${email}`,
+            localId: uid,
+            email,
+            emailVerified: true,
+            idToken: idToken(uid, email, true),
+            refreshToken: REFRESH_TOKEN,
+            expiresIn: '3600',
+          });
+        }
         case 'accounts:lookup': {
           const [email, account] = [...accounts.entries()][0] ?? [];
           if (!email || !account) return serverError('USER_NOT_FOUND');
@@ -114,7 +140,12 @@ function fakeServer() {
                 // A long profile, so the saved session is larger than one SecureStore chunk.
                 displayName: 'x'.repeat(2500),
                 providerUserInfo: [
-                  { providerId: 'password', email, federatedId: email, rawId: email },
+                  {
+                    providerId: account.provider ?? 'password',
+                    email,
+                    federatedId: email,
+                    rawId: email,
+                  },
                 ],
                 passwordUpdatedAt: Date.now(),
                 validSince: String(Math.floor(Date.now() / 1000)),
@@ -500,5 +531,90 @@ describe('account deletion on the real Firebase (D-114)', () => {
     expect(online.service.getAccountUid()).toBeNull();
     expect(seen).toEqual([null]);
     expect(sessionKeys(store)).toEqual([]);
+  });
+});
+
+describe('Google sign-in on the real Firebase (FR-AUTH-02, D-130)', () => {
+  /** Google's picker, faked: it answers with a token that names the chosen email. */
+  const google = (email = EMAIL) => ({
+    getIdToken: jest.fn(async (): Promise<GoogleTokenResult> => ({
+      status: 'success',
+      idToken: `google-id:${email}`,
+    })),
+    signOut: jest.fn(async () => undefined),
+  });
+
+  function startWithGoogle(store: SecureKeyValueStore, picker = google()) {
+    const auth = createFirebaseAuth(CONFIG, { store, appName: `google-${(appCount += 1)}` });
+    apps.push(auth.app);
+    return {
+      auth,
+      picker,
+      service: createAuthService(
+        () => firebaseAuthApi(auth),
+        () => picker,
+      ),
+    };
+  }
+
+  it("signs in with Google's token as a Google credential; the session is saved", async () => {
+    const store = memoryStore();
+    const { auth, service } = startWithGoogle(store);
+
+    await expect(service.signInWithGoogle()).resolves.toEqual({
+      ok: true,
+      account: { email: EMAIL, emailVerified: true, signInMethod: 'google' },
+    });
+
+    const [post] = server.idpPosts;
+    expect(post?.get('providerId')).toBe('google.com');
+    expect(post?.get('id_token')).toBe(`google-id:${EMAIL}`);
+    expect(auth.currentUser?.uid).toBe('uid-1');
+    expect(sessionKeys(store).length).toBeGreaterThan(0);
+    expect(JSON.stringify(consoleCalls)).not.toContain('google-id:');
+  });
+
+  it('a closed picker sends nothing to Firebase and signs nobody in', async () => {
+    const picker = google();
+    picker.getIdToken.mockResolvedValueOnce({ status: 'cancelled' });
+    const store = memoryStore();
+    const { auth, service } = startWithGoogle(store, picker);
+
+    expect((await service.signInWithGoogle()).ok).toBe(false);
+    expect(server.idpPosts).toEqual([]);
+    expect(auth.currentUser).toBeNull();
+    expect(sessionKeys(store)).toEqual([]);
+  });
+
+  it('a Google-only account confirms with Google, then is deleted with its session', async () => {
+    const store = memoryStore();
+    const { auth, picker, service } = startWithGoogle(store);
+    await service.signInWithGoogle();
+
+    await expect(service.reauthenticate({ method: 'google' })).resolves.toEqual({ ok: true });
+    expect(server.idpPosts).toHaveLength(2);
+    await expect(service.deleteAccount()).resolves.toEqual({ ok: true });
+
+    expect(server.requests).toContain('accounts:delete');
+    expect(auth.currentUser).toBeNull();
+    expect(sessionKeys(store)).toEqual([]);
+    expect(picker.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirming with a different Google account deletes nothing', async () => {
+    const store = memoryStore();
+    const { picker, service } = startWithGoogle(store);
+    await service.signInWithGoogle();
+    picker.getIdToken.mockResolvedValueOnce({
+      status: 'success',
+      idToken: 'google-id:someone.else@example.com',
+    });
+
+    await expect(service.reauthenticate({ method: 'google' })).resolves.toEqual({
+      ok: false,
+      failure: 'INVALID_CREDENTIALS',
+      message: AUTH_FAILURE_MESSAGES.INVALID_CREDENTIALS,
+    });
+    expect(server.requests).not.toContain('accounts:delete');
   });
 });

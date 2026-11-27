@@ -70,8 +70,12 @@ export type DeletionContext = {
   now?: () => string;
 };
 
-/** The user's two confirmations of this attempt: the password, and Delete in the dialog. */
-export type DeletionConfirmation = { password: string; confirmed: true };
+/**
+ * The user's two confirmations of this attempt: the password (Google's account picker for a
+ * Google-only account, D-130), and Delete in the dialog.
+ */
+export type DeletionConfirmation =
+  { password: string; confirmed: true } | { method: 'google'; confirmed: true };
 
 class CloudNotEmptyError extends Error {
   constructor() {
@@ -125,7 +129,7 @@ async function exclusively(
 
 /**
  * Deletes the account and its cloud copy, or continues a deletion that did not finish (D-123).
- * Only with this attempt's password and confirmation; never started by the app itself.
+ * Only with this attempt's password (or Google, D-130) and confirmation; never started by the app.
  */
 export async function finishAccountDeletion(
   context: DeletionContext,
@@ -135,11 +139,13 @@ export async function finishAccountDeletion(
   if (confirmation.confirmed !== true) {
     return { ok: false, message: ACCOUNT_DELETION_MESSAGES.notConfirmed };
   }
-  const { password } = confirmation;
+  // What the account confirms with; asked again for a second confirmation, never stored.
+  const identity =
+    'password' in confirmation ? { password: confirmation.password } : { method: 'google' };
   const { db, store } = context;
   const now = context.now ?? (() => new Date().toISOString());
   return exclusively(context, async () => {
-    const confirmed = await auth.reauthenticate({ password });
+    const confirmed = await auth.reauthenticate(identity);
     if (!confirmed.ok) return { ok: false, message: confirmed.message };
 
     // A deletion that stopped earlier carries on from where it was; the cloud is checked anyway.
@@ -165,8 +171,8 @@ export async function finishAccountDeletion(
 
     let deleted = await auth.deleteAccount();
     if (!deleted.ok && deleted.failure === 'RECENT_SIGN_IN_REQUIRED') {
-      // The same attempt, the same password: confirmed once more, never stored.
-      const again = await auth.reauthenticate({ password });
+      // The same attempt, the same password (or Google again): confirmed once more, never stored.
+      const again = await auth.reauthenticate(identity);
       if (again.ok) deleted = await auth.deleteAccount();
     }
     if (!deleted.ok) return { ok: false, message: ACCOUNT_DELETION_MESSAGES.accountFailed };
