@@ -682,6 +682,23 @@ A development build (`expo-dev-client`) is not needed for this test.
 | P8-D129-04 | D-129 (`expo-router`, `Stack.Protected`) | As P8-D127-03 (all five tabs; Add opens and Back closes it; a transaction, a category and Log in, Back from each; Home's month by buttons and swipe), and: from Welcome, Continue without account → Home; log out or leave guest mode → Welcome; close Expo Go fully and reopen in each state | Each screen opens; Back stays in the app; the right screen after each reopen — no redirect loop, no blank or stuck screen |
 | P8-D129-05 | D-129 | Log in with the **test** account; Settings → Sync now | "Synced"; no error |
 
+### 7.25 Google sign-in and the build for the supervisor (D-130, D-132)
+
+**Automated:** `src/features/auth/services/googleSignIn.test.ts` (client ID check, `.env.example` placeholder, the native module missing in Jest, every picker answer), `authService.test.ts` "Google sign-in" (offered only with Firebase and the native module, token handed to Firebase and never returned or logged, cancel, no Play services, `ACCOUNT_EXISTS`, sign-out and deletion forget the Google account, deletion confirmed with Google), `authSession.test.ts` "Google sign-in on the real Firebase" (the Google credential through `signInWithIdp`, a closed picker sends nothing, re-authentication and deletion, a different Google account refused), `AuthProvider.test.tsx`, `__tests__/account.test.tsx` "Google sign-in" (no button in Expo Go; sign-in lands on Settings; cancel shows nothing; a failure shows its message; a Google-only account deletes without a password field), `__tests__/db/accountDeletion.test.ts` (Google confirmation, also the second time).
+
+**On the phone** — a **development build** from `eas build -p android --profile development` (not Expo Go), after the console set-up in the README. Use a **test** Google account.
+
+| ID | Req | Steps | Expected |
+|---|---|---|---|
+| P8-D130-01 | D-130 (3) | Expo Go, as before: open Log in | No "Continue with Google"; everything else as before |
+| P8-D130-02 | FR-AUTH-02 | Development build: Welcome → Log in → Continue with Google → choose the test Google account | "Signed in"; Home (from Welcome) or Settings shows the Google email; no "Verify email" row |
+| P8-D130-03 | FR-SYNC-01, D-122 | Signed in with Google: add a transaction; Sync now; Firebase console → `users/<uid>` | "Synced"; the record is under the Google account's uid; the guest's data is not uploaded |
+| P8-D130-04 | FR-AUTH-05 | Log out; Log in → Continue with Google again | Welcome after logging out; the account picker shows again; the account's data is back |
+| P8-D130-05 | D-130 (4) | Continue with Google → close the picker | Nothing shown; still on Log in |
+| P8-D130-06 | FR-AUTH-06, D-130 (5) | **Test Google account only:** Settings → Delete account → Delete account → Delete → choose the same Google account | "Account deleted"; the console has no `users/<uid>` documents and no user in Authentication |
+
+**For the supervisor (D-132):** `eas build -p android --profile preview` gives a stand-alone APK (no development server needed). The supervisor installs it and can use guest mode, email accounts and Google sign-in; Reset all data and Delete account work on the supervisor's own data only.
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.

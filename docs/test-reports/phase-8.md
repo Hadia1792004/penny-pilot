@@ -881,13 +881,37 @@ The rollback test for the Reports trend chart error found during the D-129 devic
 
 **Result:** the trend chart error was **not reproduced on D-129 during this device check**. This is **not a confirmed fix**: the cause is unknown, whether D-129 introduced it is not established (the D-127 comparison was not run), and the same React warning that came before the error in the first occurrence was logged twice, without saying which component recovered. The defect stays **open (not reproduced)**; the trend card is watched in later device tests, and if the error appears again the rollback test continues with step B.
 
+## D-130 … D-132 — Google sign-in, Apple sign-in deferred, supervisor testing (27 November 2026)
+
+The student decided to include Google sign-in and defer Apple sign-in, after the supervisor asked for the complete app to be prepared and tested by the supervisor before publication (reported by the student; PROJECT_CONTEXT.md D-130 … D-132). Committed as `e0fcfe1` (packages) and `50b9eb5` (code and tests).
+
+### D-130 — automated checks (executed on the PC, 27 November 2026)
+
+| Check | Result |
+|---|---|
+| `npx expo install @react-native-google-signin/google-signin@17.0.0 expo-dev-client` | Exit 0; 8 packages added, none changed or removed (TECH_STACK_AND_LIBRARIES.md §7.10); the added config plugin entry in `app.json` undone (`app.json` unchanged) |
+| `npx expo install --check` | Dependencies are up to date |
+| `npx --yes expo-doctor@1.21.6` | 20/20 |
+| `npm run check` (15:44–15:50, after the review) | **Exit 0**: typecheck, lint and Prettier pass; **134 suites, 2,291 tests passed** (2,249 before; new: `googleSignIn.test.ts`, Google cases in `authService.test.ts`, `authSession.test.ts` (the real Firebase build: Google credential through `signInWithIdp`, a closed picker, re-authentication and deletion, a different Google account refused), `AuthProvider.test.tsx`, `__tests__/account.test.tsx` and `__tests__/db/accountDeletion.test.ts`); coverage 97.55 % statements, 91.09 % branches, 97.79 % functions, 98.78 % lines |
+| `npx expo export --platform android --clear` | Exit 0; 1,688 modules (1,676 before); Hermes bundle 6,591,992 bytes; no `@supabase/` or `@grpc/` code |
+
+**Review findings acted on:** (1) a Google-only account has no password, so D-114's password confirmation could not delete it; it now confirms in Google's account picker (D-130 (5)). (2) If Firebase ever returned a Google user without an email, the failure left that session on the phone; it is now signed out (regression test in `authService.test.ts`). **Checked in review:** a closed picker, a picker error and every Firebase error return a failure — never a sign-in — and the screens cancel the profile switch (`AccountForm`: no toast, no landing; a closed picker shows no banner). Email sign-up, sign-in, sign-out, password reset, guest mode, session persistence and profile isolation are unchanged; their existing automated tests pass unchanged.
+
+### D-130 — device tests
+
+**Not run.** P8-D130-01 … 06 (TESTING_STRATEGY.md §7.25) need the student's console set-up (Google provider, Web client ID, the Android app's SHA-1) and an EAS development build (README → "Android development build and Google sign-in"). No device result is recorded.
+
+### D-132 — supervisor testing
+
+**Not started.** The stand-alone build for the supervisor (`eas build -p android --profile preview`) is not made yet.
+
 ## Conclusion
 
 **Phase 8 close-out review (26 November 2026): not complete — blocked.** Automated checks pass (`npm run check`: 133 suites, 2,247 tests; `npx expo-doctor@1.21.6`: 20/20; GitHub Actions on PR #15). **Re-checked on 27 November 2026 (after D-129), still not complete — blocked:** `npm run check` exit 0 (133 suites, 2,249 tests; 98.91 % lines), `npx expo install --check` up to date, `npx --yes expo-doctor@1.21.6` 20/20, all on `d81f313`; GitHub Actions on PR #15 pass (run `45966226308` on `d81f313`); slug `pennypilot`, package `com.ziaships.pennypilot`; `firebase` 13.1.0 is the only backend package (no `@supabase/*` in `package.json` or the lockfile; the remaining mentions in `src/` are comments and the removal of an old Supabase session, F2). The acceptance criteria (DEVELOPMENT_PHASES.md, Phase 8):
 
 | Criterion | Status |
 |---|---|
-| Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02, D-117) and Apple sign-in (FR-AUTH-03, D-118) are not implemented and FR-UIX-01 is done in part (D-119); none of these exclusions is approved by the supervisor (Q-P8-09, Q-P8-10). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-129 |
+| Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02) is implemented since 27 Nov 2026 (D-130; device tests not run — they need a development build); Apple sign-in (FR-AUTH-03) is deferred (D-131) and FR-UIX-01 is done in part (D-119); neither exclusion is approved by the supervisor (Q-P8-09, Q-P8-10). The supervisor tests the app before publication (D-132). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-129 |
 | No data loss in migration, sync, restore, logout or account deletion tests | Met in the tests that ran (automated tests; device tests reported by the student) |
 | `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests: the student confirmed on 27 Nov 2026 that all required mobile tests were completed and passed (**student-reported**; see "Student confirmation of mobile testing"). **Not verified by PC evidence:** P8-F7-03 (six rerun attempts on 27 Nov 2026, none past step 1b with a phone load in the log — once over a tunnel) and the P8-D123-07, P8-D122-01 and P8-D122-08 reruns (no step results given); D-129 (27 Nov 2026): P8-D129-04 completed with an issue (a stuck Welcome screen, seen once; not reproduced in 3 recorded attempts on a verified load or in Jest) and the Reports trend chart error is open (not reproduced on D-129 in a later device check of 27 Nov 2026; cause not established); P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
 

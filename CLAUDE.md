@@ -175,6 +175,14 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   the Reports trend chart error `Cannot add new property 'isActiveClone'` (not reproduced in a
   later device check; cause not established;
   `docs/test-reports/phase-8.md`, "D-129").
+  **D-130 … D-132 (27 Nov 2026, commits `e0fcfe1`, `50b9eb5`):** Google sign-in implemented (D-130, supersedes
+  D-117) — `@react-native-google-signin/google-signin` 17.0.0 and `expo-dev-client` ~58.0.22
+  (`TECH_STACK_AND_LIBRARIES.md` §7.10), loaded only in a build with the native module and
+  `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (never in Expo Go); a Google-only account confirms deletion
+  with Google; `eas.json` profiles `development` and `preview`. `npm run check` passes (134
+  suites, 2,291 tests); device tests P8-D130-01 … 06 need the student's console set-up and a
+  development build (not run). Apple sign-in deferred (D-131). Supervisor testing of a
+  stand-alone build is a gate before publication (D-132, the supervisor's instruction as reported).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
@@ -205,8 +213,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
 | 8     | `@supabase/supabase-js` 2.118.0, `expo-secure-store` — installed 18 Nov 2026 (D-104); file picker: Q-P8-06           |
 
 Phase 8 after D-108: `firebase` 13.1.0 installed 19 Nov 2026 (F2, `TECH_STACK_AND_LIBRARIES.md` §7.7);
-it replaces `@supabase/supabase-js`, uninstalled 19 Nov 2026 (F2 step 12). A Google sign-in
-module needs a development build (F11). `expo-secure-store` stays.
+it replaces `@supabase/supabase-js`, uninstalled 19 Nov 2026 (F2 step 12). Google sign-in
+(D-130, 27 Nov 2026): `@react-native-google-signin/google-signin` 17.0.0 and `expo-dev-client`
+~58.0.22; it works only in a development or release build (EAS, `eas.json`). `expo-secure-store` stays.
 
 Rules for dependencies:
 
