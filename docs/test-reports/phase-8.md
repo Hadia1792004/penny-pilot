@@ -905,6 +905,10 @@ The student decided to include Google sign-in and defer Apple sign-in, after the
 
 **Not started.** The stand-alone build for the supervisor (`eas build -p android --profile preview`) is not made yet.
 
+## D-133 — UI/UX consistency fixes (27 November 2026)
+
+A code-level audit of 63 screen and component files found no design-system rule breaks and four small inconsistencies (PROJECT_CONTEXT.md D-133): leftover "sign in" wording (D-124 says "Log in"), no pressed feedback on the date fields, budget rows without a guaranteed 48 dp height, and one toast with a full stop. All four were fixed at the student's request. **Automated (executed on the PC):** `npm run check` exit 0 — 134 suites, **2,294 tests** (new: the pressed state of the Add Transaction and Filter date fields, the budget row's `MIN_TOUCH_TARGET`; the tests of the changed texts updated); coverage 98.84 % lines. **Not covered by the audit:** how the screens look on the phone and at the largest font size. Committed as `49ccd5c`.
+
 ## Conclusion
 
 **Phase 8 close-out review (26 November 2026): not complete — blocked.** Automated checks pass (`npm run check`: 133 suites, 2,247 tests; `npx expo-doctor@1.21.6`: 20/20; GitHub Actions on PR #15). **Re-checked on 27 November 2026 (after D-129), still not complete — blocked:** `npm run check` exit 0 (133 suites, 2,249 tests; 98.91 % lines), `npx expo install --check` up to date, `npx --yes expo-doctor@1.21.6` 20/20, all on `d81f313`; GitHub Actions on PR #15 pass (run `45966226308` on `d81f313`); slug `pennypilot`, package `com.ziaships.pennypilot`; `firebase` 13.1.0 is the only backend package (no `@supabase/*` in `package.json` or the lockfile; the remaining mentions in `src/` are comments and the removal of an old Supabase session, F2). The acceptance criteria (DEVELOPMENT_PHASES.md, Phase 8):

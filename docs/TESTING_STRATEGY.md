@@ -691,7 +691,7 @@ A development build (`expo-dev-client`) is not needed for this test.
 | ID | Req | Steps | Expected |
 |---|---|---|---|
 | P8-D130-01 | D-130 (3) | Expo Go, as before: open Log in | No "Continue with Google"; everything else as before |
-| P8-D130-02 | FR-AUTH-02 | Development build: Welcome → Log in → Continue with Google → choose the test Google account | "Signed in"; Home (from Welcome) or Settings shows the Google email; no "Verify email" row |
+| P8-D130-02 | FR-AUTH-02 | Development build: Welcome → Log in → Continue with Google → choose the test Google account | "Logged in" (D-133); Home (from Welcome) or Settings shows the Google email; no "Verify email" row |
 | P8-D130-03 | FR-SYNC-01, D-122 | Signed in with Google: add a transaction; Sync now; Firebase console → `users/<uid>` | "Synced"; the record is under the Google account's uid; the guest's data is not uploaded |
 | P8-D130-04 | FR-AUTH-05 | Log out; Log in → Continue with Google again | Welcome after logging out; the account picker shows again; the account's data is back |
 | P8-D130-05 | D-130 (4) | Continue with Google → close the picker | Nothing shown; still on Log in |
