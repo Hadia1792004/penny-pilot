@@ -699,6 +699,41 @@ A development build (`expo-dev-client`) is not needed for this test.
 
 **For the supervisor (D-132):** `eas build -p android --profile preview` gives a stand-alone APK (no development server needed). The supervisor installs it and can use guest mode, email accounts and Google sign-in; Reset all data and Delete account work on the supervisor's own data only. The test notes for the supervisor are [SUPERVISOR_TEST_SHEET.md](SUPERVISOR_TEST_SHEET.md) (build `d549c169-6651-4cb2-bab2-3275299591f7`, commit `70e9707`, 29 Nov 2026).
 
+### 7.26 Preview APK session: reinstall restore and build checks (approved by the student 29 Nov 2026; not run yet)
+
+**Purpose.** One session on the student's phone with the stand-alone `preview` APK (build `d549c169-6651-4cb2-bab2-3275299591f7`, commit `70e9707`) runs: **P8-F7-03** as a **real reinstall** (a variant of §7.14, replacing the temporary slug), **P8-D126-05** (the same reinstall), **P8-D126-04** (exports on a build), **P8-D120-05** (icon, splash, package), and looks at the Reports trend chart and at logging out (P8-D129-04). P8-F7-04, P8-D123-06 and P8-D126-01 … 03 are **not** part of it.
+
+**Why the APK.** It is its own installed app (`com.ziaships.pennypilot`), separate from Expo Go: uninstalling it is a real reinstall and does not touch Expo Go's data. No Metro server is used, so there is no Expo log; the evidence is the **exported JSON files, compared on the PC by Claude**, plus the student's screenshots.
+
+**Before starting (student):** the APK file (or the EAS link) kept for reinstalling; the **test** email account, verified, with its password (never the main account); the phone charged and online. Do **not** use Reset all data while signed in (it would clear the test account's cloud copy, D-114). If the APK is signed in with another account (for example Google): Sync now, then Log out.
+
+| # | Who | Steps | Expected | Evidence |
+|---|---|---|---|---|
+| A1 | Student | APK: Log in with the test account; wait for the automatic sync | "Synced"; the test account's existing records | — |
+| A2 | Student | Make sure the data includes: a **renamed default** category, a **custom** category, transactions in **two months**, a **budget**, and a transaction with the note **`F7-03 deleted`** that is then **deleted**. Sync now | "Synced" | Screenshot: Home (current month) |
+| A3 | Student | Settings → Export JSON → save the file off the phone (email to self, Drive or USB) as **`before.json`**; then Export CSV (keep it too) | Share sheet for both; **no permission prompt; no error** (P8-D126-04) | `before.json`, the CSV |
+| A4 | Student | Look at Reports → spending trend; switch month and back | The chart draws; no error screen | Note what is seen |
+| A5 | Student | Log out | **Welcome** at once, not a "Penny-Pilot only" screen (watch only; P8-D129-04) | Note what is seen |
+| A6 | Student | Continue without account; add a transaction with the note **`D126-05 guest`** | Shown on Home | — |
+| B1 | Student | Uninstall Penny-Pilot (Settings → Apps → Penny-Pilot → Uninstall) | Removed | — |
+| B2 | Student | Install the **same** APK again; look at the launcher icon; open it | The supplied coin icon (P8-D120-05); then **Welcome**, signed out, **no data** (P8-D126-05, part 1; also §7.14 step 3). If Home or an account shows instead: **stop** | Screenshots: launcher icon, Welcome |
+| B3 | Student | Close the app fully; switch the phone to Dark mode; open; then Light mode; open | Splash on navy `#0A1230` in **both** themes (P8-D120-05) | Note or screenshot |
+| B4 | Student | Settings → Apps → Penny-Pilot → App info | Name Penny-Pilot, version 0.1.0, and the package `com.ziaships.pennypilot` if App info shows it | Screenshot |
+| C1 | Student | Log in with the test account; wait for the automatic sync; Sync now once more | "Synced"; no error (P8-D126-05, part 2) | Screenshot: Home (current month) |
+| C2 | Student | Export JSON → **`after.json`**; Sync now again; Export JSON → **`after2.json`**; put the three JSON files in one folder on the PC and give its path | — | The three files |
+| C3 | Claude | Copy the files into a new, empty scratchpad folder and compare them with a script there (nothing in the repository changes) | See "Pass" below | The comparison output, recorded in the test report |
+| C4 | Student | Log out | Welcome | — |
+
+**Not used:** reading the package and permissions from the APK's manifest on the PC (it would mean downloading the APK from EAS; declined by the student, 29 Nov 2026). P8-D126-01 … 03 need `adb` on a phone.
+
+**Pass:**
+- **P8-F7-03 (APK reinstall variant):** `after.json` and `before.json` have the same category, transaction and budget records — matched by `id` (budgets by category and month), with equal names, types, amounts, categories, dates, notes, archived flags and limits; the renamed default keeps its new name; **no** transaction with the note `F7-03 deleted` or `D126-05 guest`; `after2.json` equals `after.json` (nothing duplicated); Home's figures in C1 equal A2's. Differences in `createdAt`, `updatedAt` or `exportedAt` are listed but do not fail the test.
+- **P8-D126-05:** B2 shows Welcome, signed out, with no data; C1 brings the account's data back (C3).
+- **P8-D126-04:** A3. **P8-D120-05:** B2, B3 and B4; if App info does not show the package, P8-D120-05 passes **in part** (the package line not verified).
+- **Stop without a result** if B2 does not show an empty Welcome, or a sync shows an error.
+
+**Recording.** Phone steps are **student-reported**; C3's comparison is **verified by Claude from the files**. The result is recorded as "P8-F7-03 — APK reinstall variant" in `docs/test-reports/phase-8.md`. Limits: one phone only (P8-F7-04 and P8-D123-06 stay open); the reinstall is of the APK, not of Expo Go; the test account's data stays in its cloud copy.
+
 ## 8. Smoke test (run after every merge to `main`)
 
 1. App launches to Home.
