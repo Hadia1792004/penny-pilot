@@ -1,7 +1,7 @@
 # Test Report — Phase 8
 
-Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2, task 3 and task 4B device tests, 18 November 2026; roadmap F2, F3 and F4 device tests, 20 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests); `f368588` (task 3 code and tests); `7622cae` (task 4A code and tests); `7bfbb96` (task 4B code and tests); `3919628` (roadmap F1); `2dc7473` … `48a760d` (roadmap F2, 19 November 2026); `4879af9`, `ca8b166`, `e3c7fde` (roadmap F3, 20 November 2026); `82977c5`, `be9fca7`, `1d081df` (roadmap F4, 20 November 2026); `ed2c29f` … `283054f` (roadmap F5–F13, 20 November 2026); `92ae83f` (D-120 … D-122), `3d9e233` (D-123), `22997ab` (D-123 amendment) and the documentation commit after it (committed 23 November 2026) | App version: 0.1.0
-Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58
+Date: 17 November 2026 | Tester: Claude Code (automated checks); the student (device tests, 17 November 2026; task 2, task 3 and task 4B device tests, 18 November 2026; roadmap F2, F3 and F4 device tests, 20 November 2026) | Branch: `phase-8/supabase-auth-cloud-sync` | Commit: `f0ebeb3` (task 1 code and tests); report `7a75521`; `95898ed` (task 2 code and tests); `f368588` (task 3 code and tests); `7622cae` (task 4A code and tests); `7bfbb96` (task 4B code and tests); `3919628` (roadmap F1); `2dc7473` … `48a760d` (roadmap F2, 19 November 2026); `4879af9`, `ca8b166`, `e3c7fde` (roadmap F3, 20 November 2026); `82977c5`, `be9fca7`, `1d081df` (roadmap F4, 20 November 2026); `ed2c29f` … `283054f` (roadmap F5–F13, 20 November 2026); `92ae83f` (D-120 … D-122), `3d9e233` (D-123), `22997ab` (D-123 amendment) and the documentation commit after it (committed 23 November 2026); later commits are named in each section | App version: 0.1.0
+Device: Samsung Galaxy A04s (SM-A047F/DS), Android 14 (reported by the student: same phone as earlier phases) | Expo Go / SDK: 58.0.5 / SDK 58; the EAS `preview` APK for D-130 and D-132 (29 November 2026)
 
 Scope: Phase 8 — accounts, cloud sync, backup and Home improvements ([DEVELOPMENT_PHASES.md — Phase 8](../DEVELOPMENT_PHASES.md), D-97, D-98). This report grows task by task. Done so far: **task 1 — Home month navigation and selected-month figures** (FR-DSH-08, FR-DSH-09, NFR-17 in part; D-100) and **task 2 — sync groundwork, migration 2** (technical prerequisite for FR-SYNC; D-101; automated checks and device tests P8-08 – P8-11 passed) and **task 3 — NFR-17 performance targets and measurement** (D-102, D-103; automated checks and device tests P8-12 – P8-16 passed) and **tasks 4A and 4B — email accounts: Supabase foundation and account screens** (FR-AUTH-01, FR-AUTH-05; D-104, D-105; automated checks and device tests TC-AUTH-01 – TC-AUTH-09 passed) and **roadmap F1 and F2 — the same email accounts moved to Firebase** (D-108, D-109; automated checks passed; device tests P8-F2-01 – 10 passed on 20 November 2026) and **roadmap F3 — password limit and one error message** (D-110; automated checks passed; device test P8-F3-01 passed on 20 November 2026) and **roadmap F4 — email verification and password reset** (D-111; automated checks passed; device tests P8-F4-01 – 07 passed on 20 November 2026). Since then: **roadmap F5–F13** — Firestore, sync, account deletion, JSON export (D-112 … D-119; device tests passed on 20 November 2026; Google and Apple sign-in not implemented, D-117, D-118; FR-UIX-01 in part, D-119) — and **D-120 … D-123** — the Penny-Pilot rebrand, Welcome with guest mode and Log out, profile isolation and account deletion recovery, with the D-123 amendment of 23 November 2026 (automated checks pass; device tests run on 24 November 2026, see each section; not run: P8-D120-05, P8-D123-06 and 07, and P8-F7-03 and F7-04 within P8-D122-10; P8-D122-01 not confirmed). P8-F7-03, P8-D123-07 and P8-D122-01 passed on 25 November 2026 as one-phone variants (see their sections), and P8-D122-08 with a second variant — these four results were reported by the student but are **not supported by the PC's Expo logs; rerun pending** (note of 26 November 2026, see "25 November 2026 results and the Expo logs"). P8-D127-01 … 04, reported the same way on 25 November 2026, were **rerun on 26 November 2026** and passed (see "D-127 — device checks rerun"), as did P8-D128-01 and 02; part of that rerun is on a verified Expo load and part is student-reported from separate phone testing, as each row says. P8-D123-06's one-phone variant was attempted on 25 November 2026 and stopped without a result. Phase 8 is not complete.
 
@@ -534,7 +534,7 @@ Regression test: `__tests__/db/expoSqliteMock.test.ts` (2 cases). With the old s
 | P8-D123-07 | Not run: **blocked, needs a second phone**. A one-phone variant through the Firebase console is **proposed, not approved, not run** (TESTING_STRATEGY.md §7.15). **Passed on 25 Nov 2026 as the amended one-phone variant** (see its section) | Done |
 | P8-F7-04 | Not run: **blocked, needs a second phone** | A second phone. Its logic is covered by `sync.test.ts` ("two edits of the same record…") |
 | P8-F7-03 | Not run: possible on **one phone but destructive locally** (clearing Expo Go's storage erases all local data). **Passed on 25 Nov 2026 as the one-phone variant** (temporary slug, nothing erased; see its section) | Done |
-| P8-D120-05 | Not run: **needs a development or release build** | TESTING_STRATEGY.md §7.16 |
+| P8-D120-05 | Not run: **needs a development or release build** (a preview APK exists since 29 Nov 2026; not run on it) | TESTING_STRATEGY.md §7.16 |
 | P8-D122-01; 08; parts of 11 | Not confirmed; not applicable: they **need data from before D-122** (migration 4), which can't be recreated on the current build. **Run on 25 Nov 2026 as a one-phone variant** that recreates such data with the old build `22ec447`: 01 passed, 08 in part, 11's note part passed (see its section); 08 and 11's held-record part then passed with a second variant | Done |
 | Firestore rules: refusal of bad data | **Not performed**: the emulator tests are not set up | A JDK, `firebase-tools` and `@firebase/rules-unit-testing` (TESTING_STRATEGY.md §7.13) |
 
@@ -899,15 +899,34 @@ The student decided to include Google sign-in and defer Apple sign-in, after the
 
 ### D-130 — device tests
 
-**Not run.** P8-D130-01 … 06 (TESTING_STRATEGY.md §7.25) need the student's console set-up (Google provider, Web client ID, the Android app's SHA-1) and an EAS development build (README → "Android development build and Google sign-in"). No device result is recorded.
+**Preview APK on the phone (29 November 2026, reported by the student).** Device: Samsung Galaxy A04s, Android 14. Build: the EAS `preview` profile (stand-alone APK; EAS project linked in `70e9707`), **not** the `development` build named in TESTING_STRATEGY.md §7.25; the EAS build ID and the commit it was built from were not recorded. No Metro server is used, so there is no Expo log for these results; all are **student-reported**.
+
+| ID | Result |
+|---|---|
+| — (stand-alone start) | **Pass** — reported by the student: the APK opens without Metro or a development server |
+| P8-D130-02 | **Pass** (preview APK) — reported by the student: Continue with Google opens the Google account picker, signs in and opens Home. Not reported: the "Logged in" toast, the Google email in Settings, the absence of the "Verify email" row |
+| P8-D130-03 … 06 | **Pass — student-reported** ("Google Sign-In device testing passed"); no step results given |
+| P8-D130-01 | Not part of this check (Expo Go); unchanged by the APK |
+
+The preview build also confirms D-130 (2): Android autolinking is enough without the Google package's config plugin or `google-services.json`.
 
 ### D-132 — supervisor testing
 
-**Not started.** The stand-alone build for the supervisor (`eas build -p android --profile preview`) is not made yet.
+The `preview` APK is built and was checked by the student on their own phone on 29 November 2026 (see "D-130 — device tests"). **Supervisor testing not started:** the gate of D-132 (1) stays closed until the supervisor has tested the APK and accepted it.
 
 ## D-133 — UI/UX consistency fixes (27 November 2026)
 
 A code-level audit of 63 screen and component files found no design-system rule breaks and four small inconsistencies (PROJECT_CONTEXT.md D-133): leftover "sign in" wording (D-124 says "Log in"), no pressed feedback on the date fields, budget rows without a guaranteed 48 dp height, and one toast with a full stop. All four were fixed at the student's request. **Automated (executed on the PC):** `npm run check` exit 0 — 134 suites, **2,294 tests** (new: the pressed state of the Add Transaction and Filter date fields, the budget row's `MIN_TOUCH_TARGET`; the tests of the changed texts updated); coverage 98.84 % lines. **Not covered by the audit:** how the screens look on the phone and at the largest font size. Committed as `49ccd5c`.
+
+## Preview APK verification (29 November 2026)
+
+The student reported that the stand-alone `preview` APK opens without a development server and that Google sign-in passed on it (see "D-130 — device tests"), and repeated that all earlier physical Android tests were completed and passed (recorded on 27 November 2026, see "Student confirmation of mobile testing"; not repeated). Unchanged by this check:
+
+- **P8-F7-03 — Not verified** (the restore and second-sync steps were never verified; see its sections).
+- **P8-F7-04, P8-D123-06 — Not run** (need a second phone).
+- **P8-D120-05, P8-D126-01 … 05 — Not run.** They need a development or release build; the preview APK now makes them possible, but they were not run.
+- **P8-D129-04's issue and the Reports trend chart error** stay open (not reproduced).
+- **D-132:** the supervisor has not tested the APK yet.
 
 ## Conclusion
 
@@ -915,7 +934,7 @@ A code-level audit of 63 screen and component files found no design-system rule 
 
 | Criterion | Status |
 |---|---|
-| Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02) is implemented since 27 Nov 2026 (D-130; device tests not run — they need a development build); Apple sign-in (FR-AUTH-03) is deferred (D-131) and FR-UIX-01 is done in part (D-119); neither exclusion is approved by the supervisor (Q-P8-09, Q-P8-10). The supervisor tests the app before publication (D-132). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-129 |
+| Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met.** Google sign-in (FR-AUTH-02) is implemented since 27 Nov 2026 (D-130) and was checked on the stand-alone preview APK on 29 Nov 2026 (student-reported; see "D-130 — device tests"); Apple sign-in (FR-AUTH-03) is deferred (D-131) and FR-UIX-01 is done in part (D-119); neither exclusion is approved by the supervisor (Q-P8-09, Q-P8-10). The supervisor tests the app before publication (D-132). Other decisions awaiting the supervisor: Q-P8-02, 04 … 06, 08, 11; confirmation of Q-P8-01, 03, 07; D-112 … D-133 |
 | No data loss in migration, sync, restore, logout or account deletion tests | Met in the tests that ran (automated tests; device tests reported by the student) |
 | `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests: the student confirmed on 27 Nov 2026 that all required mobile tests were completed and passed (**student-reported**; see "Student confirmation of mobile testing"). **Not verified by PC evidence:** P8-F7-03 (six rerun attempts on 27 Nov 2026, none past step 1b with a phone load in the log — once over a tunnel) and the P8-D123-07, P8-D122-01 and P8-D122-08 reruns (no step results given); D-129 (27 Nov 2026): P8-D129-04 completed with an issue (a stuck Welcome screen, seen once; not reproduced in 3 recorded attempts on a verified load or in Jest) and the Reports trend chart error is open (not reproduced on D-129 in a later device check of 27 Nov 2026; cause not established); P8-F7-04 and P8-D123-06 not run (a second phone); P8-D120-05 and P8-D126-01 … 05 not run (a development or release build, Phase 10) |
 

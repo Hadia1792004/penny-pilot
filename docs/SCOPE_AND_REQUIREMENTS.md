@@ -177,7 +177,7 @@ Requirements as given by the supervisor. The provider is **Firebase** — Fireba
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-AUTH-01 | Create an account and sign in with email and password. | Must |
-| FR-AUTH-02 | Sign in with Google. | Must (feasibility: Q-P8-09) — **implemented** (D-130, superseding D-117): Google's account picker + Firebase; only in a development or release build, never in Expo Go; device tests need the console set-up and a development build (P8-D130-01 … 06, not run) |
+| FR-AUTH-02 | Sign in with Google. | Must (feasibility: Q-P8-09) — **implemented** (D-130, superseding D-117): Google's account picker + Firebase; only in a development or release build, never in Expo Go; checked on the stand-alone `preview` APK on 29 Nov 2026 (P8-D130-02 … 06 passed, student-reported; P8-D130-01 is an Expo Go check, not part of it) |
 | FR-AUTH-03 | Sign in with Apple. | Must (feasibility: Q-P8-09) — **deferred** (D-131): needs the paid Apple Developer Program (D-118); the exclusion needs the supervisor's approval |
 | FR-AUTH-04 | Email verification and password recovery, where specified. | Must (extent: Q-P8-09) |
 | FR-AUTH-05 | Log out. | Must (local data: Q-P8-05, provisionally D-114: the phone's data is kept) |

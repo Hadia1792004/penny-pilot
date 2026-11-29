@@ -180,9 +180,14 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   (`TECH_STACK_AND_LIBRARIES.md` §7.10), loaded only in a build with the native module and
   `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (never in Expo Go); a Google-only account confirms deletion
   with Google; `eas.json` profiles `development` and `preview`. `npm run check` passes (134
-  suites, 2,291 tests); device tests P8-D130-01 … 06 need the student's console set-up and a
-  development build (not run). Apple sign-in deferred (D-131). Supervisor testing of a
-  stand-alone build is a gate before publication (D-132, the supervisor's instruction as reported).
+  suites, 2,291 tests). EAS project linked (`70e9707`). Checked on the stand-alone `preview`
+  APK on 29 Nov 2026 (not the development build of `TESTING_STRATEGY.md` §7.25; student-reported):
+  the APK opens without a development server, P8-D130-02 … 06 passed (03 … 06 with no step
+  results); P8-D130-01 (Expo Go) not part of it. Apple sign-in deferred (D-131). Supervisor
+  testing of a stand-alone build is a gate before publication (D-132, the supervisor's
+  instruction as reported) — **not started**.
+  **D-133 (27 Nov 2026, commit `49ccd5c`):** UI/UX consistency fixes — "Log in" wording, pressed
+  date fields, 48 dp budget rows, toast full stops. `npm run check` passes (134 suites, 2,294 tests).
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
