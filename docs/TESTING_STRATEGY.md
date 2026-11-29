@@ -697,7 +697,7 @@ A development build (`expo-dev-client`) is not needed for this test.
 | P8-D130-05 | D-130 (4) | Continue with Google → close the picker | Nothing shown; still on Log in |
 | P8-D130-06 | FR-AUTH-06, D-130 (5) | **Test Google account only:** Settings → Delete account → Delete account → Delete → choose the same Google account | "Account deleted"; the console has no `users/<uid>` documents and no user in Authentication |
 
-**For the supervisor (D-132):** `eas build -p android --profile preview` gives a stand-alone APK (no development server needed). The supervisor installs it and can use guest mode, email accounts and Google sign-in; Reset all data and Delete account work on the supervisor's own data only.
+**For the supervisor (D-132):** `eas build -p android --profile preview` gives a stand-alone APK (no development server needed). The supervisor installs it and can use guest mode, email accounts and Google sign-in; Reset all data and Delete account work on the supervisor's own data only. The test notes for the supervisor are [SUPERVISOR_TEST_SHEET.md](SUPERVISOR_TEST_SHEET.md) (build `d549c169-6651-4cb2-bab2-3275299591f7`, commit `70e9707`, 29 Nov 2026).
 
 ## 8. Smoke test (run after every merge to `main`)
 

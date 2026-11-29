@@ -899,7 +899,7 @@ The student decided to include Google sign-in and defer Apple sign-in, after the
 
 ### D-130 — device tests
 
-**Preview APK on the phone (29 November 2026, reported by the student).** Device: Samsung Galaxy A04s, Android 14. Build: the EAS `preview` profile (stand-alone APK; EAS project linked in `70e9707`), **not** the `development` build named in TESTING_STRATEGY.md §7.25; the EAS build ID and the commit it was built from were not recorded. No Metro server is used, so there is no Expo log for these results; all are **student-reported**.
+**Preview APK on the phone (29 November 2026, reported by the student).** Device: Samsung Galaxy A04s, Android 14. Build: the EAS `preview` profile (stand-alone APK; EAS project linked in `70e9707`), **not** the `development` build named in TESTING_STRATEGY.md §7.25 — build `d549c169-6651-4cb2-bab2-3275299591f7`, from `70e9707` with a clean working tree, finished 29 November 2026 08:21 UTC (`eas build:list`, read on 29 November 2026; the commits after `70e9707` change documentation only). A `development` build (`11b63b60-6843-4d26-baf6-33ca73a3b9f8`, 28 November 2026, same commit) also exists; no result is recorded for it. No Metro server is used, so there is no Expo log for these results; all are **student-reported**.
 
 | ID | Result |
 |---|---|
@@ -912,7 +912,7 @@ The preview build also confirms D-130 (2): Android autolinking is enough without
 
 ### D-132 — supervisor testing
 
-The `preview` APK is built and was checked by the student on their own phone on 29 November 2026 (see "D-130 — device tests"). **Supervisor testing not started:** the gate of D-132 (1) stays closed until the supervisor has tested the APK and accepted it.
+The `preview` APK (build `d549c169-6651-4cb2-bab2-3275299591f7`, commit `70e9707`) is built and was checked by the student on their own phone on 29 November 2026 (see "D-130 — device tests"). The test notes for the supervisor are [SUPERVISOR_TEST_SHEET.md](../SUPERVISOR_TEST_SHEET.md) (D-132 (2)); not sent yet. **Supervisor testing not started:** the gate of D-132 (1) stays closed until the supervisor has tested the APK and accepted it.
 
 ## D-133 — UI/UX consistency fixes (27 November 2026)
 

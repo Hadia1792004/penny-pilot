@@ -166,7 +166,7 @@ Google sign-in needs a native module, so it works only in a **development or rel
 6. Firebase console → Project settings → Add app → **Android**, package `com.ziaships.pennypilot`, with that SHA-1 (no `google-services.json` is needed).
 7. Install the APK from the EAS link on the phone, run `npx expo start --dev-client` and open the project in the installed app.
 
-For the supervisor's testing before publication (D-132): `eas build -p android --profile preview` gives a stand-alone APK. Nothing is published to the Play Store.
+For the supervisor's testing before publication (D-132): `eas build -p android --profile preview` gives a stand-alone APK. Nothing is published to the Play Store. The supervisor's test notes: [docs/SUPERVISOR_TEST_SHEET.md](docs/SUPERVISOR_TEST_SHEET.md).
 
 ### Commands
 
