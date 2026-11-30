@@ -25,6 +25,7 @@ import {
   reviveCategory,
   setCloudVersion,
   setSyncState,
+  takeCloudCreatedAt,
   updateBudgetFromCloud,
   updateCategoryFromCloud,
   updateTransactionFromCloud,
@@ -84,6 +85,8 @@ export type CloudWrite = { id: string; baseVersion: number; data: Record<string,
 /** Written ids, and for each refused one the document now in the cloud (`null`: none). */
 export type CommitResult = {
   written: string[];
+  /** Written ids whose document kept the cloud's `createdAt` instead of this phone's (D-134). */
+  keptCreatedAt: { id: string; createdAt: string }[];
   conflicts: { id: string; current: CloudDocument | null }[];
 };
 
@@ -258,17 +261,18 @@ function sameFields<T extends object>(local: T, cloud: T): boolean {
 }
 
 /**
- * The phone's copy wins: the next upload builds on `cloudVersion`. A row with no change waiting
- * (it won against a recreated document, D-123) is marked changed, so that it is uploaded at all.
+ * The phone's copy wins: the next upload builds on `cloudVersion`, and is marked changed so that
+ * it is uploaded at all (a row with no change waiting won against a recreated document, D-123).
+ * The row takes the cloud's `createdAt`: an update may not change it (D-134).
  */
 async function keepLocal(
   db: DbClient,
   table: SyncTable,
   meta: SyncMeta,
   cloudVersion: number,
+  cloudCreatedAt: string,
 ): Promise<void> {
-  if (meta.changeRev > meta.syncedRev) await setCloudVersion(db, table, meta.id, cloudVersion);
-  else await markChanged(db, table, meta.id, cloudVersion);
+  await markChanged(db, table, meta.id, cloudVersion, cloudCreatedAt);
 }
 
 type Outcome = 'applied' | 'ignored' | 'conflict' | 'invalid' | 'waiting' | 'held';
@@ -322,14 +326,14 @@ async function applyCategory(db: DbClient, doc: CloudDocument, now: string): Pro
     );
     if (decision === 'ignore') return 'ignored';
     if (decision === 'keep') {
-      await keepLocal(db, 'categories', local.meta, cloud.version);
+      await keepLocal(db, 'categories', local.meta, cloud.version, cloud.createdAt);
       return 'conflict';
     }
     // A deletion is not applied while live rows here still use the category: it stays, and is
     // uploaded again as live (a live edit wins over a deletion).
     if (data.deletedAt !== null && local.data.deletedAt === null) {
       if (await isCategoryInUse(db, local.meta.id)) {
-        await markChanged(db, 'categories', local.meta.id, cloud.version);
+        await markChanged(db, 'categories', local.meta.id, cloud.version, cloud.createdAt);
         return 'conflict';
       }
     }
@@ -403,7 +407,7 @@ async function applyTransaction(db: DbClient, doc: CloudDocument, now: string): 
     : 'take';
   if (decision === 'ignore') return 'ignored';
   if (local && decision === 'keep') {
-    await keepLocal(db, 'transactions', local.meta, cloud.version);
+    await keepLocal(db, 'transactions', local.meta, cloud.version, cloud.createdAt);
     return 'conflict';
   }
   const categoryId = await categoryFor(db, data.categoryUid, data.deletedAt === null, now);
@@ -442,7 +446,7 @@ async function applyBudget(db: DbClient, doc: CloudDocument, now: string): Promi
     : 'take';
   if (decision === 'ignore') return 'ignored';
   if (local && decision === 'keep') {
-    await keepLocal(db, 'budgets', local.meta, cloud.version);
+    await keepLocal(db, 'budgets', local.meta, cloud.version, cloud.createdAt);
     return 'conflict';
   }
   if (local) await updateBudgetFromCloud(db, local.meta.id, data, cloud.version);
@@ -566,6 +570,22 @@ function pendingFor(db: DbClient, collection: SyncCollection): Promise<Pending[]
   return documentsFor(db, collection, PENDING);
 }
 
+/**
+ * Uploaded rows whose document kept the cloud's `createdAt` take it too (D-134), so the phone
+ * agrees with the cloud. Runs after `markUploaded`. Repairs a row that already differed.
+ */
+async function takeKeptCreatedAt(
+  tx: DbClient,
+  collection: SyncCollection,
+  result: CommitResult,
+  byId: Map<string, Pending>,
+): Promise<void> {
+  for (const { id, createdAt } of result.keptCreatedAt) {
+    const row = byId.get(id);
+    if (row) await takeCloudCreatedAt(tx, TABLE[collection], row.meta.id, createdAt);
+  }
+}
+
 /** Uploads pending rows; returns whether any conflict needs another round. */
 async function upload(
   db: DbClient,
@@ -598,6 +618,7 @@ async function upload(
         );
         summary.uploaded += 1;
       }
+      await takeKeptCreatedAt(tx, collection, result, byId);
       for (const { id, current } of result.conflicts) {
         const row = byId.get(id);
         if (!row) continue;
@@ -680,6 +701,7 @@ async function fillGaps(
         await markUploaded(tx, TABLE[collection], row.meta.id, row.meta.changeRev, 1);
         summary.uploaded += 1;
       }
+      await takeKeptCreatedAt(tx, collection, result, byId);
       for (const { current } of result.conflicts) {
         if (current) count(summary, await applySafely(tx, collection, current, now()));
       }

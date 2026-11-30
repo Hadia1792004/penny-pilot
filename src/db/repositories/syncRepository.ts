@@ -354,17 +354,42 @@ export async function setCloudVersion(
   await db.run(`UPDATE ${table} SET cloud_version = ? WHERE id = ?`, [cloudVersion, id]);
 }
 
-/** Marks a row as changed (it will be uploaded), recording the cloud version it builds on. */
+/**
+ * Marks a row as changed (it will be uploaded), recording the cloud version it builds on and the
+ * cloud document's `createdAt`, which the rules never let an update change (D-134).
+ */
 export async function markChanged(
   db: DbClient,
   table: SyncTable,
   id: number,
   cloudVersion: number,
+  createdAt: string,
 ): Promise<void> {
   await db.run(
-    `UPDATE ${table} SET change_rev = MAX(change_rev, synced_rev) + 1, cloud_version = ?
+    `UPDATE ${table} SET change_rev = MAX(change_rev, synced_rev) + 1, cloud_version = ?,
+       created_at = ?
      WHERE id = ?`,
-    [cloudVersion, id],
+    [cloudVersion, createdAt, id],
+  );
+}
+
+/**
+ * Takes the `createdAt` the cloud document kept on an upload (D-134), without counting it as a
+ * change: `change_rev` is set in the same statement, so the change-counting trigger does not fire,
+ * and a change made during the upload still waits to upload.
+ */
+export async function takeCloudCreatedAt(
+  db: DbClient,
+  table: SyncTable,
+  id: number,
+  createdAt: string,
+): Promise<void> {
+  await db.run(
+    `UPDATE ${table}
+     SET created_at = ?, change_rev = change_rev + 1,
+         synced_rev = CASE WHEN synced_rev = change_rev THEN change_rev + 1 ELSE synced_rev END
+     WHERE id = ?`,
+    [createdAt, id],
   );
 }
 

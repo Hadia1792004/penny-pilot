@@ -2,7 +2,7 @@ import type { DbClient } from '@/db/client';
 import { runMigrations } from '@/db/migrate';
 import { MIGRATIONS } from '@/db/migrations';
 import { deleteTransaction } from '@/db/repositories/transactionRepository';
-import { hasPendingChanges } from '@/db/repositories/syncRepository';
+import { hasPendingChanges, takeCloudCreatedAt } from '@/db/repositories/syncRepository';
 import { resetAllData } from '@/features/settings/services/resetService';
 import {
   budgetDocId,
@@ -740,6 +740,133 @@ describe('documents deleted and created again (D-123)', () => {
     await expect(
       b.getFirst('SELECT amount_minor FROM budgets WHERE effective_month = ?', ['2026-11']),
     ).resolves.toEqual({ amount_minor: 80000 });
+    expect(await hasPendingChanges(b)).toBe(false);
+  });
+});
+
+describe("the cloud's createdAt is kept (D-134)", () => {
+  const createdAt = async (db: DbClient, table: string, where: string, params: unknown[]) =>
+    (
+      await db.getFirst<{ created_at: string }>(`SELECT created_at FROM ${table} WHERE ${where}`, [
+        ...(params as (string | number | null)[]),
+      ])
+    )?.created_at;
+
+  it.each([
+    ['the overall budget', null],
+    ['a default category budget', 'food_groceries'],
+  ] as const)(
+    '%s set on two phones: the newer amount wins and createdAt stays the cloud’s',
+    async (_label, defaultKey) => {
+      const a = await phone();
+      const aCategory = defaultKey ? await categoryId(a, defaultKey) : null;
+      await insertBudget(a, aCategory, '2026-11', 1000000);
+      await sync(a);
+      // Phone B sets its own budget for the same month before its first sync, later than A.
+      const b = await phone();
+      const bCategory = defaultKey ? await categoryId(b, defaultKey) : null;
+      const bTime = later();
+      await b.run(
+        `INSERT INTO budgets (category_id, effective_month, amount_minor, created_at, updated_at)
+         VALUES (?, '2026-11', 2500000, ?, ?)`,
+        [bCategory, bTime, bTime],
+      );
+
+      await sync(b);
+
+      const docId = budgetDocId(
+        bCategory === null ? null : await uidOf(b, 'categories', bCategory),
+        '2026-11',
+      );
+      expect(cloud.collections.budgets.get(docId)?.data).toMatchObject({
+        amountMinor: 2500000,
+        createdAt: FIXED_NOW,
+        version: 2,
+      });
+      // The engine sent the cloud's createdAt itself; the adapter's repair was not needed.
+      expect(cloud.keptCreatedAt).toBe(0);
+      await expect(createdAt(b, 'budgets', "effective_month = '2026-11'", [])).resolves.toBe(
+        FIXED_NOW,
+      );
+      expect(await hasPendingChanges(b)).toBe(false);
+      await sync(a);
+      await expect(
+        a.getFirst("SELECT amount_minor FROM budgets WHERE effective_month = '2026-11'"),
+      ).resolves.toEqual({ amount_minor: 2500000 });
+    },
+  );
+
+  it('a row that already differs is repaired on the next sync and not uploaded twice', async () => {
+    const a = await phone();
+    await insertBudget(a, null, '2026-11', 1000000);
+    await sync(a);
+    const b = await phone();
+    await sync(b);
+    // The state an older version could leave: the cloud's version, this phone's own createdAt.
+    const bTime = later();
+    await b.run(
+      "UPDATE budgets SET amount_minor = 3000000, created_at = ?, updated_at = ? WHERE effective_month = '2026-11'",
+      [bTime, bTime],
+    );
+
+    await sync(b);
+
+    expect(cloud.keptCreatedAt).toBe(1);
+    expect(cloud.collections.budgets.get(budgetDocId(null, '2026-11'))?.data).toMatchObject({
+      amountMinor: 3000000,
+      createdAt: FIXED_NOW,
+    });
+    await expect(createdAt(b, 'budgets', "effective_month = '2026-11'", [])).resolves.toBe(
+      FIXED_NOW,
+    );
+    expect(await hasPendingChanges(b)).toBe(false);
+    const commits = cloud.commits;
+    await sync(b);
+    expect(cloud.commits).toBe(commits);
+  });
+
+  it('taking the cloud’s createdAt is not a change, but a change made meanwhile still waits', async () => {
+    const db = await phone();
+    await insertBudget(db, null, '2026-11');
+    const revs = () =>
+      db.getFirst<{ change_rev: number; synced_rev: number; created_at: string }>(
+        'SELECT change_rev, synced_rev, created_at FROM budgets',
+      );
+    // Uploaded at rev 4, nothing changed since.
+    await db.run('UPDATE budgets SET change_rev = 4, synced_rev = 4');
+    await db.withTransaction((tx) => takeCloudCreatedAt(tx, 'budgets', 1, '2026-11-01T00:00:00Z'));
+    await expect(revs()).resolves.toEqual({
+      change_rev: 5,
+      synced_rev: 5,
+      created_at: '2026-11-01T00:00:00Z',
+    });
+
+    // Uploaded at rev 5, then changed again (rev 7) while the upload ran.
+    await db.run('UPDATE budgets SET change_rev = 7');
+    await takeCloudCreatedAt(db, 'budgets', 1, '2026-10-01T00:00:00Z');
+    await expect(revs()).resolves.toMatchObject({ change_rev: 8, synced_rev: 5 });
+  });
+
+  it('a default category renamed on a new phone before its first sync keeps createdAt', async () => {
+    const a = await phone();
+    await sync(a);
+    const b = await phone();
+    const food = await categoryId(b, 'food_groceries');
+    const bTime = later();
+    await b.run(
+      "UPDATE categories SET name = 'Groceries', created_at = ?, updated_at = ? WHERE id = ?",
+      [bTime, bTime, food],
+    );
+
+    await sync(b);
+
+    const foodUid = await uidOf(b, 'categories', food);
+    expect(cloud.collections.categories.get(foodUid)?.data).toMatchObject({
+      name: 'Groceries',
+      createdAt: FIXED_NOW,
+    });
+    expect(cloud.keptCreatedAt).toBe(0);
+    await expect(createdAt(b, 'categories', 'id = ?', [food])).resolves.toBe(FIXED_NOW);
     expect(await hasPendingChanges(b)).toBe(false);
   });
 });

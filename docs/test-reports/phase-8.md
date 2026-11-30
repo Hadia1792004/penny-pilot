@@ -930,6 +930,14 @@ The student reported that the stand-alone `preview` APK opens without a developm
 
 **CI on PR #15 (29 November 2026):** **Pass** — GitHub Actions run `46247453858` (workflow "Checks", `pull_request`) on `0fd45a9`, the documentation commit that recorded this check, 09:26:55–09:30:22 UTC: `npm ci`, `npm run check` and `npx --yes expo-doctor@1.21.6` all succeeded. The run summary does not give test counts; the last recorded local count is 134 suites, 2,294 tests (D-133).
 
+## D-134 — sync keeps the cloud's `createdAt` (30 November 2026)
+
+**Found on the device (reported by the student):** on the preview APK, after Google sign-in, Sync now showed "Couldn't sync" (P8-F7-03). adb logcat showed Firestore `permission-denied` for a `Commit` with updates to `users/{uid}/budgets/overall_2026-11` and `users/{uid}/budgets/626409fb-058c-4d1c-88c9-b81f33ec21e2_2026-11`. **Likely cause (code analysis, PROJECT_CONTEXT.md D-134):** the update changed `createdAt`, which the rules forbid. **Not yet done:** comparing the request's `createdAt` with the cloud documents' in the Firebase console.
+
+**Automated (executed on the PC, 30 November 2026):** `npm run check` passes (134 suites, 2,300 tests). New tests: `__tests__/db/sync.test.ts` "the cloud's createdAt is kept (D-134)" (overall and default-category budgets set on two phones; a row that already differs is repaired and not uploaded twice; taking the cloud's `createdAt` is not a change, while a change made meanwhile still waits; a default category renamed before its first sync) and `firestoreCloudStore.test.ts` (an update keeps the cloud's `createdAt` and reports it). Four of the five sync tests failed against the previous engine. The fake cloud now refuses a commit that changes a protected field.
+
+**Device check — Not run.** It needs a new preview APK. Planned: P8-D134-01 — on the new APK, sign in with the same account, tap Sync now; expected toast "Synced", and no `permission-denied` in adb logcat; the two budgets keep their amounts. Then rerun P8-F7-03.
+
 ## Conclusion
 
 **Phase 8 close-out review (26 November 2026): not complete — blocked.** Automated checks pass (`npm run check`: 133 suites, 2,247 tests; `npx expo-doctor@1.21.6`: 20/20; GitHub Actions on PR #15). **Re-checked on 27 November 2026 (after D-129), still not complete — blocked:** `npm run check` exit 0 (133 suites, 2,249 tests; 98.91 % lines), `npx expo install --check` up to date, `npx --yes expo-doctor@1.21.6` 20/20, all on `d81f313`; GitHub Actions on PR #15 pass (run `45966226308` on `d81f313`); slug `pennypilot`, package `com.ziaships.pennypilot`; `firebase` 13.1.0 is the only backend package (no `@supabase/*` in `package.json` or the lockfile; the remaining mentions in `src/` are comments and the removal of an old Supabase session, F2). The acceptance criteria (DEVELOPMENT_PHASES.md, Phase 8):

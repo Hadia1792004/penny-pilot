@@ -10,10 +10,19 @@ import {
 /**
  * A fake cloud that keeps documents the way Firestore and the security rules do (D-112, D-113): a
  * write is accepted only as the next version, the server stamps each write with an increasing
- * time, and every document is user-owned. Shared by the sync tests.
+ * time, and every document is user-owned. Like the Firestore adapter, an update keeps the cloud's
+ * `createdAt` and reports it (D-134); like the rules, a commit that would still change a field
+ * an update may not change is refused as a whole. Shared by the sync tests.
  */
 
 type Stored = { data: Record<string, unknown>; syncedAtMs: number };
+
+/** The fields `firestore.rules` lets no update change, per collection. */
+const UNCHANGEABLE: Record<SyncCollection, string[]> = {
+  categories: ['type', 'isDefault', 'defaultKey', 'createdAt'],
+  budgets: ['createdAt'],
+  transactions: ['createdAt'],
+};
 
 export function fakeCloud() {
   const collections: Record<SyncCollection, Map<string, Stored>> = {
@@ -26,6 +35,8 @@ export function fakeCloud() {
     collections,
     online: true,
     commits: 0,
+    /** Updates whose `createdAt` the adapter replaced with the cloud's (D-134). */
+    keptCreatedAt: 0,
     /** Fails the next commit after it was applied — like a reply lost on the way back. */
     loseNextReply: false,
     /** `deleteAll` stops as if the connection were lost after deleting this many documents. */
@@ -45,14 +56,25 @@ export function fakeCloud() {
         if (!cloud.online) throw new Error('offline');
         cloud.commits += 1;
         const written: string[] = [];
+        const keptCreatedAt: { id: string; createdAt: string }[] = [];
         const conflicts: { id: string; current: CloudDocument | null }[] = [];
+        const accepted: [string, Record<string, unknown>][] = [];
         for (const write of writes) {
           const existing = collections[name].get(write.id);
           const version = existing ? Number(existing.data.version) : 0;
           // The security rules: create = version 1; update = the next version only.
           if (version === write.baseVersion && write.data.version === version + 1) {
-            clock += 10;
-            collections[name].set(write.id, { data: { ...write.data }, syncedAtMs: clock });
+            const data = { ...write.data };
+            const cloudCreatedAt = existing?.data.createdAt;
+            if (typeof cloudCreatedAt === 'string' && cloudCreatedAt !== data.createdAt) {
+              data.createdAt = cloudCreatedAt;
+              keptCreatedAt.push({ id: write.id, createdAt: cloudCreatedAt });
+            }
+            // The rules refuse the whole commit if one update changes a protected field.
+            if (existing && UNCHANGEABLE[name].some((key) => data[key] !== existing.data[key])) {
+              throw new SyncError('denied');
+            }
+            accepted.push([write.id, data]);
             written.push(write.id);
           } else {
             conflicts.push({
@@ -63,11 +85,16 @@ export function fakeCloud() {
             });
           }
         }
+        for (const [id, data] of accepted) {
+          clock += 10;
+          collections[name].set(id, { data, syncedAtMs: clock });
+        }
+        cloud.keptCreatedAt += keptCreatedAt.length;
         if (cloud.loseNextReply) {
           cloud.loseNextReply = false;
           throw new Error('offline');
         }
-        return { written, conflicts };
+        return { written, keptCreatedAt, conflicts };
       },
       async deleteAll() {
         if (!cloud.online) throw new SyncError('offline');

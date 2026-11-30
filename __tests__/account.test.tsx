@@ -71,6 +71,7 @@ jest.mock('@/features/sync/services/firestoreCloudStore', () => {
     pull: jest.fn(async () => []),
     commit: jest.fn(async (_name: string, writes: { id: string }[]) => ({
       written: writes.map((write) => write.id),
+      keptCreatedAt: [],
       conflicts: [],
     })),
     deleteAll: jest.fn(async () => 0),

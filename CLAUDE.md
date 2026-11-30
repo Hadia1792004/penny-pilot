@@ -188,6 +188,10 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   instruction as reported) — **not started**.
   **D-133 (27 Nov 2026, commit `49ccd5c`):** UI/UX consistency fixes — "Log in" wording, pressed
   date fields, 48 dp budget rows, toast full stops. `npm run check` passes (134 suites, 2,294 tests).
+  **D-134 (30 Nov 2026):** sync keeps the cloud's `createdAt` — a kept local copy
+  takes it, and the Firestore adapter keeps it on an update and reports it, repairing stuck rows
+  (cause of the budget `permission-denied` in P8-F7-03 on the preview APK). `npm run check` passes
+  (134 suites, 2,300 tests); device check P8-D134-01 needs a new preview APK.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

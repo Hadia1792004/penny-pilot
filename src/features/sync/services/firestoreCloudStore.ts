@@ -105,14 +105,21 @@ export function createFirestoreCloudStore(
         runTransaction(firestore, async (transaction): Promise<CommitResult> => {
           const refs = writes.map((write) => doc(collectionRef(name), write.id));
           const snapshots = await Promise.all(refs.map((ref) => transaction.get(ref)));
-          const result: CommitResult = { written: [], conflicts: [] };
+          const result: CommitResult = { written: [], keptCreatedAt: [], conflicts: [] };
           writes.forEach((write, index) => {
             const ref = refs[index];
             const snapshot = snapshots[index];
             if (!ref || !snapshot) return;
             const version = snapshot.exists() ? Number(snapshot.get('version')) : 0;
             if (version === write.baseVersion) {
-              transaction.set(ref, { ...write.data, syncedAt: serverTimestamp() });
+              // The rules never let an update change `createdAt` (D-134): keep the cloud's.
+              const data = { ...write.data };
+              const cloudCreatedAt: unknown = snapshot.exists() ? snapshot.get('createdAt') : null;
+              if (typeof cloudCreatedAt === 'string' && cloudCreatedAt !== data.createdAt) {
+                data.createdAt = cloudCreatedAt;
+                result.keptCreatedAt.push({ id: write.id, createdAt: cloudCreatedAt });
+              }
+              transaction.set(ref, { ...data, syncedAt: serverTimestamp() });
               result.written.push(write.id);
             } else {
               result.conflicts.push({ id: write.id, current: toCloudDocument(snapshot) });

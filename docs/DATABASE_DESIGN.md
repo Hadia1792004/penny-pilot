@@ -670,7 +670,7 @@ When the user is signed in with a verified email, the sync (`src/features/sync/s
 | budgets | `categoryUid` | UUID / null | null = overall budget; part of the document id (`category_id`) |
 | | `effectiveMonth` | string | `YYYY-MM`, ≥ `2000-01`; part of the document id (`effective_month`) |
 | | `amountMinor` | whole number / null | null = removed this month (`amount_minor`) |
-| every collection | `createdAt`, `updatedAt` | ISO string | `createdAt` cannot change (`created_at`, `updated_at`) |
+| every collection | `createdAt`, `updatedAt` | ISO string | `createdAt` cannot change (`created_at`, `updated_at`); the cloud's value always wins: a local copy kept after a conflict takes it, and an upload keeps it (D-134) |
 | | `deletedAt` | ISO string / null | deletion marker; never set on a default (`deleted_at`) |
 | | `version` | whole number | 1 on create, then exactly the previous version + 1 (the sync's conflict check, D-113) |
 | | `syncedAt` | server time | must equal the server's time of the write (`request.time`); downloads read changes in this order |

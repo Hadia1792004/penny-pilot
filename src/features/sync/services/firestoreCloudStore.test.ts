@@ -159,6 +159,31 @@ describe('commit', () => {
         data: { name: 'C', version: 1, syncedAt: 'SERVER_TIME' },
       },
     ]);
+    expect(result.keptCreatedAt).toEqual([]);
+  });
+
+  it("keeps the cloud's createdAt on an update and reports it (D-134)", async () => {
+    const cloudTime = '2026-11-01T08:00:00.000Z';
+    const phoneTime = '2026-11-29T18:00:00.000Z';
+    mockState.existing.set('users/uid-1/budgets/overall_2026-11', {
+      version: 2,
+      createdAt: cloudTime,
+    });
+    mockState.existing.set('users/uid-1/budgets/x_2026-11', { version: 1, createdAt: phoneTime });
+
+    const result = await store().commit('budgets', [
+      { id: 'overall_2026-11', baseVersion: 2, data: { createdAt: phoneTime, version: 3 } },
+      { id: 'x_2026-11', baseVersion: 1, data: { createdAt: phoneTime, version: 2 } },
+      { id: 'new_2026-11', baseVersion: 0, data: { createdAt: phoneTime, version: 1 } },
+    ]);
+
+    expect(result.written).toEqual(['overall_2026-11', 'x_2026-11', 'new_2026-11']);
+    expect(result.keptCreatedAt).toEqual([{ id: 'overall_2026-11', createdAt: cloudTime }]);
+    expect(mockState.sets.map((set) => set.data.createdAt)).toEqual([
+      cloudTime,
+      phoneTime,
+      phoneTime,
+    ]);
   });
 });
 
