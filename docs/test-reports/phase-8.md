@@ -936,6 +936,8 @@ The student reported that the stand-alone `preview` APK opens without a developm
 
 **Automated (executed on the PC, 30 November 2026):** `npm run check` passes (134 suites, 2,300 tests). New tests: `__tests__/db/sync.test.ts` "the cloud's createdAt is kept (D-134)" (overall and default-category budgets set on two phones; a row that already differs is repaired and not uploaded twice; taking the cloud's `createdAt` is not a change, while a change made meanwhile still waits; a default category renamed before its first sync) and `firestoreCloudStore.test.ts` (an update keeps the cloud's `createdAt` and reports it). Four of the five sync tests failed against the previous engine. The fake cloud now refuses a commit that changes a protected field.
 
+**CI on PR #15 (30 November 2026):** **Pass** — GitHub Actions run `46366616187` (workflow "Checks", `pull_request`) on `aa2db10`, the D-134 fix commit, 06:28:52–06:31:57 UTC: `npm ci`, `npm run check` and `npx --yes expo-doctor@1.21.6` all succeeded. The run summary does not give test counts; the local count before the commit is 134 suites, 2,300 tests.
+
 **Device check — Not run.** It needs a new preview APK. Planned: P8-D134-01 — on the new APK, sign in with the same account, tap Sync now; expected toast "Synced", and no `permission-denied` in adb logcat; the two budgets keep their amounts. Then rerun P8-F7-03.
 
 ## Conclusion
