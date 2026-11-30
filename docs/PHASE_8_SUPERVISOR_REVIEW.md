@@ -71,7 +71,7 @@ This is a test build, not a release; nothing is published to the Play Store (D-1
 | `npm run check` (type check, lint, formatting, all Jest tests with coverage) | **Pass** — 134 test suites, **2,300 tests**, all passed; coverage 97.6 % statements, 91.13 % branches, 97.8 % functions, 98.84 % lines (verified, 30 November 2026; the application code is that of `703c933`). Jest warned once that a worker process was force-exited; no test failed |
 | Test types | Unit and component tests; real-SQLite database tests (sync engine against a fake cloud with the rules' checks); route tests |
 | `npx expo-doctor` | 20/20 (in every CI run) |
-| GitHub Actions on PR #15 (`npm ci`, `npm run check`, `expo-doctor`) | **Pass** on every Phase 8 commit of 30 November 2026: run `46366616187` on `aa2db10` (the D-134 fix), `46367183669` on `703c933` (the APK's commit), `46379471985` on `12522bb`, `46380149984` on `bd4d37d` |
+| GitHub Actions on PR #15 (`npm ci`, `npm run check`, `expo-doctor`) | **Pass** on every Phase 8 commit of 30 November 2026: run `46366616187` on `aa2db10` (the D-134 fix), `46367183669` on `703c933` (the APK's commit), `46379471985` on `12522bb`, `46380149984` on `bd4d37d`, `46385597388` on `8d89e17` (the commit that added this package) |
 
 ## 7. Mobile and cloud restore test results
 
