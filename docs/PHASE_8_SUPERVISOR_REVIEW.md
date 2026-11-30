@@ -1,6 +1,6 @@
 # Penny-Pilot — Phase 8 Supervisor Review Package
 
-Student: Hadia Hassan (BS Computer Engineering Technology, IIUI) | Supervisor: `[Supervisor Name]`
+Student: Hadia Hassan (BS Computer Engineering Technology, IIUI) | Supervisor: Zia ur Rahman
 Prepared: 30 November 2026 | Branch: `phase-8/supabase-auth-cloud-sync` (pull request #15, ready for review, not merged) | App version: 0.1.0
 
 This package summarises Phase 8 for the supervisor's review. Every result below comes from the project's own records: [the Phase 8 test report](test-reports/phase-8.md), [TESTING_STRATEGY.md](TESTING_STRATEGY.md), [the Decision Log](PROJECT_CONTEXT.md) and the GitHub Actions runs on pull request #15. Results are labelled by their source: **verified** (checked on the PC from files, logs or automated runs) or **student-reported** (done on the phone by the student; the PC has no record of it).
@@ -71,7 +71,7 @@ This is a test build, not a release; nothing is published to the Play Store (D-1
 | `npm run check` (type check, lint, formatting, all Jest tests with coverage) | **Pass** — 134 test suites, **2,300 tests**, all passed; coverage 97.6 % statements, 91.13 % branches, 97.8 % functions, 98.84 % lines (verified, 30 November 2026; the application code is that of `703c933`). Jest warned once that a worker process was force-exited; no test failed |
 | Test types | Unit and component tests; real-SQLite database tests (sync engine against a fake cloud with the rules' checks); route tests |
 | `npx expo-doctor` | 20/20 (in every CI run) |
-| GitHub Actions on PR #15 (`npm ci`, `npm run check`, `expo-doctor`) | **Pass** on every Phase 8 commit of 30 November 2026: run `46366616187` on `aa2db10` (the D-134 fix), `46367183669` on `703c933` (the APK's commit), `46379471985` on `12522bb`, `46380149984` on `bd4d37d`, `46385597388` on `8d89e17` (the commit that added this package), `46386287618` on `95d0709` |
+| GitHub Actions on PR #15 (`npm ci`, `npm run check`, `expo-doctor`) | **Pass** on every Phase 8 commit of 30 November 2026: run `46366616187` on `aa2db10` (the D-134 fix), `46367183669` on `703c933` (the APK's commit), `46379471985` on `12522bb`, `46380149984` on `bd4d37d`, `46385597388` on `8d89e17` (the commit that added this package), `46386287618` on `95d0709`, `46387117013` on `60e2dee`, `46388071750` on `a54fede` |
 
 ## 7. Mobile and cloud restore test results
 

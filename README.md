@@ -232,4 +232,4 @@ Feedback can be left as GitHub Issues on this repository.
 
 ## Acknowledgements
 
-Developed by Hadia Hassan (BS Computer Engineering Technology, International Islamic University Islamabad (IIUI)) under the supervision of `[Supervisor Name]`.
+Developed by Hadia Hassan (BS Computer Engineering Technology, International Islamic University Islamabad (IIUI)) under the supervision of Zia ur Rahman.

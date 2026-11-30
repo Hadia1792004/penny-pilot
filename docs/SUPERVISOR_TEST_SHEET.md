@@ -1,6 +1,6 @@
 # Penny-Pilot — Supervisor Test Sheet (Phase 8, D-132)
 
-Student: Hadia Hassan (BS Computer Engineering Technology, IIUI) | Supervisor: `[Supervisor Name]`
+Student: Hadia Hassan (BS Computer Engineering Technology, IIUI) | Supervisor: Zia ur Rahman
 Build: Android APK, EAS `preview` profile, build `6a3df2f7-c5c4-400e-bf58-e654d160891b`, app version 0.1.0, from commit `703c933` (30 November 2026). It includes the sync fix D-134 and replaces build `d549c169-6651-4cb2-bab2-3275299591f7` (commit `70e9707`, 29 November 2026). Later commits change documentation only.
 
 This is a **test build for your review, not a release**. Nothing is published to the Play Store (D-132).
