@@ -938,6 +938,8 @@ The student reported that the stand-alone `preview` APK opens without a developm
 
 **CI on PR #15 (30 November 2026):** **Pass** — GitHub Actions run `46366616187` (workflow "Checks", `pull_request`) on `aa2db10`, the D-134 fix commit, 06:28:52–06:31:57 UTC: `npm ci`, `npm run check` and `npx --yes expo-doctor@1.21.6` all succeeded. The run summary does not give test counts; the local count before the commit is 134 suites, 2,300 tests.
 
+**CI on PR #15 (30 November 2026, §7.26 update):** **Pass** — GitHub Actions run `46379471985` (workflow "Checks", `pull_request`) on `12522bb`, the documentation commit that added gates G1 and G2 and the new build to `TESTING_STRATEGY.md` §7.26, 08:10:50–08:14:35 UTC: `npm ci`, `npm run check` and `npx --yes expo-doctor@1.21.6` all succeeded. The run summary does not give test counts.
+
 **Device check — Not run.** It needs a new preview APK. Planned: P8-D134-01 — on the new APK, sign in with the same account, tap Sync now; expected toast "Synced", and no `permission-denied` in adb logcat; the two budgets keep their amounts. Then rerun P8-F7-03.
 
 ## Conclusion
