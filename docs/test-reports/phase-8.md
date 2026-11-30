@@ -942,7 +942,66 @@ The student reported that the stand-alone `preview` APK opens without a developm
 
 **Device check — Not run.** It needs a new preview APK. Planned: P8-D134-01 — on the new APK, sign in with the same account, tap Sync now; expected toast "Synced", and no `permission-denied` in adb logcat; the two budgets keep their amounts. Then rerun P8-F7-03.
 
+**New preview APK (30 November 2026):** EAS build `6a3df2f7-c5c4-400e-bf58-e654d160891b`, profile `preview`, from `703c933` (the D-134 fix `aa2db10` plus one documentation commit) with a clean working tree; version 0.1.0, versionCode 1; started 06:37:37 UTC, finished 06:58:55 UTC (`eas build:view`). It replaces build `d549c169-6651-4cb2-bab2-3275299591f7` for the device checks and for the supervisor (SUPERVISOR_TEST_SHEET.md).
+
+**CI on PR #15 (30 November 2026, after the CI record):** **Pass** — GitHub Actions run `46380149984` (workflow "Checks", `pull_request`) on `bd4d37d`, the documentation commit that recorded run `46379471985`, 08:15:38–08:18:46 UTC: every step succeeded. Run `46367183669` on `703c933` (06:33:31–06:36:28 UTC) also passed.
+
+**Device check P8-D134-01 (30 November 2026) — Pass in part, on export evidence.** The new APK was installed over the old one and gate G1 of TESTING_STRATEGY.md §7.26 was done by the student; G1's toast was not reported. **Log:** the file `p8-d134-01-logcat.txt` (Desktop, 91 bytes, 13:06 local time) holds two lines — the log header and one `Running "main"` line at 12:58:37 — and no sync output, so it is **no evidence either way**; no log of the sync was captured. **Export evidence (verified by Claude from the files, see the next section):** the two budgets that were refused before (Overall and Food & Groceries `626409fb…`, 2026-11) are in `G1-before.json` with Rs 20,000 and Rs 1,000, and after the uninstall they came back from the cloud with the same amounts. A category, a budget and two transactions created on the phone at 08:22–08:23 UTC, after the new APK was installed, also came back from the cloud after the reinstall, so the new APK's uploads were accepted. The sync uploads budgets before transactions and stops at a refused commit (`syncService.ts`, `upload`, `uploadAll`), so the sync that uploaded those transactions had no refused budget commit. **Not established:** the "Synced" toast and the absence of `permission-denied` in a log; the cloud documents' `createdAt` were not compared in the Firebase console.
+
+## P8-F7-03 — APK reinstall variant, partial result (30 November 2026)
+
+Procedure: `TESTING_STRATEGY.md` §7.26 on the stand-alone `preview` APK (build `6a3df2f7-c5c4-400e-bf58-e654d160891b`, commit `703c933`, with D-134); one phone. The phone steps (uninstall, reinstall, log in, sync, export) were done by the student; the step-by-step outcomes, toasts and screenshots were not reported. The export comparison (C3) was **verified by Claude from the files**: the four exports, saved by the student in Downloads as `G1-before.json.json`, `before.json.json`, `after.json.json` and `after2.json.json`, were copied into an empty scratchpad folder outside the repository and compared there with a script; categories and transactions matched by `id`, budgets by category (or Overall) and month.
+
+| File | `exportedAt` (UTC) | Categories | Transactions | Budgets |
+|---|---|---|---|---|
+| `G1-before.json` | 2026-11-30 08:17:19 | 13 | 5 | 2 |
+| `before.json` (A3) | 2026-11-30 08:26:05 | 14 | 7 | 3 |
+| `after.json` (C2) | 2026-11-30 08:34:58 | 14 | 7 | 3 |
+| `after2.json` (C2) | 2026-11-30 08:36:59 | 14 | 7 | 3 |
+
+| Check (§7.26 "Pass") | Evidence | Outcome |
+|---|---|---|
+| Records restored | `before.json` → `after.json`: 0 missing, 0 extra, 0 changed records — 14 categories (13 defaults and the custom "Default"), 7 transactions (six in 2026-11, one in 2026-10), 3 budgets for 2026-11 (Overall, Food & Groceries, Default) | **Pass** |
+| No duplicates after a second sync | `after2.json` = `after.json` in every record; no duplicate keys in any collection; the files differ only in `exportedAt` | **Pass** |
+| The renamed default keeps its new name | All 13 defaults have their standard names (`src/constants/categories.ts`) in `before.json`: no default was renamed before the uninstall (setup step A2 not completed). "Default" is a custom category (`isDefault: false`) | **Not verified** |
+| No transaction with the note `F7-03 deleted` | The transaction (`94dd3d4b…`) is live in `before.json`, with `updatedAt` equal to `createdAt`; the export leaves deleted rows out (`exportRepository.ts`, `deleted_at IS NULL`), so it was not deleted before the uninstall (setup step A2 not completed). It is restored as a live record in `after.json` and `after2.json`, as expected for a live record | **Not verified** |
+| No transaction with the note `D126-05 guest` | Absent from all four files | **Pass** |
+| Home in C1 equals Home in A2 | The A2 and C1 screenshots were not provided. For reference only, November 2026 computed from the exports is the same in `before`, `after` and `after2`: income Rs 10,000, expenses Rs 1,270, balance Rs 8,730 | **Not verified** |
+
+**Time fields (listed; they do not fail the test):** between `before.json`, `after.json` and `after2.json`, no `createdAt` or `updatedAt` differs; only `exportedAt` changes. Between `G1-before.json` and `before.json`, the default category Personal Care's `updatedAt` changed (2026-11-23 09:01:21 → 2026-11-30 08:22:08) with its name, icon and colour unchanged.
+
+**Observation:** every record in `G1-before.json` is also in `before.json`, so G1 and A1 appear to have used the same account; which account was used was not reported. The two budgets refused in D-134 (Overall and Food & Groceries `626409fb…`, 2026-11) are in `G1-before.json`, and their amounts are unchanged in every later file. This is not a P8-D134-01 result: G1's toast and log were not reported.
+
+**Result: partial.** Cloud restore itself: **Pass** on the export comparison — 14 categories, 7 transactions and 3 budgets restored with no difference and no duplicate. The deleted-transaction and renamed-default cases and the Home comparison are **not verified**, so P8-F7-03 as a whole is **not passed** and stays open. Not recorded here: the other §7.26 checks (P8-D126-04, P8-D126-05, P8-D120-05, A4, A5), because their outcomes were not reported. Limits: one phone; P8-F7-04 and P8-D123-06 stay open. No source code, Firebase data, rules or configuration was changed.
+
+**Final status (30 November 2026, recorded at the student's request for the supervisor review).** The student reports that the APK reinstall and the cloud restore were performed and that the app's restore and phone testing completed successfully (student-reported; no step results, toasts or screenshots given). The student decided not to repeat the reinstall to cover the missing cases. Recorded:
+
+| Part | Status |
+|---|---|
+| APK uninstalled and reinstalled; logged in again with the same account | Performed — student-reported; the exports before and after are consistent with it |
+| **Cloud restore** (FR-SYNC-03, FR-BAK-01): 14 categories, 7 transactions and 3 budgets returned; `before.json` = `after.json` with 0 missing, 0 extra, 0 changed records | **Pass** — verified by Claude from the exports |
+| Second sync: `after2.json` = `after.json`, no duplicates | **Pass** — verified by Claude from the exports |
+| Guest record not given to the account (`D126-05 guest`) | **Pass** — verified by Claude from the exports |
+| A renamed default category keeps its name | **Not established** — no default was renamed before the uninstall |
+| A deleted transaction does not return | **Not established** — the `F7-03 deleted` transaction was not deleted before the uninstall |
+| Home in C1 equals Home in A2 | **Not established** — no screenshots; the figures computed from the exports are equal |
+| P8-D126-04, P8-D126-05, P8-D120-05, A4, A5 of §7.26 | **No result recorded** — no outcome was reported for them (they are not covered by the general report) |
+
+**P8-F7-03 (APK reinstall variant): restore Pass; three of its checks not established.** It is not recorded as a full pass of every §7.26 criterion. The renamed-default and deleted-record cases are covered by automated tests only (`__tests__/db/sync.test.ts`: a reinstall gets every record with defaults matched; deletion markers; D-134's renamed default).
+
 ## Conclusion
+
+**Final review for the supervisor (30 November 2026): Phase 8 not complete — blocked on the supervisor.** All Phase 8 features are implemented on `phase-8/supabase-auth-cloud-sync` (draft PR #15). Since the review of 27 November 2026: D-133 (UI/UX consistency fixes) and D-134 (sync fix for the `createdAt` refusal found on the preview APK); a new preview APK `6a3df2f7-c5c4-400e-bf58-e654d160891b` from `703c933`; P8-F7-03 run as a real APK reinstall — **restore passed** on exports compared on the PC, with three checks not established (see above); P8-D134-01 passed in part on the same exports. Automated: `npm run check` passes (see "Final automated check" below); CI on PR #15 passes (latest recorded run `46380149984` on `bd4d37d`). The supervisor-review package is [PHASE_8_SUPERVISOR_REVIEW.md](../PHASE_8_SUPERVISOR_REVIEW.md).
+
+| Acceptance criterion (DEVELOPMENT_PHASES.md, Phase 8) | Status on 30 November 2026 |
+|---|---|
+| Every Phase 8 requirement implemented as decided, or its exclusion approved by the supervisor | **Not met** — awaits the supervisor: Apple sign-in deferred (D-131) and FR-UIX-01 in part (D-119), exclusions not approved (Q-P8-09, Q-P8-10); the supervisor's testing of the APK (D-132) not started; D-112 … D-134 and the open questions await the supervisor |
+| No data loss in migration, sync, restore, logout or account deletion tests | Met in the tests that ran; the APK reinstall restore lost nothing (exports compared) |
+| `npm run check` passes; device tests pass and are recorded here | `npm run check` passes. Device tests: recorded in this report; **not run:** P8-F7-04 and P8-D123-06 (need a second phone — deferred), P8-D126-01 … 03 (need `adb` checks on a build), P8-D120-05, P8-D126-04 and 05 (no result reported from the APK session); **open:** P8-D129-04's issue and the trend chart error (not reproduced); Firestore rules emulator tests not set up |
+
+**Final automated check (executed on the PC, 30 November 2026, at `bd4d37d`; application code unchanged since `703c933`):** `npm run check` **exit 0** — typecheck, lint and Prettier pass; **134 suites, 2,300 tests passed**; coverage 97.6 % statements, 91.13 % branches, 97.8 % functions, 98.84 % lines. Jest printed one warning ("A worker process has failed to exit gracefully and has been force exited"); no test failed.
+
+The earlier reviews below are kept as they were written.
 
 **Phase 8 close-out review (26 November 2026): not complete — blocked.** Automated checks pass (`npm run check`: 133 suites, 2,247 tests; `npx expo-doctor@1.21.6`: 20/20; GitHub Actions on PR #15). **Re-checked on 27 November 2026 (after D-129), still not complete — blocked:** `npm run check` exit 0 (133 suites, 2,249 tests; 98.91 % lines), `npx expo install --check` up to date, `npx --yes expo-doctor@1.21.6` 20/20, all on `d81f313`; GitHub Actions on PR #15 pass (run `45966226308` on `d81f313`); slug `pennypilot`, package `com.ziaships.pennypilot`; `firebase` 13.1.0 is the only backend package (no `@supabase/*` in `package.json` or the lockfile; the remaining mentions in `src/` are comments and the removal of an old Supabase session, F2). The acceptance criteria (DEVELOPMENT_PHASES.md, Phase 8):
 

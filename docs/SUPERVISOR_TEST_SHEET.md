@@ -1,7 +1,7 @@
 # Penny-Pilot — Supervisor Test Sheet (Phase 8, D-132)
 
 Student: Hadia Hassan (BS Computer Engineering Technology, IIUI) | Supervisor: `[Supervisor Name]`
-Build: Android APK, EAS `preview` profile, build `d549c169-6651-4cb2-bab2-3275299591f7`, app version 0.1.0, from commit `70e9707` (29 November 2026). Later commits change documentation only.
+Build: Android APK, EAS `preview` profile, build `6a3df2f7-c5c4-400e-bf58-e654d160891b`, app version 0.1.0, from commit `703c933` (30 November 2026). It includes the sync fix D-134 and replaces build `d549c169-6651-4cb2-bab2-3275299591f7` (commit `70e9707`, 29 November 2026). Later commits change documentation only.
 
 This is a **test build for your review, not a release**. Nothing is published to the Play Store (D-132).
 
@@ -49,7 +49,8 @@ Reset all data and Delete account affect only **your** data on **your** phone an
 - **Apple sign-in is not included** (D-131: needs the paid Apple Developer Program; iOS is not tested).
 - **UI/UX redesign done in part** (D-119): new Phase 8 screens follow the existing design; no wider redesign.
 - Exports (CSV, JSON) cannot be imported back into the app.
-- Still being verified by the student: restore after reinstalling (P8-F7-03) and the two-phone sync tests (P8-F7-04, P8-D123-06); a Reports trend chart error seen once in development (not reproduced).
+- Restore after reinstalling this APK (P8-F7-03) was checked on 30 November 2026: all 14 categories, 7 transactions and 3 budgets came back, with no duplicates (exports compared on the PC). A renamed default category and a deleted transaction were not part of the data, so those two cases are not checked on this build.
+- Not tested: the two-phone sync tests (P8-F7-04, P8-D123-06; only one phone is available). A Reports trend chart error was seen once in development (not reproduced).
 
 ## 5. Decisions that need your answer
 
@@ -63,7 +64,7 @@ Reset all data and Delete account affect only **your** data on **your** phone an
 | Q-P8-01, 03, 07 | Confirm: free Firebase plan; first sign-in keeps local data separate; Home's past-month balance | D-108; D-122; D-100 |
 | Q-P8-11 | Submission deadline and timeline | — |
 
-Decisions D-112 … D-133 were made by the student and are recorded in `docs/PROJECT_CONTEXT.md` for your review.
+Decisions D-112 … D-134 were made by the student and are recorded in `docs/PROJECT_CONTEXT.md` for your review.
 
 ## 6. Acceptance (D-132)
 

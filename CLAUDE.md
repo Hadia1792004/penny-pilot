@@ -191,7 +191,12 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   **D-134 (30 Nov 2026):** sync keeps the cloud's `createdAt` — a kept local copy
   takes it, and the Firestore adapter keeps it on an update and reports it, repairing stuck rows
   (cause of the budget `permission-denied` in P8-F7-03 on the preview APK). `npm run check` passes
-  (134 suites, 2,300 tests); device check P8-D134-01 needs a new preview APK.
+  (134 suites, 2,300 tests); CI on PR #15 passes. New preview APK `6a3df2f7-c5c4-400e-bf58-e654d160891b`
+  (commit `703c933`, 30 Nov 2026). On it, **P8-F7-03 run as a real APK reinstall (§7.26): restore
+  Pass** on exports compared by Claude (14 categories, 7 transactions, 3 budgets; no duplicates);
+  renamed-default, deleted-record and Home checks **not established** (setup not done; the student
+  chose not to repeat it). P8-D134-01 passed in part on the same exports (toast and log not
+  captured). Supervisor package: `docs/PHASE_8_SUPERVISOR_REVIEW.md`.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
