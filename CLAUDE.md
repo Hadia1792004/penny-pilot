@@ -196,7 +196,9 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   Pass** on exports compared by Claude (14 categories, 7 transactions, 3 budgets; no duplicates);
   renamed-default, deleted-record and Home checks **not established** (setup not done; the student
   chose not to repeat it). P8-D134-01 passed in part on the same exports (toast and log not
-  captured). Supervisor package: `docs/PHASE_8_SUPERVISOR_REVIEW.md`.
+  captured). Supervisor package: `docs/PHASE_8_SUPERVISOR_REVIEW.md`. **PR #15 marked ready for
+  review (30 Nov 2026, the student's request);** not merged — merging and `phase-8-complete` wait
+  for the supervisor's testing and acceptance (D-132) and the open supervisor items.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.

@@ -1,7 +1,7 @@
 # Penny-Pilot — Phase 8 Supervisor Review Package
 
 Student: Hadia Hassan (BS Computer Engineering Technology, IIUI) | Supervisor: `[Supervisor Name]`
-Prepared: 30 November 2026 | Branch: `phase-8/supabase-auth-cloud-sync` (draft pull request #15, not merged) | App version: 0.1.0
+Prepared: 30 November 2026 | Branch: `phase-8/supabase-auth-cloud-sync` (pull request #15, ready for review, not merged) | App version: 0.1.0
 
 This package summarises Phase 8 for the supervisor's review. Every result below comes from the project's own records: [the Phase 8 test report](test-reports/phase-8.md), [TESTING_STRATEGY.md](TESTING_STRATEGY.md), [the Decision Log](PROJECT_CONTEXT.md) and the GitHub Actions runs on pull request #15. Results are labelled by their source: **verified** (checked on the PC from files, logs or automated runs) or **student-reported** (done on the phone by the student; the PC has no record of it).
 
@@ -122,7 +122,7 @@ The student reports that the restore and phone testing completed successfully. T
 | Item | Detail |
 |---|---|
 | Repository | `Hadia1792004/penny-pilot` |
-| Branch | `phase-8/supabase-auth-cloud-sync`; draft pull request #15 into `main` (not merged; no `phase-8-complete` tag) |
+| Branch | `phase-8/supabase-auth-cloud-sync`; pull request #15 into `main`, marked ready for review on 30 November 2026 (not merged — merging and the `phase-8-complete` tag wait for the supervisor's testing and acceptance, D-132) |
 | APK source commit | `703c933` |
 | D-134 fix | `aa2db10` |
 | This package | Added by the documentation commit after `bd4d37d`; later commits change documentation only |
