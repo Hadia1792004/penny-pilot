@@ -1,9 +1,11 @@
 # Penny-Pilot Privacy Policy
 
 > **Status: publication-ready draft (1 December 2026), not yet hosted.** Every statement is based on
-> the app's code and Decision Log (`docs/PROJECT_CONTEXT.md`). Items marked **[TO CONFIRM]** need the
-> student's decision before this text is published. Google Play needs it at a public URL; no URL
-> exists yet.
+> the app's code and Decision Log (`docs/PROJECT_CONTEXT.md`). The text to publish, without this note,
+> is [public-pages/privacy.md](public-pages/privacy.md); keep the two in step. Decided by the student
+> (1 Dec 2026): deletion by email within 30 days, target age 18 and over. Still **[TO CONFIRM]**:
+> the effective date (the day it is published) and the URLs. Google Play needs it at a public URL; no
+> URL exists yet.
 
 **App:** Penny-Pilot for Android (`com.ziaships.pennypilot`)
 **Developer:** Hadia Hassan, Computer Engineering Technology, International Islamic University
@@ -16,8 +18,9 @@ Islamabad
 - Penny-Pilot works fully **without an account**. Without one, everything you enter stays on your
   phone and the app sends nothing over the internet.
 - An account is **optional**. If you create one or log in, your sign-in is handled by Google Firebase
-  Authentication, and after you verify your email address your categories, transactions and budgets
-  are also stored in Google Cloud Firestore so they can be restored.
+  Authentication (and by Google Sign-In if you choose **Continue with Google**). After you verify
+  your email address, your categories, transactions and budgets are also stored in Google Cloud
+  Firestore so they can be restored.
 - Penny-Pilot has **no advertising, no analytics and no crash reporting**. It does not sell your
   data or share it with anyone for advertising or marketing.
 
@@ -45,23 +48,24 @@ uninstalling the app deletes all your data, and it cannot be recovered.**
 
 ## 3. Data used when you have an account (optional)
 
-Penny-Pilot connects to the internet only to reach Google Firebase, and only after you choose to
-create an account or log in. Firebase is provided by Google LLC.
+Penny-Pilot connects to the internet only for its optional account features, and only after you
+choose to create an account or log in. It then connects to Google Firebase, and to Google Sign-In
+if you choose **Continue with Google**. Both are provided by Google LLC.
 
 | Data | Where it goes | Why |
 |---|---|---|
 | Your email address and password (Firebase handles the password; Penny-Pilot does not store it) | Firebase Authentication | To create your account and log you in |
-| With **Continue with Google**: your Google account's email address, name and profile picture link as provided by Google (Penny-Pilot does not show or use the name or picture) | Firebase Authentication | To log you in with Google |
+| With **Continue with Google**: your Google account's email address, name and profile picture link as provided by Google (Penny-Pilot does not show or use the name or picture) | Google Sign-In, then Firebase Authentication | To log you in with Google |
 | An account identifier created by Firebase | Firebase Authentication and Cloud Firestore | To keep your records with your account |
 | Email verification and password reset messages | Sent by Firebase to your email address | To confirm your address and to let you reset your password |
 | Your categories, transactions (including notes) and budgets, with their identifiers and change times | Cloud Firestore, location **nam5 (United States — Central, multi-region)** | To keep a copy you can restore after reinstalling or on another phone |
 
 - Your records are uploaded **only after your email address is verified**.
 - Firebase security rules allow only you, when logged in, to read or change your records.
-- Data travels between the app and Firebase over encrypted (HTTPS) connections.
+- Data travels between the app and Google's services over encrypted (HTTPS) connections.
 - Your cloud copy is stored in the **United States**, which may be outside your country.
-- Google, as the provider of Firebase, may process technical information such as your IP address to
-  run and protect the service, under its own terms:
+- Google, as the provider of Firebase and Google Sign-In, may process technical information such as
+  your IP address to run and protect its services, under its own terms:
   <https://firebase.google.com/support/privacy> and <https://policies.google.com/privacy>.
 
 Penny-Pilot does not ask for your location, contacts, camera, microphone, SMS, call logs or files,
@@ -105,8 +109,9 @@ again.
 
 **Without the app:** send an email from your account's email address to
 **pennypilot.support@gmail.com** with the subject "Delete my Penny-Pilot account". We will delete
-your Firebase account and its cloud records [TO CONFIRM: within 30 days] and reply when it is done.
-See also: [TO CONFIRM: URL of the account deletion page].
+your Firebase account and its cloud records within 30 days and reply when it is done.
+See also: [Delete your Penny-Pilot account](ACCOUNT_DELETION.md) (public version:
+[public-pages/delete-account.md](public-pages/delete-account.md); URL [TO CONFIRM] once hosted).
 
 ## 7. Your choices
 
@@ -117,13 +122,13 @@ See also: [TO CONFIRM: URL of the account deletion page].
 
 ## 8. Children
 
-Penny-Pilot is not directed at children. [TO CONFIRM: the target age group chosen in the Play
-Console, for example 18 and over.]
+Penny-Pilot is intended for adults aged 18 and over and is not directed at children.
 
 ## 9. Permissions
 
-Penny-Pilot uses internet access, only for Firebase as described above.
-[TO CONFIRM: re-check the permission list of the final production build.]
+Penny-Pilot uses internet access only for the optional account features described in section 3.
+(Internal: re-check the permission list of the production AAB in the Play Console —
+`PLAY_STORE_RELEASE.md` §1; not part of the public text.)
 
 ## 10. Changes to this policy
 

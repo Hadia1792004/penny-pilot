@@ -1,8 +1,10 @@
 # Delete your Penny-Pilot account
 
 > **Status: publication-ready draft (1 December 2026), not yet hosted.** Google Play asks for a public
-> web page where users can request account deletion; no URL exists yet. Items marked **[TO
-> CONFIRM]** need the student's decision. Behaviour described here is from
+> web page where users can request account deletion; no URL exists yet. The text to publish, without
+> this note, is [public-pages/delete-account.md](public-pages/delete-account.md); keep the two in
+> step. Decided by the student (1 Dec 2026): deletion by email within 30 days. Still **[TO
+> CONFIRM]**: the URLs once hosted. Behaviour described here is from
 > `src/features/sync/services/accountDeletion.ts` and D-114, D-122, D-123 and D-130 in
 > `docs/PROJECT_CONTEXT.md`.
 
@@ -26,8 +28,8 @@ logs you out. If the deletion stops part-way (for example, without a connection)
 
 Send an email **from your account's email address** to **pennypilot.support@gmail.com** with the
 subject **"Delete my Penny-Pilot account"**. We will delete your account and its cloud records
-[TO CONFIRM: within 30 days] and reply when it is done. If you cannot write from that address, tell
-us the address and we will ask you to confirm the request from it.
+within 30 days and reply when it is done. If you cannot write from that address, tell us the
+address and we will ask you to confirm the request from it.
 
 ## What is deleted
 
@@ -46,4 +48,5 @@ us the address and we will ask you to confirm the request from it.
   part of its normal operation (<https://policies.google.com/privacy>).
 - Files you exported and shared yourself (CSV or JSON) are outside Penny-Pilot and are not deleted.
 
-See also the Penny-Pilot Privacy Policy: [TO CONFIRM: privacy policy URL].
+See also the [Penny-Pilot Privacy Policy](PRIVACY_POLICY.md) (public version:
+[public-pages/privacy.md](public-pages/privacy.md); URL [TO CONFIRM] once hosted).

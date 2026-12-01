@@ -71,8 +71,11 @@ the repository, an issue or a chat.
 ## 4. Privacy policy and account deletion page
 
 - Texts: [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and [ACCOUNT_DELETION.md](ACCOUNT_DELETION.md),
-  publication-ready drafts with **[TO CONFIRM]** items (effective date, deletion time limit, target
-  age, URLs).
+  publication-ready drafts. Public versions without the internal notes:
+  [public-pages/privacy.md](public-pages/privacy.md) and
+  [public-pages/delete-account.md](public-pages/delete-account.md) (1 Dec 2026). Decided by the
+  student: deletion by email within 30 days, target age 18 and over. Still **[TO CONFIRM]**: the
+  effective date (on publication) and the URLs; that `pennypilot.support@gmail.com` is monitored.
 - **Not hosted.** Both need public URLs that open without signing in (the GitHub repository is
   private). The student chooses the host — for example a public GitHub Pages site or Google Sites —
   and the URLs are entered in the documents, the store listing and the Data safety form.
@@ -143,21 +146,23 @@ screenshot button so nothing is edited.
 
 ## 7. Data safety form (proposed answers — confirm before submitting)
 
-Based on the code: Firebase Authentication and Cloud Firestore are the only services the app sends
+Based on the code: Firebase Authentication, Cloud Firestore and — for **Continue with Google** —
+Google Sign-In (`src/features/auth/services/googleSignIn.ts`) are the only services the app sends
 data to, and only for accounts (`src/features/auth/services/`, `src/features/sync/services/`); no
 analytics, advertising or crash-reporting library is installed.
 
 | Question | Proposed answer |
 |---|---|
 | Does the app collect or share any of the required user data types? | **Yes** (only when the user creates an account) |
-| Is all collected data encrypted in transit? | **Yes** (HTTPS to Firebase) |
+| Is all collected data encrypted in transit? | **Yes** (HTTPS to Firebase and Google Sign-In) |
 | Do you provide a way for users to request that their data is deleted? | **Yes** — in the app (Settings → Delete account) and by email; deletion page URL [TO CONFIRM] |
 | Personal info → **Email address** | Collected; **optional**; purpose: Account management; not shared |
 | Personal info → **Name** | Collected (Firebase stores the name from Google sign-in); **optional**; Account management; not shared |
+| Personal info → **Other info** (profile picture link from Google sign-in) | Collected (Firebase stores the link Google provides; the app does not show or use it); **optional**; Account management; not shared. Category choice [TO CONFIRM] in the Play Console |
 | Personal info → **User IDs** | Collected (Firebase account identifier); **optional**; Account management, App functionality; not shared |
 | Financial info → **Other financial info** (transactions, budgets, categories, notes) | Collected; **optional** (only with an account and a verified email); App functionality; not shared |
 | Data processed only on the device (accounts not used) | Not "collected" in Play's sense |
-| Shared with third parties | **No** — Firebase is a service provider processing data for the app |
+| Shared with third parties | **No** — Firebase and Google Sign-In are service providers processing data for the app |
 | Location, contacts, photos, app activity, device IDs, diagnostics | **Not collected** |
 
 ## 8. Other Play Console declarations (proposed)
@@ -165,7 +170,7 @@ analytics, advertising or crash-reporting library is installed.
 | Item | Proposal |
 |---|---|
 | Content rating (IARC) | Category: Utility / productivity. No violence, sexual content, profanity, drugs, gambling; no user-to-user sharing or communication; no location sharing; no purchases. Expected: rated for everyone. The student answers the questionnaire |
-| Target audience | **18 and over** [TO CONFIRM] — a personal-finance app; not designed for children (avoids the Families policy) |
+| Target audience | **18 and over** (decided by the student, 1 Dec 2026) — a personal-finance app; not designed for children (avoids the Families policy) |
 | Financial features declaration | The app is a personal expense and budget tracker; it offers no banking, loans, payments, investing or cryptocurrency. Choose the option that matches in the Play Console |
 | Ads | No ads |
 | Government app / news / health | No |
