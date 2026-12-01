@@ -76,3 +76,31 @@ describe('Android configuration (D-126)', () => {
     expect(ruleLines(secureStoreRules('secure_store_backup_rules.xml'))).toEqual(SHARED_PREFS_ONLY);
   });
 });
+
+type BuildProfile = {
+  distribution?: string;
+  environment?: string;
+  developmentClient?: boolean;
+  android?: { buildType?: string };
+};
+type EasJson = { build: Record<string, BuildProfile> };
+
+const EAS = JSON.parse(readFileSync(join(ROOT, 'eas.json'), 'utf8')) as EasJson;
+
+describe('EAS build profiles (D-130, D-135)', () => {
+  it('builds a Google Play app bundle from its own production environment', () => {
+    expect(EAS.build.production).toEqual({
+      distribution: 'store',
+      environment: 'production',
+      android: { buildType: 'app-bundle' },
+    });
+  });
+
+  it('keeps the preview APK for testing', () => {
+    expect(EAS.build.preview).toEqual({
+      distribution: 'internal',
+      environment: 'preview',
+      android: { buildType: 'apk' },
+    });
+  });
+});
