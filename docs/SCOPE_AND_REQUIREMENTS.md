@@ -40,6 +40,7 @@ Each requirement has an ID that is referenced by test cases in [TESTING_STRATEGY
 - Local, offline storage in SQLite.
 - Automated tests and manual testing on a physical Android phone.
 - **Added by D-97 (Phase 8):** user accounts (email, Google and Apple sign-in, logout, account deletion), cloud-backed storage and synchronisation across reinstalls and devices, backup and restore, Home month navigation, a UI/UX refresh and performance-conscious loading (§3.9 – §3.12).
+- **Added by D-135 (1 Dec 2026):** publication on Google Play, approved by the supervisor (reported by the student).
 
 ### 2.2 Stretch (only if time allows after all Must/Should items pass)
 
@@ -48,7 +49,7 @@ Each requirement has an ID that is referenced by test cases in [TESTING_STRATEGY
 
 ### 2.3 Out of scope (Version 1)
 
-App lock / biometrics · database encryption · multiple currencies or currency conversion · recurring or scheduled transactions · future-dated transactions · push or local notifications · PDF export · iOS testing and release · Urdu or other languages · shared/household budgets · receipt photos · bank/SMS import · Play Store publication.
+App lock / biometrics · database encryption · multiple currencies or currency conversion · recurring or scheduled transactions · future-dated transactions · push or local notifications · PDF export · iOS testing and release · Urdu or other languages · shared/household budgets · receipt photos · bank/SMS import. *(Play Store publication was listed here until D-135, 1 Dec 2026.)*
 
 ### 2.4 Constraints
 
