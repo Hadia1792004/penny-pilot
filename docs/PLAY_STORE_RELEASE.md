@@ -14,7 +14,7 @@
 | Package | `com.ziaships.pennypilot` — permanent once uploaded to Play | Ready |
 | Version | `app.json` `1.0.0`, `android.versionCode` `1` (`appVersionSource: "local"`: each later upload needs a higher versionCode in `app.json`) | Ready (decided by the student, 1 Dec 2026) |
 | Build profile | `eas.json` → `production`: `distribution: "store"`, `environment: "production"`, `buildType: "app-bundle"` (AAB) | Ready (added 1 Dec 2026, D-136) |
-| Environment variables | EAS `production` environment: **none** (`eas env:list --environment production`, 1 Dec 2026) | **Missing** — see §2 |
+| Environment variables | EAS `production` environment: all five §2 names present (`eas env:list --environment production`, names only, 1 Dec 2026, after build `2045a67e-…`; an earlier check the same day found none) | Ready; build `2045a67e-…` loaded all five, non-empty (its build log, names only) — see §9 |
 | Signing (upload key) | EAS-managed keystore "Build Credentials vu8U3nj1JH (default)", used by the preview builds | Ready (on EAS); back it up — see §3 |
 | Target SDK | Not set in the project; React Native 0.88's default `targetSdk` 36 (`node_modules/react-native/gradle/libs.versions.toml`) | Needs verification on the built AAB against the Play Console's current requirement |
 | Permissions | `INTERNET`; four defaults blocked (D-126) | Needs verification on the built AAB |
@@ -157,18 +157,20 @@ analytics, advertising or crash-reporting library is installed.
 |---|---|
 | `npm run check`, CI on PR #15, `expo-doctor` | Pass (see the Phase 9 report and the commit's CI run) |
 | Preview APK `3eec53bb-…` (commit `f16e880`) on the phone | Trend chart labels passed, student-reported (P9-F1-6) |
-| Production AAB | **Not built** — needs §2 first |
+| Production AAB | **Built** — EAS build `2045a67e-a300-4f78-af2f-31092ec74e23` (1 Dec 2026): status FINISHED, profile `production`, commit `162a7e5`, `com.ziaships.pennypilot` `1.0.0` (versionCode `1`), SDK 58; artifact expires 31 Dec 2026 (`eas build:view`). Its build log lists all five §2 variables under "Project environment variables", each non-empty (names and lengths checked, values not read out); not downloaded, uploaded or installed |
 | Smoke test of a Play-installed copy (start, add a transaction, account login, Google sign-in, sync, delete account with a test account) | Not performed — through the Play testing track |
 | Supervisor testing of the APK (D-132) | **Not recorded** |
 
 ## 10. Remaining steps, in order
 
 1. [x] Version `1.0.0`, versionCode `1` (`app.json`, decided by the student, 1 Dec 2026).
-2. [ ] Add the five variables to the EAS `production` environment (§2).
+2. [x] Add the five variables to the EAS `production` environment (§2) — all five names present,
+   checked 1 Dec 2026.
 3. [ ] Back up the EAS upload key (§3.1).
 4. [ ] Host the privacy policy and deletion page; fill in their URLs and the [TO CONFIRM] items (§4).
 5. [ ] Approve and add the in-app privacy policy link (§4).
-6. [ ] Build: `eas build --platform android --profile production` (uses one EAS build).
+6. [x] Build: `eas build --platform android --profile production` — build
+   `2045a67e-a300-4f78-af2f-31092ec74e23`, finished 1 Dec 2026 (§9).
 7. [ ] Google Play developer account: registration and its one-time fee (CON-5 is not yet amended),
    identity verification — the student's action.
 8. [ ] Create the app in the Play Console; complete the listing (§5, §6) and declarations (§7, §8).
