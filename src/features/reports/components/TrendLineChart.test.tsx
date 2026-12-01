@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 import type { LineChart } from 'react-native-gifted-charts';
 
-import { darkColors, lightColors, ThemeProvider } from '@/theme';
+import { darkColors, lightColors, ThemeProvider, typography } from '@/theme';
 
 import { CHART_HEIGHT } from './ChartBars';
 import { TrendLineChart } from './TrendLineChart';
@@ -150,5 +150,41 @@ describe('TrendLineChart', () => {
     await render(<TrendLineChart series={MONTHS} />, { wrapper: ThemeProvider });
 
     expect(mockLineChartProps).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ] as const)(
+    'styles every month label once, as caption text (%s theme)',
+    async (scheme, colors) => {
+      mockScheme.mockReturnValue(scheme);
+      await render(<TrendLineChart series={MONTHS} />, { wrapper: ThemeProvider });
+      await layOut();
+
+      const props = lastProps();
+      expect(props.xAxisLabelTextStyle).toEqual([
+        typography.caption,
+        { color: colors.textSecondary },
+      ]);
+      for (const point of props.data ?? []) {
+        expect(point.labelTextStyle).toBeUndefined();
+      }
+    },
+  );
+
+  // Regression (Phase 9): in development, React Native deep-freezes a host view's style, which
+  // freezes the shared typography.caption; the library copies the data by writing a marker into
+  // every nested object, so a style inside a data point threw "Cannot add new property
+  // 'isActiveClone'". The points now hold only plain values.
+  it('draws with a frozen caption style, and its points hold no objects', async () => {
+    Object.freeze(typography.caption);
+    await render(<TrendLineChart series={MONTHS} />, { wrapper: ThemeProvider });
+    await layOut();
+
+    for (const point of lastProps().data ?? []) {
+      expect(Object.values(point).every((value) => typeof value !== 'object')).toBe(true);
+    }
+    expect(screen.getByText('Nov')).toBeOnTheScreen();
   });
 });

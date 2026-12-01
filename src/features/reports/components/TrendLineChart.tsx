@@ -31,10 +31,11 @@ export function TrendLineChart({ series }: TrendLineChartProps) {
   // One slot per month; each point sits in the middle of its slot, under its label.
   const slot = series.length > 0 ? width / series.length : 0;
   const labelTextStyle = [typography.caption, { color: colors.textSecondary }];
+  // Points hold plain values only: the library copies `data` by writing into every nested object,
+  // which throws on the shared caption style once React Native has frozen it (development builds).
   const data: lineDataItem[] = series.map((item) => ({
     value: item.expenseMinor,
     label: formatMonthName(item.month, 'short'),
-    labelTextStyle,
   }));
   const allZero = series.every((item) => item.expenseMinor === 0);
 
@@ -68,6 +69,7 @@ export function TrendLineChart({ series }: TrendLineChartProps) {
             yAxisThickness={0}
             xAxisThickness={1}
             xAxisColor={colors.border}
+            xAxisLabelTextStyle={labelTextStyle}
             rulesColor={colors.border}
             disableScroll
           />
