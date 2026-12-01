@@ -15,7 +15,7 @@
 | Version | `app.json` `1.0.0`, `android.versionCode` `1` (`appVersionSource: "local"`: each later upload needs a higher versionCode in `app.json`) | Ready (decided by the student, 1 Dec 2026) |
 | Build profile | `eas.json` → `production`: `distribution: "store"`, `environment: "production"`, `buildType: "app-bundle"` (AAB) | Ready (added 1 Dec 2026, D-136) |
 | Environment variables | EAS `production` environment: all five §2 names present (`eas env:list --environment production`, names only, 1 Dec 2026, after build `2045a67e-…`; an earlier check the same day found none) | Ready; build `2045a67e-…` loaded all five, non-empty (its build log, names only) — see §9 |
-| Signing (upload key) | EAS-managed keystore "Build Credentials vu8U3nj1JH (default)", used by the preview builds | Ready (on EAS); back it up — see §3 |
+| Signing (upload key) | EAS-managed keystore "Build Credentials vu8U3nj1JH (default)", used by the preview builds | Ready (on EAS); downloaded 1 Dec 2026, encrypted external backup **pending** — see §3 |
 | Target SDK | Not set in the project; React Native 0.88's default `targetSdk` 36 (`node_modules/react-native/gradle/libs.versions.toml`) | Needs verification on the built AAB against the Play Console's current requirement |
 | Permissions | `INTERNET`; four defaults blocked (D-126) | Needs verification on the built AAB |
 
@@ -39,6 +39,26 @@ the repository, an issue or a chat.
 
 1. **Back up the upload key:** `eas credentials -p android` → production → keystore → download, and
    store it outside the repository. Losing it blocks updates until Google resets the upload key.
+
+   **Status (1 Dec 2026): downloaded; secure backup pending.**
+   - The student downloaded the existing production JKS keystore from EAS with
+     `eas credentials -p android` (no keystore generated or replaced). Which credentials set the
+     production build used (name, fingerprints) was not reported.
+   - Student-reported: `@hadia-2004__pennypilot.jks` and `@hadia-2004__pennypilot_OLD_1.jks` are
+     stored in the laptop's Downloads folder, and the keystore password details are saved on the
+     student's phone.
+   - Checked by Claude (1 Dec 2026): `git status --short` clean. Three byte-identical copies
+     (SHA-256 compared, 2,191 bytes each) were also in the project folder, all ignored by Git
+     (`.gitignore` `*.jks`): `@hadia-2004__pennypilot.jks` and `…_OLD_1.jks` and `…_OLD_2.jks`
+     (the CLI keeps an earlier download as `_OLD_n`; three downloads, 16:40–16:48 local).
+     `…_OLD_2.jks` was deleted by Claude on the student's instruction (1 Dec 2026) after its
+     SHA-256 was checked against the other two; **two copies remain in the project folder**
+     (`@hadia-2004__pennypilot.jks`, `…_OLD_1.jks`). They should be removed from the project folder
+     once the backup below exists.
+   - **Pending (recommended):** an encrypted copy outside the laptop — the `.jks` and the password
+     details in a password manager, and/or an encrypted archive (for example 7-Zip AES-256) on a
+     USB drive or personal cloud storage. The Downloads folder and the phone note are not yet that
+     backup.
 2. **Play App Signing:** on the first AAB upload, the Play Console signs the app with a key Google
    holds; the EAS keystore becomes the **upload key**.
 3. **Google sign-in on Play installs:** copy the **SHA-1 of the app signing key** (Play Console →
@@ -166,7 +186,8 @@ analytics, advertising or crash-reporting library is installed.
 1. [x] Version `1.0.0`, versionCode `1` (`app.json`, decided by the student, 1 Dec 2026).
 2. [x] Add the five variables to the EAS `production` environment (§2) — all five names present,
    checked 1 Dec 2026.
-3. [ ] Back up the EAS upload key (§3.1).
+3. [ ] Back up the EAS upload key (§3.1) — downloaded 1 Dec 2026; encrypted external backup
+   pending.
 4. [ ] Host the privacy policy and deletion page; fill in their URLs and the [TO CONFIRM] items (§4).
 5. [ ] Approve and add the in-app privacy policy link (§4).
 6. [x] Build: `eas build --platform android --profile production` — build
