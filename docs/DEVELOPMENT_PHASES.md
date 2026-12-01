@@ -398,10 +398,11 @@ FR-UIX-01 (UI/UX refresh) is not part of this roadmap; the new Phase 8 screens f
 5. Update all docs to match what was actually built; final decision log entries.
 6. Prepare supervisor deliverables (repository link, APK, test reports, any required report/presentation).
 7. Create GitHub release `v1.0.0` with the APK attached (if allowed by the supervisor).
+8. **Added by D-135 (1 Dec 2026):** publish on Google Play — a `production` build (Android App Bundle), the privacy policy and account deletion page hosted publicly, the store listing and declarations, any testing track the Play Console requires, then the production release ([PLAY_STORE_RELEASE.md](PLAY_STORE_RELEASE.md)).
 
 **Dependencies:** Phase 9.
 
-**Expected output:** Signed release APK, final documentation, GitHub release.
+**Expected output:** Signed release APK, final documentation, GitHub release; and, by D-135, the app published on Google Play.
 
 **Testing:** Smoke tests and TC-PER on the release APK; NFR-02 cold-start timing on the release build.
 

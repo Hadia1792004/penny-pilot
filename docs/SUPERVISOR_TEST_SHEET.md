@@ -5,6 +5,8 @@ Build: Android APK, EAS `preview` profile, build `6a3df2f7-c5c4-400e-bf58-e654d1
 
 This is a **test build for your review, not a release**. Nothing is published to the Play Store (D-132).
 
+> **Update (1 December 2026):** the supervisor approved publishing Penny-Pilot on Google Play (D-135, reported by the student), which supersedes D-132's restriction on publication. This build stays a test build; the Play Store release is a separate `production` build. Supervisor testing of this APK is **not recorded**, and merging PR #15 and Phase 8 acceptance are not approved by D-135.
+
 ## 1. Install (about 2 minutes)
 
 1. On an Android phone, open the EAS build link sent by the student and download the APK.

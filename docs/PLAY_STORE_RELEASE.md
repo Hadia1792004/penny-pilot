@@ -1,0 +1,183 @@
+# Google Play release — Penny-Pilot (D-135)
+
+> **Status (1 December 2026): prepared, not submitted. Nothing is published.** Publication on Google
+> Play is approved by the supervisor (D-135, reported by the student). D-135 does **not** approve
+> merging PR #15 or Phase 8 acceptance, and supervisor testing of the APK is **not recorded**.
+> Every Play Console answer below is a proposal from the app's actual behaviour; the student
+> confirms each one before entering it. Items marked **[TO CONFIRM]** are open decisions.
+
+## 1. App identity and build
+
+| Item | Value | Status |
+|---|---|---|
+| App name | Penny-Pilot (`app.json`) | Ready |
+| Package | `com.ziaships.pennypilot` — permanent once uploaded to Play | Ready |
+| Version | `app.json` `1.0.0`, `android.versionCode` `1` (`appVersionSource: "local"`: each later upload needs a higher versionCode in `app.json`) | Ready (decided by the student, 1 Dec 2026) |
+| Build profile | `eas.json` → `production`: `distribution: "store"`, `environment: "production"`, `buildType: "app-bundle"` (AAB) | Ready (added 1 Dec 2026, D-136) |
+| Environment variables | EAS `production` environment: **none** (`eas env:list --environment production`, 1 Dec 2026) | **Missing** — see §2 |
+| Signing (upload key) | EAS-managed keystore "Build Credentials vu8U3nj1JH (default)", used by the preview builds | Ready (on EAS); back it up — see §3 |
+| Target SDK | Not set in the project; React Native 0.88's default `targetSdk` 36 (`node_modules/react-native/gradle/libs.versions.toml`) | Needs verification on the built AAB against the Play Console's current requirement |
+| Permissions | `INTERNET`; four defaults blocked (D-126) | Needs verification on the built AAB |
+
+## 2. Production environment variables (student's action)
+
+The production build reads the same five public values as the preview build. Without them the app
+builds but offers **no accounts and no Google sign-in**. They are not copied automatically. Add the
+`production` environment to each existing variable in the Expo dashboard: **expo.dev → project
+`pennypilot` → Environment variables → edit the variable → tick Production → Save**, for:
+
+- `EXPO_PUBLIC_FIREBASE_API_KEY`
+- `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `EXPO_PUBLIC_FIREBASE_PROJECT_ID`
+- `EXPO_PUBLIC_FIREBASE_APP_ID`
+- `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+
+Check afterwards (names only): `eas env:list --environment production`. Never paste the values into
+the repository, an issue or a chat.
+
+## 3. Signing and Google sign-in (student's action; changes Firebase settings)
+
+1. **Back up the upload key:** `eas credentials -p android` → production → keystore → download, and
+   store it outside the repository. Losing it blocks updates until Google resets the upload key.
+2. **Play App Signing:** on the first AAB upload, the Play Console signs the app with a key Google
+   holds; the EAS keystore becomes the **upload key**.
+3. **Google sign-in on Play installs:** copy the **SHA-1 of the app signing key** (Play Console →
+   Test and release → App integrity → App signing) and add it to the Android app
+   `com.ziaships.pennypilot` in Firebase console → Project settings → Your apps → SHA certificate
+   fingerprints. Without it, "Continue with Google" fails on copies installed from Play (email
+   accounts are not affected). This changes the Firebase project configuration and is done by the
+   student; it is not done by Claude.
+
+## 4. Privacy policy and account deletion page
+
+- Texts: [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and [ACCOUNT_DELETION.md](ACCOUNT_DELETION.md),
+  publication-ready drafts with **[TO CONFIRM]** items (effective date, deletion time limit, target
+  age, URLs).
+- **Not hosted.** Both need public URLs that open without signing in (the GitHub repository is
+  private). The student chooses the host — for example a public GitHub Pages site or Google Sites —
+  and the URLs are entered in the documents, the store listing and the Data safety form.
+- **In-app link:** Google Play's User Data policy also asks for the privacy policy inside the app.
+  The app has no link yet. Proposed change, once the URL exists: a "Privacy policy" row on About
+  (`app/about.tsx`). Application code; needs approval.
+
+## 5. Store listing texts
+
+**App name (28/30):** Penny-Pilot: Expense Tracker
+
+**Short description (79/80):** Track income and expenses in rupees, set monthly budgets and see where it goes.
+
+**Full description:**
+
+> Penny-Pilot helps you record your daily income and expenses in Pakistani Rupees, stay within your
+> monthly budgets and understand where your money goes. Every rupee, accounted for.
+>
+> **Record your money**
+> • Add income and expenses with an amount, category, date and an optional note
+> • 13 ready-made categories, plus your own with icons and colours
+> • Archive categories you no longer use without losing your history
+> • Search, filter and sort your full transaction history
+>
+> **Stay on budget**
+> • Set an overall monthly budget and budgets per category
+> • Progress bars and warnings at 80% and 100% of a budget
+> • Your Home screen shows your balance, income, expenses and budget at a glance, for any month
+>
+> **See where it goes**
+> • Weekly and monthly totals, income against expenses and daily spending
+> • Category breakdown and a six-month spending trend
+>
+> **Works offline, account optional**
+> • Use every feature without an account — your data stays on your phone
+> • Optionally create an account with email or continue with Google to keep a cloud copy of your
+>   categories, transactions and budgets, and restore it after reinstalling or on another phone
+> • Export your transactions as CSV or all your data as JSON
+>
+> **Your data**
+> • No ads, no analytics, no crash reporting
+> • With an account, your data is stored with Google Firebase in the United States; see the privacy
+>   policy for details
+>
+> Light and dark themes. Android only; English; Pakistani Rupees.
+
+**What's new (378/500):** First release of Penny-Pilot. Record income and expenses in Pakistani
+Rupees, organise them into categories, set monthly budgets and see weekly and monthly reports with
+charts. Works fully offline without an account. An optional account (email or Google) keeps a cloud
+copy you can restore after reinstalling. Light and dark themes, CSV and JSON export. No ads and no
+analytics.
+
+**Category:** Finance [TO CONFIRM] · **Contact email:** pennypilot.support@gmail.com · **Website:**
+none [TO CONFIRM] · **Ads:** the app contains no ads.
+
+## 6. Graphics
+
+| Asset | File | Status |
+|---|---|---|
+| App icon, 512 × 512, 32-bit PNG | [play-store/icon-512.png](play-store/icon-512.png) — the supplied logo (D-120), resized | Ready |
+| Feature graphic, 1024 × 500 | [play-store/feature-graphic-1024x500.png](play-store/feature-graphic-1024x500.png) — the logo, brand navy `#0A1230`, Inter, the app's tagline | Ready for review |
+| Phone screenshots, 2–8, PNG or JPEG, 9:16 | **Missing** — must be real screenshots from the app on the phone | Student's action |
+
+Screenshots: take them on the phone from the preview or production build, with made-up example data
+(no personal data, no real email address). Suggested set: Home, Add transaction, Transactions,
+Budgets, Reports (with the trend chart), Settings; one or two in the dark theme. Use the phone's
+screenshot button so nothing is edited.
+
+## 7. Data safety form (proposed answers — confirm before submitting)
+
+Based on the code: Firebase Authentication and Cloud Firestore are the only services the app sends
+data to, and only for accounts (`src/features/auth/services/`, `src/features/sync/services/`); no
+analytics, advertising or crash-reporting library is installed.
+
+| Question | Proposed answer |
+|---|---|
+| Does the app collect or share any of the required user data types? | **Yes** (only when the user creates an account) |
+| Is all collected data encrypted in transit? | **Yes** (HTTPS to Firebase) |
+| Do you provide a way for users to request that their data is deleted? | **Yes** — in the app (Settings → Delete account) and by email; deletion page URL [TO CONFIRM] |
+| Personal info → **Email address** | Collected; **optional**; purpose: Account management; not shared |
+| Personal info → **Name** | Collected (Firebase stores the name from Google sign-in); **optional**; Account management; not shared |
+| Personal info → **User IDs** | Collected (Firebase account identifier); **optional**; Account management, App functionality; not shared |
+| Financial info → **Other financial info** (transactions, budgets, categories, notes) | Collected; **optional** (only with an account and a verified email); App functionality; not shared |
+| Data processed only on the device (accounts not used) | Not "collected" in Play's sense |
+| Shared with third parties | **No** — Firebase is a service provider processing data for the app |
+| Location, contacts, photos, app activity, device IDs, diagnostics | **Not collected** |
+
+## 8. Other Play Console declarations (proposed)
+
+| Item | Proposal |
+|---|---|
+| Content rating (IARC) | Category: Utility / productivity. No violence, sexual content, profanity, drugs, gambling; no user-to-user sharing or communication; no location sharing; no purchases. Expected: rated for everyone. The student answers the questionnaire |
+| Target audience | **18 and over** [TO CONFIRM] — a personal-finance app; not designed for children (avoids the Families policy) |
+| Financial features declaration | The app is a personal expense and budget tracker; it offers no banking, loans, payments, investing or cryptocurrency. Choose the option that matches in the Play Console |
+| Ads | No ads |
+| Government app / news / health | No |
+| App access | "All or some functionality is restricted": everything works without an account; account features (sync, restore, account deletion) need a login with a **verified** email. Provide a reviewer test account created by the student, never stored in the repository [TO CONFIRM] |
+
+## 9. Testing before release
+
+| Check | Status |
+|---|---|
+| `npm run check`, CI on PR #15, `expo-doctor` | Pass (see the Phase 9 report and the commit's CI run) |
+| Preview APK `3eec53bb-…` (commit `f16e880`) on the phone | Trend chart labels passed, student-reported (P9-F1-6) |
+| Production AAB | **Not built** — needs §2 first |
+| Smoke test of a Play-installed copy (start, add a transaction, account login, Google sign-in, sync, delete account with a test account) | Not performed — through the Play testing track |
+| Supervisor testing of the APK (D-132) | **Not recorded** |
+
+## 10. Remaining steps, in order
+
+1. [x] Version `1.0.0`, versionCode `1` (`app.json`, decided by the student, 1 Dec 2026).
+2. [ ] Add the five variables to the EAS `production` environment (§2).
+3. [ ] Back up the EAS upload key (§3.1).
+4. [ ] Host the privacy policy and deletion page; fill in their URLs and the [TO CONFIRM] items (§4).
+5. [ ] Approve and add the in-app privacy policy link (§4).
+6. [ ] Build: `eas build --platform android --profile production` (uses one EAS build).
+7. [ ] Google Play developer account: registration and its one-time fee (CON-5 is not yet amended),
+   identity verification — the student's action.
+8. [ ] Create the app in the Play Console; complete the listing (§5, §6) and declarations (§7, §8).
+9. [ ] Upload the AAB to a testing track. **Check in the Play Console** whether this developer
+   account must run a closed test first (newer personal accounts: a minimum number of testers for a
+   minimum number of days before production access).
+10. [ ] Add the app signing key's SHA-1 to Firebase (§3.3); test Google sign-in on a Play install.
+11. [ ] Smoke-test the Play-installed build (§9).
+12. [ ] Apply for production access if required; then roll out to production — the final submission
+    is pressed by the student.
+13. [ ] Publication is confirmed only when the Play Console shows the release as available on Google
+    Play; then record it (Decision Log, README, Phase 10 report).

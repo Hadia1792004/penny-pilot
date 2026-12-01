@@ -62,7 +62,7 @@ Penny-Pilot (_"Every rupee, accounted for."_) is an offline-first personal expen
 | Earlier build | `d549c169-6651-4cb2-bab2-3275299591f7` (commit `70e9707`, 29 November 2026) — replaced; it does not have the D-134 fix |
 | Install | Download the APK from the EAS link sent by the student; allow "Install unknown apps"; open Penny-Pilot. Steps and test sheet: [SUPERVISOR_TEST_SHEET.md](SUPERVISOR_TEST_SHEET.md) |
 
-This is a test build, not a release; nothing is published to the Play Store (D-132).
+This is a test build, not a release; nothing is published to the Play Store (D-132). _Update (1 December 2026): Google Play publication was approved by the supervisor (D-135, reported by the student), superseding D-132's restriction on publication; the release is a separate `production` build, and nothing is published yet._
 
 ## 6. Automated tests and CI
 
@@ -112,7 +112,7 @@ The student reports that the restore and phone testing completed successfully. T
 
 ## 9. Decisions waiting for the supervisor
 
-- **Testing of the APK (D-132):** not started. Phase 8 is not closed and nothing is published until the supervisor has tested the build.
+- **Testing of the APK (D-132):** not started. Phase 8 is not closed and nothing is published until the supervisor has tested the build. _Update (1 December 2026): publication is approved by D-135 (reported by the student), which supersedes this restriction for publication only; supervisor testing is still not recorded, and Phase 8 stays open._
 - **Exclusions:** Apple sign-in (FR-AUTH-03) and the UI/UX redesign in part (FR-UIX-01) — Q-P8-09, Q-P8-10.
 - **Open questions:** Q-P8-02, Q-P8-04 … 06, Q-P8-08, Q-P8-11; confirmation of Q-P8-01, Q-P8-03 and Q-P8-07.
 - **Student decisions D-112 … D-134** are recorded in the Decision Log and are not yet supervisor-approved.

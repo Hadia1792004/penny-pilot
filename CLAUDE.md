@@ -200,6 +200,13 @@ Key documents: `docs/PROJECT_CONTEXT.md` (start here), `SCOPE_AND_REQUIREMENTS.m
   review (30 Nov 2026, the student's request);** not merged — merging and `phase-8-complete` wait
   for the supervisor's testing and acceptance (D-132) and the open supervisor items.
   Branch `phase-8/supabase-auth-cloud-sync` (name kept).
+  **Phase 9 fix 1 (1 Dec 2026, `f4ff92a`):** the Reports trend chart error `isActiveClone` (a
+  development-only freeze) is fixed; automated checks and CI pass; P9-F1-5 and P9-F1-6 passed,
+  student-reported (`docs/test-reports/phase-9.md`).
+  **D-135 (1 Dec 2026):** the supervisor approved publishing on **Google Play** (reported by the
+  student); Play Store publication moves into scope and supersedes D-132's publication restriction.
+  It does **not** approve merging PR #15 or Phase 8 acceptance; supervisor testing of the APK is
+  **not recorded**. Release steps: `docs/PLAY_STORE_RELEASE.md`; nothing is published yet.
 - Phase 0 documentation is still marked _Draft for supervisor review_; the `phase-0-approved`
   tag does not exist yet. Do not describe Phase 0 as approved without documented confirmation.
 - Check `README.md` → "Development status" and `docs/test-reports/` before assuming anything
