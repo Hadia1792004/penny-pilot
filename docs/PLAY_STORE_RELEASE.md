@@ -205,7 +205,7 @@ analytics, advertising or crash-reporting library is installed.
 4. [x] Host the privacy policy and deletion page; fill in their URLs (§4) — published on GitHub
    Pages 2 Dec 2026 (D-137); entering them in the Play Console is part of step 8.
 5. [ ] Approve and add the in-app privacy policy link (§4) — approved and implemented 2 Dec 2026
-   (D-138); not committed; device checks pending.
+   (D-138, commit `471172c`; CI run `46826535804` passes); device checks pending.
 6. [ ] Build: `eas build --platform android --profile production` — build
    `2045a67e-a300-4f78-af2f-31092ec74e23`, finished 1 Dec 2026 (§9), **predates the in-app privacy
    link (D-138)**; rebuild before uploading. `versionCode` 1 can stay, as no AAB has been uploaded.
