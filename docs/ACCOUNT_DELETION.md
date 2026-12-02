@@ -1,10 +1,11 @@
 # Delete your Penny-Pilot account
 
-> **Status: publication-ready draft (1 December 2026), not yet hosted.** Google Play asks for a public
-> web page where users can request account deletion; no URL exists yet. The text to publish, without
-> this note, is [public-pages/delete-account.md](public-pages/delete-account.md); keep the two in
-> step. Decided by the student (1 Dec 2026): deletion by email within 30 days. Still **[TO
-> CONFIRM]**: the URLs once hosted. Behaviour described here is from
+> **Status: published 2 December 2026 (D-137)** at
+> <https://hadia1792004.github.io/pennypilot-legal/delete-account.html> (public repository
+> `Hadia1792004/pennypilot-legal`, GitHub Pages) — the public web page Google Play asks for, where
+> users can request account deletion. The published text, without this note, is
+> [public-pages/delete-account.md](public-pages/delete-account.md); keep the two in step. Decided by
+> the student (1 Dec 2026): deletion by email within 30 days. Behaviour described here is from
 > `src/features/sync/services/accountDeletion.ts` and D-114, D-122, D-123 and D-130 in
 > `docs/PROJECT_CONTEXT.md`.
 
@@ -49,4 +50,5 @@ address and we will ask you to confirm the request from it.
 - Files you exported and shared yourself (CSV or JSON) are outside Penny-Pilot and are not deleted.
 
 See also the [Penny-Pilot Privacy Policy](PRIVACY_POLICY.md) (public version:
-[public-pages/privacy.md](public-pages/privacy.md); URL [TO CONFIRM] once hosted).
+[public-pages/privacy.md](public-pages/privacy.md); published at
+<https://hadia1792004.github.io/pennypilot-legal/privacy.html>).

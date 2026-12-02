@@ -4,7 +4,7 @@
 **Developer:** Hadia Hassan, Computer Engineering Technology, International Islamic University
 Islamabad
 **Contact:** pennypilot.support@gmail.com
-**Effective date:** [EFFECTIVE DATE]
+**Effective date:** 2 December 2026
 
 ## 1. Summary
 

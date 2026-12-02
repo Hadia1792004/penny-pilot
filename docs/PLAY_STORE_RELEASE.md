@@ -74,11 +74,17 @@ the repository, an issue or a chat.
   publication-ready drafts. Public versions without the internal notes:
   [public-pages/privacy.md](public-pages/privacy.md) and
   [public-pages/delete-account.md](public-pages/delete-account.md) (1 Dec 2026). Decided by the
-  student: deletion by email within 30 days, target age 18 and over. Still **[TO CONFIRM]**: the
-  effective date (on publication) and the URLs; that `pennypilot.support@gmail.com` is monitored.
-- **Not hosted.** Both need public URLs that open without signing in (the GitHub repository is
-  private). The student chooses the host — for example a public GitHub Pages site or Google Sites —
-  and the URLs are entered in the documents, the store listing and the Data safety form.
+  student: deletion by email within 30 days, target age 18 and over; effective date 2 December
+  2026; `pennypilot.support@gmail.com` exists and is monitored (confirmed 2 Dec 2026).
+- **Hosted (2 Dec 2026, D-137)** on GitHub Pages from the separate public repository
+  `Hadia1792004/pennypilot-legal` (`main`, root, HTTPS enforced; the app repository stays private).
+  Both pages open without signing in (HTTP 200, checked from the PC 2 Dec 2026):
+  - Privacy policy: <https://hadia1792004.github.io/pennypilot-legal/privacy.html>
+  - Account deletion: <https://hadia1792004.github.io/pennypilot-legal/delete-account.html>
+
+  The published copies link to each other as `.html`; the texts are otherwise the same as
+  `public-pages/`. Still to do by the student: enter the URLs in the store listing (privacy policy)
+  and the Data safety form (deletion URL).
 - **In-app link:** Google Play's User Data policy also asks for the privacy policy inside the app.
   The app has no link yet. Proposed change, once the URL exists: a "Privacy policy" row on About
   (`app/about.tsx`). Application code; needs approval.
@@ -155,7 +161,7 @@ analytics, advertising or crash-reporting library is installed.
 |---|---|
 | Does the app collect or share any of the required user data types? | **Yes** (only when the user creates an account) |
 | Is all collected data encrypted in transit? | **Yes** (HTTPS to Firebase and Google Sign-In) |
-| Do you provide a way for users to request that their data is deleted? | **Yes** — in the app (Settings → Delete account) and by email; deletion page URL [TO CONFIRM] |
+| Do you provide a way for users to request that their data is deleted? | **Yes** — in the app (Settings → Delete account) and by email; deletion page URL <https://hadia1792004.github.io/pennypilot-legal/delete-account.html> |
 | Personal info → **Email address** | Collected; **optional**; purpose: Account management; not shared |
 | Personal info → **Name** | Collected (Firebase stores the name from Google sign-in); **optional**; Account management; not shared |
 | Personal info → **Other info** (profile picture link from Google sign-in) | Collected (Firebase stores the link Google provides; the app does not show or use it); **optional**; Account management; not shared. Category choice [TO CONFIRM] in the Play Console |
@@ -193,7 +199,8 @@ analytics, advertising or crash-reporting library is installed.
    checked 1 Dec 2026.
 3. [ ] Back up the EAS upload key (§3.1) — downloaded 1 Dec 2026; encrypted external backup
    pending.
-4. [ ] Host the privacy policy and deletion page; fill in their URLs and the [TO CONFIRM] items (§4).
+4. [x] Host the privacy policy and deletion page; fill in their URLs (§4) — published on GitHub
+   Pages 2 Dec 2026 (D-137); entering them in the Play Console is part of step 8.
 5. [ ] Approve and add the in-app privacy policy link (§4).
 6. [x] Build: `eas build --platform android --profile production` — build
    `2045a67e-a300-4f78-af2f-31092ec74e23`, finished 1 Dec 2026 (§9).

@@ -1,17 +1,18 @@
 # Penny-Pilot Privacy Policy
 
-> **Status: publication-ready draft (1 December 2026), not yet hosted.** Every statement is based on
-> the app's code and Decision Log (`docs/PROJECT_CONTEXT.md`). The text to publish, without this note,
-> is [public-pages/privacy.md](public-pages/privacy.md); keep the two in step. Decided by the student
-> (1 Dec 2026): deletion by email within 30 days, target age 18 and over. Still **[TO CONFIRM]**:
-> the effective date (the day it is published) and the URLs. Google Play needs it at a public URL; no
-> URL exists yet.
+> **Status: published 2 December 2026 (D-137)** at
+> <https://hadia1792004.github.io/pennypilot-legal/privacy.html> (public repository
+> `Hadia1792004/pennypilot-legal`, GitHub Pages). Every statement is based on the app's code and
+> Decision Log (`docs/PROJECT_CONTEXT.md`). The published text, without this note, is
+> [public-pages/privacy.md](public-pages/privacy.md); keep the two in step, and change the published
+> copy only with a new effective date. Decided by the student (1 Dec 2026): deletion by email within
+> 30 days, target age 18 and over.
 
 **App:** Penny-Pilot for Android (`com.ziaships.pennypilot`)
 **Developer:** Hadia Hassan, Computer Engineering Technology, International Islamic University
 Islamabad
 **Contact:** pennypilot.support@gmail.com
-**Effective date:** [TO CONFIRM: the date this policy is published]
+**Effective date:** 2 December 2026
 
 ## 1. Summary
 
@@ -111,7 +112,8 @@ again.
 **pennypilot.support@gmail.com** with the subject "Delete my Penny-Pilot account". We will delete
 your Firebase account and its cloud records within 30 days and reply when it is done.
 See also: [Delete your Penny-Pilot account](ACCOUNT_DELETION.md) (public version:
-[public-pages/delete-account.md](public-pages/delete-account.md); URL [TO CONFIRM] once hosted).
+[public-pages/delete-account.md](public-pages/delete-account.md); published at
+<https://hadia1792004.github.io/pennypilot-legal/delete-account.html>).
 
 ## 7. Your choices
 
