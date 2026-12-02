@@ -1,13 +1,27 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Linking, StyleSheet, View } from 'react-native';
 
-import { AppText, Card, Screen } from '@/components/ui';
-import { APP_NAME, APP_TAGLINE, APP_VERSION, CLOUD_DATA_TEXT } from '@/constants/app';
+import { AppText, Card, ListRow, Screen } from '@/components/ui';
+import {
+  APP_NAME,
+  APP_TAGLINE,
+  APP_VERSION,
+  CLOUD_DATA_TEXT,
+  PRIVACY_POLICY_URL,
+} from '@/constants/app';
+import { useToast } from '@/providers/ToastProvider';
 import { radius, spacing } from '@/theme';
 
 const ICON_SIZE = 72;
 
 /** About — UI_UX_AND_BRANDING.md §5.11. */
 export default function AboutScreen() {
+  const { showToast } = useToast();
+
+  // The phone's browser opens the page; the app itself makes no request (D-138).
+  const openPrivacyPolicy = () => {
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() => showToast("Couldn't open the privacy policy."));
+  };
+
   return (
     <Screen>
       <View style={styles.hero}>
@@ -58,6 +72,15 @@ export default function AboutScreen() {
           {APP_NAME} is built with open-source software, including the Inter typeface (SIL Open Font
           License 1.1) and Ionicons (MIT License).
         </AppText>
+      </Card>
+
+      <Card>
+        <ListRow
+          icon="document-text-outline"
+          label="Privacy policy"
+          detail="Opens in your browser"
+          onPress={openPrivacyPolicy}
+        />
       </Card>
     </Screen>
   );

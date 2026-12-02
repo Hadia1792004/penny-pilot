@@ -31,5 +31,7 @@ describe('dark theme', () => {
     await renderApp({ initialUrl: '/about' });
 
     expect(colorOf('What Penny-Pilot does')).toBe(darkColors.textPrimary);
+    expect(colorOf('Privacy policy')).toBe(darkColors.textPrimary);
+    expect(colorOf('Opens in your browser')).toBe(darkColors.textSecondary);
   });
 });
