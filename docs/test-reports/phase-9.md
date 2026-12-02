@@ -37,3 +37,20 @@ Scope: Phase 9 — testing, bug fixing, performance improvements ([DEVELOPMENT_P
 | P9-F1-20 | GitHub Actions on PR #15: run [`46824588057`](https://github.com/Hadia1792004/penny-pilot/actions/runs/46824588057) (workflow "Checks", `pull_request`) on `ec8294959663b7d91e0756b8b708cb4627e031d9` (documentation only — records P9-F1-19; code and configuration as in P9-F1-16), 2 December 2026, 06:26:04–06:29:34 UTC | **Pass** — all steps succeeded: `npm ci`; `npm run check`: **134 suites, 2,305 tests passed**, 0 snapshots, including `PASS app src/features/reports/components/TrendLineChart.test.tsx`; coverage 97.6 % statements, 91.13 % branches, 97.8 % functions, 98.84 % lines; `npx --yes expo-doctor@1.21.6`: "20/20 checks passed. No issues detected!" Jest's "worker process has failed to exit gracefully" warning did not appear; the other warnings of this run were not reviewed (see P9-F1-12 for the kinds seen) |
 
 **Status:** fixed in commit `f4ff92a` (1 December 2026; the code checked by `npm run check` above, unchanged); automated checks pass locally and in CI (P9-F1-7 … P9-F1-20). P9-F1-5 and P9-F1-6 **passed, student-reported** (not independently verified on the phone). No check of fix 1 is open. `phase-8.md` still lists the defect as open; it is not changed by this entry.
+
+## Change 2 — In-app privacy policy link on About (D-138)
+
+**Change (approved by the student, 2 December 2026):** About ends with a **Privacy policy** row ("Opens in your browser") that opens the published policy (D-137) in the phone's browser with React Native's `Linking`; if that fails, the toast "Couldn't open the privacy policy." Files: `app/about.tsx`, `src/constants/app.ts` (`PRIVACY_POLICY_URL`), `__tests__/settings-categories.test.tsx`, `__tests__/darkTheme.test.tsx`. No new package.
+
+| # | Check | Result |
+|---|---|---|
+| P9-C2-1 | `settings-categories.test.tsx` (new): the row is a button named "Privacy policy, Opens in your browser"; pressing it calls `Linking.openURL` once with exactly `https://hadia1792004.github.io/pennypilot-legal/privacy.html`; no toast | **Pass** (PC, 2 December 2026) |
+| P9-C2-2 | `settings-categories.test.tsx` (new): when `Linking.openURL` rejects, the toast "Couldn't open the privacy policy." is shown and the error text is not | **Pass** (PC, 2 December 2026) |
+| P9-C2-3 | `npm run check` (typecheck, lint, Prettier, Jest with coverage), executed on the PC, 2 December 2026, 06:35:14–06:39:31 UTC; `darkTheme.test.tsx` also checks the row's colours in the dark theme | **Exit 0** — 134 suites, **2,307 tests passed** (2,305 + 2 new), 0 snapshots; coverage 97.61 % statements, 91.13 % branches, 97.8 % functions, 98.84 % lines. A first run stopped at the type check (a test mock resolved `true` where `openURL` returns `Promise<void>`); fixed in the test and rerun |
+| P9-C2-4 | Device: Settings → About → **Privacy policy** opens the policy in the browser (page shows "Effective date: 2 December 2026") | Not run — student |
+| P9-C2-5 | Device: Android Back from the browser returns to About | Not run — student |
+| P9-C2-6 | Device: the row at the largest Android font size (label and detail fully visible, row still tappable) | Not run — student |
+| P9-C2-7 | Device: the row in the dark theme | Not run — student |
+| P9-C2-8 | Device: TalkBack reads "Privacy policy, Opens in your browser, button" | Not run — student |
+
+**Status:** implemented and checked on the PC (P9-C2-1 … 3); not committed. Device checks P9-C2-4 … 8 need a build containing the change (Expo Go or a new APK). The production AAB `2045a67e` predates this change and must be rebuilt before upload (`PLAY_STORE_RELEASE.md` step 6).

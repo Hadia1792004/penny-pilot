@@ -85,9 +85,12 @@ the repository, an issue or a chat.
   The published copies link to each other as `.html`; the texts are otherwise the same as
   `public-pages/`. Still to do by the student: enter the URLs in the store listing (privacy policy)
   and the Data safety form (deletion URL).
-- **In-app link:** Google Play's User Data policy also asks for the privacy policy inside the app.
-  The app has no link yet. Proposed change, once the URL exists: a "Privacy policy" row on About
-  (`app/about.tsx`). Application code; needs approval.
+- **In-app link (D-138, approved by the student 2 Dec 2026):** Google Play's User Data policy also
+  asks for the privacy policy inside the app. About (`app/about.tsx`) has a **Privacy policy** row
+  that opens the published policy in the phone's browser. No deletion-page row (Settings → Delete
+  account is in the app). **The production AAB `2045a67e` was built before this change and does not
+  contain the link** — build a new production AAB before uploading (step 6). Device checks
+  P9-C2-4 … 8 (`test-reports/phase-9.md`) are pending.
 
 ## 5. Store listing texts
 
@@ -201,9 +204,11 @@ analytics, advertising or crash-reporting library is installed.
    pending.
 4. [x] Host the privacy policy and deletion page; fill in their URLs (§4) — published on GitHub
    Pages 2 Dec 2026 (D-137); entering them in the Play Console is part of step 8.
-5. [ ] Approve and add the in-app privacy policy link (§4).
-6. [x] Build: `eas build --platform android --profile production` — build
-   `2045a67e-a300-4f78-af2f-31092ec74e23`, finished 1 Dec 2026 (§9).
+5. [ ] Approve and add the in-app privacy policy link (§4) — approved and implemented 2 Dec 2026
+   (D-138); not committed; device checks pending.
+6. [ ] Build: `eas build --platform android --profile production` — build
+   `2045a67e-a300-4f78-af2f-31092ec74e23`, finished 1 Dec 2026 (§9), **predates the in-app privacy
+   link (D-138)**; rebuild before uploading. `versionCode` 1 can stay, as no AAB has been uploaded.
 7. [ ] Google Play developer account: registration and its one-time fee (CON-5 is not yet amended),
    identity verification — the student's action.
 8. [ ] Create the app in the Play Console; complete the listing (§5, §6) and declarations (§7, §8).
