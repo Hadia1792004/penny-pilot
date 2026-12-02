@@ -88,8 +88,9 @@ the repository, an issue or a chat.
 - **In-app link (D-138, approved by the student 2 Dec 2026):** Google Play's User Data policy also
   asks for the privacy policy inside the app. About (`app/about.tsx`) has a **Privacy policy** row
   that opens the published policy in the phone's browser. No deletion-page row (Settings → Delete
-  account is in the app). **The production AAB `2045a67e` was built before this change and does not
-  contain the link** — build a new production AAB before uploading (step 6). Device checks
+  account is in the app). The production AAB `2045a67e` was built before this change and does not
+  contain the link; it is superseded by build `35f8d7b0` (2 Dec 2026, commit `145e19b`), which
+  does (§9, step 6). Device checks
   P9-C2-4 … 8 (`test-reports/phase-9.md`) passed in Expo Go on 2 Dec 2026 (student-reported; phone
   load verified in the Expo event log).
 
@@ -192,7 +193,8 @@ analytics, advertising or crash-reporting library is installed.
 |---|---|
 | `npm run check`, CI on PR #15, `expo-doctor` | Pass (see the Phase 9 report and the commit's CI run) |
 | Preview APK `3eec53bb-…` (commit `f16e880`) on the phone | Trend chart labels passed, student-reported (P9-F1-6) |
-| Production AAB | **Built** — EAS build `2045a67e-a300-4f78-af2f-31092ec74e23` (1 Dec 2026): status FINISHED, profile `production`, commit `162a7e5`, `com.ziaships.pennypilot` `1.0.0` (versionCode `1`), SDK 58; artifact expires 31 Dec 2026 (`eas build:view`). Its build log lists all five §2 variables under "Project environment variables", each non-empty (names and lengths checked, values not read out); not downloaded, uploaded or installed |
+| Production AAB | **Built** — EAS build `35f8d7b0-628d-4a1e-b5c5-87733c750c95` (2 Dec 2026, 07:16:33–07:37:57 UTC): status FINISHED, distribution store, profile `production`, commit `145e19b` (contains the in-app privacy link, D-138; code otherwise as `162a7e5`, the only other non-document changes being two test files), `1.0.0` (versionCode `1`), SDK 58.0.0; artifact expires 1 Jan 2027 (`eas build:view`). Signed with the EAS keystore "Build Credentials vu8U3nj1JH (default)" (the upload key); the build command reported all five §2 variables loaded from the `production` environment (names only; each non-empty in `eas env:list production`, checked just before by length, values not read out); `.env` and the `.jks` files were not uploaded (`.gitignore`, no `.easignore`). Not downloaded, uploaded or installed |
+| Production AAB (superseded) | EAS build `2045a67e-a300-4f78-af2f-31092ec74e23` (1 Dec 2026): status FINISHED, profile `production`, commit `162a7e5`, `com.ziaships.pennypilot` `1.0.0` (versionCode `1`), SDK 58; artifact expires 31 Dec 2026 (`eas build:view`). Its build log lists all five §2 variables under "Project environment variables", each non-empty (names and lengths checked, values not read out); not downloaded, uploaded or installed. **Superseded** by `35f8d7b0`: built before the in-app privacy link (D-138) — do not upload |
 | Smoke test of a Play-installed copy (start, add a transaction, account login, Google sign-in, sync, delete account with a test account) | Not performed — through the Play testing track |
 | Supervisor testing of the APK (D-132) | **Not recorded** |
 
@@ -208,9 +210,10 @@ analytics, advertising or crash-reporting library is installed.
 5. [x] Approve and add the in-app privacy policy link (§4) — approved and implemented 2 Dec 2026
    (D-138, commit `471172c`; CI run `46826535804` passes); device checks P9-C2-4 … 8 passed in
    Expo Go 2 Dec 2026 (student-reported, load log-verified).
-6. [ ] Build: `eas build --platform android --profile production` — build
-   `2045a67e-a300-4f78-af2f-31092ec74e23`, finished 1 Dec 2026 (§9), **predates the in-app privacy
-   link (D-138)**; rebuild before uploading. `versionCode` 1 can stay, as no AAB has been uploaded.
+6. [x] Build: `eas build --platform android --profile production` — build
+   `35f8d7b0-628d-4a1e-b5c5-87733c750c95`, finished 2 Dec 2026 from `145e19b`, with the in-app
+   privacy link (D-138), `1.0.0` / versionCode `1` (§9). The earlier build `2045a67e` (1 Dec 2026)
+   predates the link and is superseded — do not upload it.
 7. [ ] Google Play developer account: registration and its one-time fee (CON-5 is not yet amended),
    identity verification — the student's action.
 8. [ ] Create the app in the Play Console; complete the listing (§5, §6) and declarations (§7, §8).
