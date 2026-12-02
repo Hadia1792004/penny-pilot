@@ -1,15 +1,19 @@
 import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import { openExpoDb } from '@/db/expoClient';
+import { siblingPath } from '@/db/migrationBackup';
 
 import type { SelfTestDatabase } from './selfTests';
 
 /** The temporary self-test file — never the user's `hisaab.db` (TESTING_STRATEGY.md §4.4). */
 export const SELF_TEST_DATABASE_NAME = 'hisaab_selftest.db';
 
-async function deleteFile(): Promise<boolean> {
+/** DEV-17's copy of the self-test file (the pre-migration backup step, D-101). */
+export const SELF_TEST_COPY_NAME = 'hisaab_selftest_copy.db';
+
+async function deleteFile(name: string): Promise<boolean> {
   try {
-    await deleteDatabaseAsync(SELF_TEST_DATABASE_NAME);
+    await deleteDatabaseAsync(name);
     return true;
   } catch {
     // Nothing to delete (first run) also lands here.
@@ -33,7 +37,9 @@ export function expoSelfTestDatabase(): SelfTestDatabase {
 
   return {
     open: async () => {
-      await deleteFile(); // a file left over from an interrupted run
+      // Files left over from an interrupted run.
+      await deleteFile(SELF_TEST_COPY_NAME);
+      await deleteFile(SELF_TEST_DATABASE_NAME);
       return openFile();
     },
     reopen: async () => {
@@ -46,7 +52,9 @@ export function expoSelfTestDatabase(): SelfTestDatabase {
       } catch {
         // Already closed or broken; the delete below still runs.
       }
-      return deleteFile();
+      await deleteFile(SELF_TEST_COPY_NAME); // absent when DEV-17 did not get that far
+      return deleteFile(SELF_TEST_DATABASE_NAME);
     },
+    copyPath: () => (connection ? siblingPath(connection.databasePath, SELF_TEST_COPY_NAME) : null),
   };
 }

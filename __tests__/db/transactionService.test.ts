@@ -2,6 +2,7 @@ import { getTransactionById } from '@/db/repositories/transactionRepository';
 import {
   createTransaction,
   deleteTransaction,
+  EARLIEST_DASHBOARD_MONTH,
   getTransaction,
   loadDashboard,
   RECENT_TRANSACTION_COUNT,
@@ -221,6 +222,8 @@ describe('loadDashboard (FR-DSH-01–03)', () => {
 
   it('is all zero and empty with no transactions (TC-DSH-01)', async () => {
     await expect(loadDashboard(db.client, today)).resolves.toEqual({
+      month: '2026-11',
+      isCurrentMonth: true,
       balanceMinor: 0,
       monthIncomeMinor: 0,
       monthExpenseMinor: 0,
@@ -373,5 +376,116 @@ describe('loadDashboard budget snapshot (FR-DSH-04, D-84)', () => {
     await insertBudget(db.client, null, '2026-11', null);
 
     expect((await loadDashboard(db.client, today)).budget).toBeNull();
+  });
+});
+
+describe('loadDashboard for a selected month (FR-DSH-08, FR-DSH-09, D-100)', () => {
+  const today = new Date(2026, 10, 12, 9, 0);
+
+  /** Salary Rs 50,000 on 3 Sep; expenses Rs 1,000 on 30 Sep, Rs 2,000 on 15 Oct, Rs 500 on 1 Nov. */
+  async function seedThreeMonths() {
+    await createTransaction(
+      db.client,
+      input({ type: 'income', amountMinor: 5000000, categoryId: salary, date: '2026-09-03' }),
+      CLOCK,
+    );
+    await createTransaction(db.client, input({ amountMinor: 100000, date: '2026-09-30' }), CLOCK);
+    await createTransaction(db.client, input({ amountMinor: 200000, date: '2026-10-15' }), CLOCK);
+    await createTransaction(db.client, input({ amountMinor: 50000, date: '2026-11-01' }), CLOCK);
+  }
+
+  it('defaults to the current month and keeps the all-time balance (BR-01)', async () => {
+    await seedThreeMonths();
+
+    await expect(loadDashboard(db.client, today)).resolves.toMatchObject({
+      month: '2026-11',
+      isCurrentMonth: true,
+      balanceMinor: 5000000 - 100000 - 200000 - 50000,
+      monthIncomeMinor: 0,
+      monthExpenseMinor: 50000,
+    });
+    // Asking for the current month by key gives the same figures.
+    await expect(loadDashboard(db.client, today, '2026-11')).resolves.toEqual(
+      await loadDashboard(db.client, today),
+    );
+  });
+
+  it("shows a past month's totals and its balance at the end of that month", async () => {
+    await seedThreeMonths();
+
+    await expect(loadDashboard(db.client, today, '2026-10')).resolves.toMatchObject({
+      month: '2026-10',
+      isCurrentMonth: false,
+      balanceMinor: 5000000 - 100000 - 200000, // everything up to 31 Oct; 1 Nov excluded
+      monthIncomeMinor: 0,
+      monthExpenseMinor: 200000,
+    });
+    await expect(loadDashboard(db.client, today, '2026-09')).resolves.toMatchObject({
+      balanceMinor: 5000000 - 100000, // 30 Sep is the month's last day and counts
+      monthIncomeMinor: 5000000,
+      monthExpenseMinor: 100000,
+    });
+  });
+
+  it("the end-of-month balance carries into the next month's figures", async () => {
+    await seedThreeMonths();
+    const september = await loadDashboard(db.client, today, '2026-09');
+    const october = await loadDashboard(db.client, today, '2026-10');
+
+    expect(october.balanceMinor).toBe(
+      september.balanceMinor + october.monthIncomeMinor - october.monthExpenseMinor,
+    );
+  });
+
+  it("lists only the past month's latest transactions, newest first", async () => {
+    await seedThreeMonths();
+    await createTransaction(db.client, input({ amountMinor: 700, date: '2026-10-02' }), CLOCK);
+
+    const { recent } = await loadDashboard(db.client, today, '2026-10');
+
+    expect(recent.map((item) => item.date)).toEqual(['2026-10-15', '2026-10-02']);
+  });
+
+  it('is empty and zero for a month before any transaction', async () => {
+    await seedThreeMonths();
+
+    await expect(loadDashboard(db.client, today, '2026-08')).resolves.toEqual({
+      month: '2026-08',
+      isCurrentMonth: false,
+      balanceMinor: 0,
+      monthIncomeMinor: 0,
+      monthExpenseMinor: 0,
+      recent: [],
+      budget: null,
+    });
+  });
+
+  it("uses the budget that applied in the past month and that month's spending", async () => {
+    await insertBudget(db.client, null, '2026-09', 300000);
+    await insertBudget(db.client, null, '2026-11', 900000);
+    await seedThreeMonths();
+
+    expect((await loadDashboard(db.client, today, '2026-10')).budget).toMatchObject({
+      limitMinor: 300000,
+      spentMinor: 200000,
+    });
+    expect((await loadDashboard(db.client, today, '2026-08')).budget).toBeNull();
+  });
+
+  it('reaches back to January 2000 but not before', async () => {
+    await expect(loadDashboard(db.client, today, EARLIEST_DASHBOARD_MONTH)).resolves.toMatchObject({
+      month: '2000-01',
+    });
+    expect(await rejection(loadDashboard(db.client, today, '1999-12'))).toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+  });
+
+  it('rejects future months and malformed keys (D-17)', async () => {
+    for (const month of ['2026-12', '2027-01', '2026-13', '2026-1', 'november']) {
+      expect(await rejection(loadDashboard(db.client, today, month))).toBeInstanceOf(
+        TransactionError,
+      );
+    }
   });
 });

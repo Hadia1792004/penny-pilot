@@ -128,6 +128,54 @@ describe('TextField', () => {
 
     expect(input().props.value).toBe('');
   });
+
+  describe('password field with a trailing button (D-105)', () => {
+    function Password() {
+      const [shown, setShown] = useState(false);
+      return (
+        <TextField
+          label="Password"
+          value="secret"
+          onChangeText={() => {}}
+          secureTextEntry={!shown}
+          autoComplete="password"
+          trailingAction={{
+            icon: shown ? 'eye-off-outline' : 'eye-outline',
+            accessibilityLabel: shown ? 'Hide password' : 'Show password',
+            onPress: () => setShown((value) => !value),
+          }}
+        />
+      );
+    }
+
+    it.each(['light', 'dark'] as const)(
+      'hides the text until the labelled button shows it, in the %s theme',
+      async (scheme) => {
+        jest.mocked(useColorScheme).mockReturnValue(scheme);
+        const colors = scheme === 'dark' ? darkColors : lightColors;
+        await render(<Password />, { wrapper: ThemeProvider });
+        const input = () => screen.getByLabelText('Password');
+
+        expect(input().props.secureTextEntry).toBe(true);
+        expect(input().props.autoComplete).toBe('password');
+        expect(fieldBox('Password').backgroundColor).toBe(colors.surfaceAlt);
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
+        expect(input().props.secureTextEntry).toBe(false);
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Hide password' }));
+        expect(input().props.secureTextEntry).toBe(true);
+      },
+    );
+
+    it('the button has a 48 dp touch area and the field leaves no right padding for it', async () => {
+      await render(<Password />, { wrapper: ThemeProvider });
+
+      const button = flat(screen.getByRole('button', { name: 'Show password' }));
+      expect(button.minWidth ?? button.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(fieldBox('Password').paddingRight).toBe(0);
+    });
+  });
 });
 
 describe('AmountInput', () => {

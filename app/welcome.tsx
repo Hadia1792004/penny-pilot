@@ -1,37 +1,65 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, Icon, type IconName } from '@/components/ui';
+import { AppText, Button, Card, Icon } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
+import { GUEST_DATABASE_NAME } from '@/db/profileDatabase';
+import { PROFILE_NOTICE } from '@/features/sync/heldRecordText';
+import { useAuth } from '@/providers/AuthProvider';
+import { useDeviceSettings } from '@/providers/DatabaseProvider';
 import { useOnboarding } from '@/providers/OnboardingProvider';
+import { useProfile } from '@/providers/ProfileDatabaseProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { iconSize, radius, spacing, useTheme } from '@/theme';
 
-const VALUE_POINTS: { icon: IconName; text: string }[] = [
-  { icon: 'time-outline', text: 'Track every rupee in seconds' },
-  { icon: 'pie-chart-outline', text: 'Stay within your monthly budget' },
-  { icon: 'lock-closed-outline', text: 'Private — your data stays on this phone' },
-];
-
-// Illustration: rising bars inside a soft circle (§5.2: simple geometric shapes).
-const CIRCLE = spacing.xxxl * 3;
-const BAR_WIDTH = spacing.lg;
-const BAR_HEIGHTS = [spacing.xl, spacing.xxxl, spacing.xxxl + spacing.xl] as const;
+// The supplied Penny-Pilot logo (D-120), larger than About's 72 so it leads the screen.
+const LOGO_SIZE = spacing.xxxl * 2 + spacing.lg;
 
 /**
- * Welcome (§5.2), shown only until Get Started is tapped (FR-ONB-01, 02). Get Started saves
- * `onboarding_complete`; the root stack then replaces Welcome with Home, so Back does not return
- * here (D-58). If saving fails, a toast explains and the app still opens.
+ * Welcome (§5.2, D-121): shown while signed out until the user logs in, creates an account or
+ * continues without one (FR-ONB-01, 02). Log in and Create account open Account; Continue without
+ * account saves `onboarding_complete` and the root stack replaces Welcome with Home, so Back does
+ * not return here (D-58). Logging out shows Welcome again. If saving fails, a toast explains and
+ * the app still opens. Without Firebase settings only Continue without account is offered.
+ * When `hisaab.db` belongs to an account, the guest has a separate database; a one-time note says
+ * the account's data is still there for that account (D-122).
  */
 export default function WelcomeScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { finish } = useOnboarding();
+  const { status } = useAuth();
   const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
+  const accounts = status !== 'unavailable';
+  const settings = useDeviceSettings();
+  const { selection } = useProfile();
+  const guestBesideAccount = selection.name === GUEST_DATABASE_NAME;
+  const [showNotice, setShowNotice] = useState(false);
 
-  const getStarted = async () => {
+  useEffect(() => {
+    if (!guestBesideAccount) return;
+    let cancelled = false;
+    settings.isProfileNoticeShown().then(
+      (shown) => {
+        if (!cancelled) setShowNotice(!shown);
+      },
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [guestBesideAccount, settings]);
+
+  // Leaving Welcome by any button: the note has been seen. A failed save shows it once more.
+  const noticeSeen = () => {
+    if (showNotice) void settings.markProfileNoticeShown().catch(() => {});
+  };
+
+  const continueAsGuest = async () => {
+    noticeSeen();
     setSaving(true);
     const saved = await finish();
     if (!saved) showToast("Couldn't save your progress. Welcome will show again next time.");
@@ -49,59 +77,81 @@ export default function WelcomeScreen() {
       ]}
     >
       <View style={styles.content}>
-        <View
-          style={[styles.circle, { backgroundColor: colors.primarySoft }]}
+        <Image
+          source={require('@/assets/images/icon.png')}
+          style={styles.logo}
+          accessibilityIgnoresInvertColors
           accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {BAR_HEIGHTS.map((height, index) => (
-            <View
-              key={height}
-              style={[
-                styles.bar,
-                {
-                  height,
-                  backgroundColor:
-                    index === BAR_HEIGHTS.length - 1 ? colors.accent : colors.primary,
-                },
-              ]}
-            />
-          ))}
-        </View>
+          importantForAccessibility="no"
+        />
         <AppText variant="h1" accessibilityRole="header">
           {APP_NAME}
         </AppText>
-        <AppText color="textSecondary">{APP_TAGLINE}</AppText>
-        <View style={styles.points}>
-          {VALUE_POINTS.map((point) => (
-            <View key={point.text} style={styles.point}>
-              <Icon name={point.icon} size={iconSize.nav} color={colors.primary} />
-              <AppText style={styles.pointText}>{point.text}</AppText>
+        <AppText color="textSecondary" style={styles.centered}>
+          {APP_TAGLINE}
+        </AppText>
+        {showNotice ? (
+          <Card style={styles.notice}>
+            <View accessible accessibilityRole="text" style={styles.noticeRow}>
+              <Icon name="information-circle-outline" size={iconSize.inline} color={colors.info} />
+              <AppText variant="caption" style={styles.noticeText}>
+                {PROFILE_NOTICE}
+              </AppText>
             </View>
-          ))}
-        </View>
+          </Card>
+        ) : null}
       </View>
-      <Button label="Get Started" onPress={getStarted} loading={saving} />
+
+      <View style={styles.actions}>
+        {accounts ? (
+          <>
+            <Button
+              label="Log in"
+              onPress={() => {
+                noticeSeen();
+                router.push('/account?from=welcome');
+              }}
+              disabled={saving}
+            />
+            <Button
+              label="Create account"
+              variant="secondary"
+              onPress={() => {
+                noticeSeen();
+                router.push('/account?mode=signUp&from=welcome');
+              }}
+              disabled={saving}
+            />
+          </>
+        ) : null}
+        <Button
+          label="Continue without account"
+          variant={accounts ? 'ghost' : 'primary'}
+          onPress={continueAsGuest}
+          loading={saving}
+        />
+        <AppText variant="caption" color="textMuted" style={styles.centered}>
+          {accounts
+            ? 'Without an account, your data stays on this phone. You can log in or create an account later in Settings.'
+            : 'Your data stays on this phone.'}
+        </AppText>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: spacing.xl },
-  content: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.md },
-  circle: {
-    width: CIRCLE,
-    height: CIRCLE,
-    borderRadius: radius.full,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingBottom: spacing.xxl,
+  content: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
+  logo: {
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
+    borderRadius: radius.xl,
     marginBottom: spacing.lg,
   },
-  bar: { width: BAR_WIDTH, borderRadius: radius.sm },
-  points: { alignSelf: 'stretch', gap: spacing.md, marginTop: spacing.xl },
-  point: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  pointText: { flex: 1 },
+  centered: { textAlign: 'center' },
+  notice: { alignSelf: 'stretch', marginTop: spacing.lg },
+  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  noticeText: { flex: 1 },
+  actions: { gap: spacing.md },
 });

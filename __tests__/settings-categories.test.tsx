@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import type { DbClient } from '@/db/client';
 import * as budgetService from '@/features/budgets/services/budgetService';
@@ -96,7 +96,7 @@ describe('Settings', () => {
 
     expect(screen.getByLabelText('Theme, System')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Manage categories' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'About Hisaab' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'About Penny-Pilot' })).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Version, /)).toBeOnTheScreen();
   });
 
@@ -497,7 +497,7 @@ describe('About', () => {
 
     expect(
       screen.getByText(
-        'Your data is stored only on this phone. It is not encrypted and is not backed up. Uninstalling Hisaab can delete all your data.',
+        'Your data is stored on this phone. Your email and password are handled by Firebase Authentication (Google). After you verify your email, your categories, transactions and budgets are also stored in Cloud Firestore, in the nam5 multi-region (United States — Central). They come back when you log in again. The copy on this phone is not encrypted. Without an account, uninstalling Penny-Pilot deletes all your data.',
       ),
     ).toBeOnTheScreen();
     expect(
@@ -509,6 +509,37 @@ describe('About', () => {
     expect(screen.queryByText(/supervis/i)).toBeNull();
     expect(screen.queryByText(/\[.*\]/)).toBeNull();
     expect(screen.getByText(/Inter typeface \(SIL Open Font License 1\.1\)/)).toBeOnTheScreen();
+  });
+
+  describe('Privacy policy link (D-138)', () => {
+    const PRIVACY_NAME = 'Privacy policy, Opens in your browser';
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('opens the published privacy policy in the browser', async () => {
+      const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+      await renderApp({ initialUrl: '/about' });
+
+      await press(PRIVACY_NAME);
+
+      expect(openURL).toHaveBeenCalledTimes(1);
+      expect(openURL).toHaveBeenCalledWith(
+        'https://hadia1792004.github.io/pennypilot-legal/privacy.html',
+      );
+      expect(screen.queryByText("Couldn't open the privacy policy.")).toBeNull();
+    });
+
+    it('shows a toast, not an error, when no browser can open it', async () => {
+      jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No activity found'));
+      await renderApp({ initialUrl: '/about' });
+
+      await press(PRIVACY_NAME);
+
+      expect(await screen.findByText("Couldn't open the privacy policy.")).toBeOnTheScreen();
+      expect(screen.queryByText(/No activity found/)).toBeNull();
+    });
   });
 });
 

@@ -36,32 +36,52 @@ describe('runMigrations', () => {
     db = await openNodeDb();
     expect(await getSchemaVersion(db.client)).toBe(0);
 
-    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(1);
+    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW)).resolves.toBe(4);
 
-    expect(await getSchemaVersion(db.client)).toBe(1);
+    expect(await getSchemaVersion(db.client)).toBe(4);
     expect(await schemaNames(db.client, 'table')).toEqual([
       'budgets',
       'categories',
       'settings',
+      'sync_state',
       'transactions',
     ]);
     expect(await schemaNames(db.client, 'index')).toEqual([
+      'ix_budgets_unsynced',
+      'ix_categories_unsynced',
       'ix_transactions_category_date',
       'ix_transactions_date',
       'ix_transactions_type_date',
+      'ix_transactions_unsynced',
       'ux_budgets_category_month',
       'ux_budgets_overall_month',
+      'ux_budgets_uid',
       'ux_categories_type_name',
+      'ux_categories_uid',
+      'ux_transactions_uid',
     ]);
     expect(await schemaNames(db.client, 'trigger')).toEqual([
+      'trg_budgets_change_rev',
       'trg_budgets_expense_category_insert',
       'trg_budgets_expense_category_update',
+      'trg_budgets_local_only_kept',
+      'trg_budgets_uid_immutable',
+      'trg_budgets_uid_insert',
+      'trg_categories_change_rev',
       'trg_categories_default_not_deletable',
+      'trg_categories_default_not_deletable_marker',
+      'trg_categories_local_only_kept',
       'trg_categories_type_immutable',
+      'trg_categories_uid_immutable',
+      'trg_categories_uid_insert',
       'trg_transactions_archived_category_insert',
       'trg_transactions_archived_category_update',
+      'trg_transactions_change_rev',
+      'trg_transactions_local_only_kept',
       'trg_transactions_type_match_insert',
       'trg_transactions_type_match_update',
+      'trg_transactions_uid_immutable',
+      'trg_transactions_uid_insert',
     ]);
   });
 
@@ -90,7 +110,7 @@ describe('runMigrations', () => {
     ]);
 
     // Running again (every app start) changes nothing.
-    await expect(runMigrations(db.client, MIGRATIONS, () => 'later')).resolves.toBe(1);
+    await expect(runMigrations(db.client, MIGRATIONS, () => 'later')).resolves.toBe(4);
     expect(await count(db.client, 'categories')).toBe(13);
     expect(await count(db.client, 'settings')).toBe(2);
   });
@@ -98,7 +118,7 @@ describe('runMigrations', () => {
   it('DBT-MIG-03: a failing migration rolls back completely and keeps the version', async () => {
     db = await openNodeDb();
     const failing: Migration = {
-      version: 2,
+      version: MIGRATIONS.length + 1,
       up: async (tx) => {
         await tx.exec('CREATE TABLE half_done (id INTEGER PRIMARY KEY) STRICT');
         await tx.run('INSERT INTO categories (name) VALUES (?)', ['missing columns']);
@@ -109,7 +129,7 @@ describe('runMigrations', () => {
       code: 'NOT_NULL',
     });
 
-    expect(await getSchemaVersion(db.client)).toBe(1);
+    expect(await getSchemaVersion(db.client)).toBe(MIGRATIONS.length);
     expect(await schemaNames(db.client, 'table')).not.toContain('half_done');
   });
 
@@ -151,15 +171,15 @@ describe('runMigrations', () => {
     const error = await runMigrations(db.client, MIGRATIONS).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(SchemaVersionError);
-    expect(error).toMatchObject({ found: 5, supported: 1 });
+    expect(error).toMatchObject({ found: 5, supported: MIGRATIONS.length });
   });
 
   it('rejects a migration list that is not numbered 1, 2, 3 …', async () => {
     db = await openNodeDb();
-    const skipped: Migration = { version: 3, up: async () => {} };
+    const skipped: Migration = { version: MIGRATIONS.length + 2, up: async () => {} };
 
     await expect(runMigrations(db.client, [...MIGRATIONS, skipped])).rejects.toThrow(
-      'Migration at position 2 has version 3.',
+      `Migration at position ${MIGRATIONS.length + 1} has version ${MIGRATIONS.length + 2}.`,
     );
     expect(await getSchemaVersion(db.client)).toBe(0);
   });
@@ -176,7 +196,7 @@ describe('runMigrations', () => {
       first.close();
 
       db = await openNodeDb(path);
-      await expect(runMigrations(db.client, MIGRATIONS)).resolves.toBe(1);
+      await expect(runMigrations(db.client, MIGRATIONS)).resolves.toBe(4);
       await expect(
         db.client.getAll('SELECT amount_minor, date, note FROM transactions'),
       ).resolves.toEqual([{ amount_minor: 125050, date: '2026-11-12', note: 'Lunch' }]);
@@ -185,5 +205,54 @@ describe('runMigrations', () => {
       db.close();
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('runMigrations beforeMigrating (the backup step, D-101)', () => {
+  let db: NodeDb;
+
+  afterEach(() => {
+    db.close();
+  });
+
+  it('runs once, with the version, before migrating an existing database', async () => {
+    db = await openNodeDb();
+    await runMigrations(db.client, MIGRATIONS.slice(0, 1), () => FIXED_NOW);
+    const before = jest.fn(async () => undefined);
+
+    await expect(runMigrations(db.client, MIGRATIONS, () => FIXED_NOW, before)).resolves.toBe(4);
+
+    expect(before).toHaveBeenCalledTimes(1);
+    expect(before).toHaveBeenCalledWith(1);
+  });
+
+  it('does not run for a fresh database or one that is up to date', async () => {
+    db = await openNodeDb();
+    const before = jest.fn(async () => undefined);
+
+    await runMigrations(db.client, MIGRATIONS, () => FIXED_NOW, before);
+    await runMigrations(db.client, MIGRATIONS, () => FIXED_NOW, before);
+
+    expect(before).not.toHaveBeenCalled();
+  });
+
+  it('a failing backup stops every migration and keeps the version', async () => {
+    db = await openNodeDb();
+    await runMigrations(db.client, MIGRATIONS.slice(0, 1), () => FIXED_NOW);
+
+    await expect(
+      runMigrations(
+        db.client,
+        MIGRATIONS,
+        () => FIXED_NOW,
+        async () => {
+          throw new Error('disk full');
+        },
+      ),
+    ).rejects.toThrow('disk full');
+
+    expect(await getSchemaVersion(db.client)).toBe(1);
+    const columns = await db.client.getAll<{ name: string }>('PRAGMA table_info(transactions)');
+    expect(columns.map((column) => column.name)).not.toContain('uid');
   });
 });

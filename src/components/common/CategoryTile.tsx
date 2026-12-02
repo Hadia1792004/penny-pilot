@@ -36,7 +36,14 @@ export function CategoryTile({ name, icon, color, selected = false, onPress }: C
       ]}
     >
       <CategoryIcon icon={icon} color={color} />
-      <AppText variant="caption" numberOfLines={2} style={styles.name}>
+      {/* Android otherwise splits a long name mid-word ("Transportat|ion"); hyphenate instead.
+          Three lines, so a long name still fits at large font sizes (D-124). */}
+      <AppText
+        variant="caption"
+        numberOfLines={3}
+        android_hyphenationFrequency="normal"
+        style={styles.name}
+      >
         {name}
       </AppText>
     </Pressable>

@@ -40,13 +40,13 @@ describe('app start with the database', () => {
     await renderRouter('./app', { initialUrl: '/' });
 
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
-    expect(screen.queryByText('Hisaab')).toBeNull();
+    expect(screen.queryByText('Penny-Pilot')).toBeNull();
   });
 
   it('hides the splash and opens Home once the database is ready', async () => {
     await renderApp();
 
-    expect(await screen.findByText('Hisaab')).toBeOnTheScreen();
+    expect(await screen.findByText('Penny-Pilot')).toBeOnTheScreen();
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
     expect(openDatabase).toHaveBeenCalledWith('hisaab.db');
   });
@@ -57,7 +57,7 @@ describe('app start with the database', () => {
     await renderApp();
 
     expect(await screen.findByText(DATABASE_ERROR_MESSAGE)).toBeOnTheScreen();
-    expect(screen.queryByText('Hisaab')).toBeNull();
+    expect(screen.queryByText('Penny-Pilot')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add transaction' })).toBeNull();
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
 
@@ -65,7 +65,7 @@ describe('app start with the database', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     });
 
-    expect(await screen.findByText('Hisaab')).toBeOnTheScreen();
+    expect(await screen.findByText('Penny-Pilot')).toBeOnTheScreen();
     expect(screen.queryByText(DATABASE_ERROR_MESSAGE)).toBeNull();
   });
 });

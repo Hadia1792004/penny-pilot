@@ -1,11 +1,14 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
 
 import type { DbClient } from '@/db/client';
 import * as transactionService from '@/features/transactions/services/transactionService';
 import { addDays, formatShortDate, monthRange, todayKey } from '@/lib/dates';
 import { formatMinor, formatSignedMinor } from '@/lib/money';
+import { touchEvent } from '@/test/press';
 import { renderApp } from '@/test/renderApp';
+import { opacity } from '@/theme';
 
 /**
  * Transaction history (UI_UX_AND_BRANDING.md §5.5, FR-HIS-01–08, TC-HIS-01–11, D-66) on a real
@@ -180,6 +183,20 @@ describe('Transactions history', () => {
     await waitFor(() => expect(rowLabels().some((label) => /Education/.test(label))).toBe(true));
     expect(notesShown()).not.toContain('Lunch at office');
     expect(screen.getByRole('button', { name: 'Remove filter: Last month' })).toBeOnTheScreen();
+  });
+
+  it('the custom-range date fields show the pressed state (D-133)', async () => {
+    await openHistory();
+    await press('Filter and sort');
+    await press('Custom');
+    const start = () =>
+      screen.getByRole('button', { name: `Start date, ${formatShortDate(MONTH_START)}` });
+
+    await fireEvent(start(), 'responderGrant', touchEvent());
+    expect(StyleSheet.flatten(start().props.style).opacity).toBe(opacity.pressed);
+    await fireEvent(start(), 'responderRelease', touchEvent());
+    // Pressable keeps the pressed state for its minimum press duration.
+    await waitFor(() => expect(StyleSheet.flatten(start().props.style).opacity).toBeUndefined());
   });
 
   it('disables Apply for a custom range that ends before it starts (TC-HIS-07)', async () => {

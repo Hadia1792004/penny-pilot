@@ -1,12 +1,21 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { openDatabaseAsync, type SQLiteBindParams } from 'expo-sqlite';
+import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteBindParams } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
 import { AppText } from '@/components/ui';
 import { DATABASE_ERROR_MESSAGE } from '@/components/common';
+import { openExpoDb } from '@/db/expoClient';
+import { getSchemaVersion, runMigrations } from '@/db/migrate';
+import { MigrationBackupError } from '@/db/migrationBackup';
+import { MIGRATIONS } from '@/db/migrations';
 import { AppProviders } from '@/test/providers';
 
-import { DatabaseProvider, useDb, type OpenedDatabase } from './DatabaseProvider';
+import {
+  DatabaseProvider,
+  useDb,
+  useDeviceDatabase,
+  type OpenedDatabase,
+} from './DatabaseProvider';
 
 /**
  * Start-up database handling (APP_ARCHITECTURE.md §3.1, UI_UX_AND_BRANDING.md §5.1, D-57).
@@ -15,7 +24,7 @@ import { DatabaseProvider, useDb, type OpenedDatabase } from './DatabaseProvider
 
 /** Shows how many categories the provided client can read. */
 function CategoryCount() {
-  const db = useDb();
+  const db = useDeviceDatabase().client;
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     void db
@@ -34,6 +43,7 @@ async function openObserved(): Promise<OpenedDatabase & { closeAsync: jest.Mock 
       db.getAllAsync<T>(source, params),
     execAsync: (source) => db.execAsync(source),
     closeAsync: jest.fn(() => db.closeAsync()),
+    databasePath: db.databasePath,
   };
 }
 
@@ -209,9 +219,69 @@ describe('DatabaseProvider', () => {
     expect(db.closeAsync).toHaveBeenCalledTimes(1);
   });
 
-  it('useDb outside the provider is a programming error', async () => {
+  it('the device database outside the provider is a programming error', async () => {
     await expect(render(<CategoryCount />, { wrapper: AppProviders })).rejects.toThrow(
-      'useDb must be used inside DatabaseProvider.',
+      'useDeviceDatabase must be used inside DatabaseProvider.',
+    );
+  });
+
+  it('never gives the device database to useDb: that needs ProfileDatabaseProvider (D-122)', async () => {
+    function UsesDb() {
+      useDb();
+      return null;
+    }
+    await expect(
+      render(
+        <DatabaseProvider>
+          <UsesDb />
+        </DatabaseProvider>,
+        { wrapper: AppProviders },
+      ),
+    ).rejects.toThrow('useDb must be used inside ProfileDatabaseProvider.');
+  });
+});
+
+describe('DatabaseProvider with an existing version-1 database (D-101)', () => {
+  /** A version-1 file database, like the phone's after Phase 7. */
+  async function version1(name: string) {
+    const db = await openDatabaseAsync(name);
+    await runMigrations(await openExpoDb(db), MIGRATIONS.slice(0, 1));
+    return db;
+  }
+
+  it('copies it next to itself under its own name (D-101, D-122), then migrates it', async () => {
+    const db = await version1('provider-v1.db');
+    await render(
+      <DatabaseProvider open={async () => db}>
+        <CategoryCount />
+      </DatabaseProvider>,
+      { wrapper: AppProviders },
+    );
+
+    expect(await screen.findByText('13 categories')).toBeOnTheScreen();
+    expect(await getSchemaVersion(await openExpoDb(db))).toBe(MIGRATIONS.length);
+    // `hisaab.db` gets `hisaab-backup-v1.db`; any other file a name of its own.
+    const copy = await openDatabaseAsync('provider-v1-backup-v1.db');
+    await expect(copy.getAllAsync('PRAGMA user_version', [])).resolves.toEqual([
+      { user_version: 1 },
+    ]);
+    await copy.closeAsync();
+    await deleteDatabaseAsync('provider-v1-backup-v1.db');
+  });
+
+  it('shows the error view and keeps version 1 when no copy can be made', async () => {
+    const db = await version1('hisaab.db'); // in memory: there is no file to copy
+    await render(
+      <DatabaseProvider open={async () => db}>
+        <CategoryCount />
+      </DatabaseProvider>,
+      { wrapper: AppProviders },
+    );
+
+    expect(await screen.findByText(DATABASE_ERROR_MESSAGE)).toBeOnTheScreen();
+    expect(consoleError).toHaveBeenCalledWith(
+      'The database could not be opened.',
+      expect.any(MigrationBackupError),
     );
   });
 });

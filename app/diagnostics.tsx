@@ -14,6 +14,7 @@ import {
   timeHistoryQueries,
   type QueryTiming,
 } from '@/dev/historySeed';
+import { LOAD_TARGET_MS, timeScreenLoads, type ScreenTimings } from '@/dev/screenTiming';
 import { runSelfTests, type SelfTestReport } from '@/dev/selfTests';
 import { useDataVersion } from '@/providers/DataVersionProvider';
 import { useDb } from '@/providers/DatabaseProvider';
@@ -127,7 +128,8 @@ function Diagnostics() {
 
 /**
  * Performance data (Phase 4 task 6, TC-HIS-12, D-62, D-67): adds or removes 1,000 marked test
- * transactions in the user's real data, and times the history query on them.
+ * transactions in the user's real data, and times the history query on them. "Time screen loads"
+ * times every data screen's loader and a save against the NFR-17 targets (D-102, D-103).
  */
 function PerformanceData() {
   const db = useDb();
@@ -136,6 +138,7 @@ function PerformanceData() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [timing, setTiming] = useState<QueryTiming | null>(null);
+  const [screenTimings, setScreenTimings] = useState<ScreenTimings | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
 
   // Recounts after every committed write, including this section's own.
@@ -173,19 +176,31 @@ function PerformanceData() {
     runAction(async () => {
       await seedTestTransactions(db);
       setTiming(null);
+      setScreenTimings(null);
       bump();
     });
   const remove = () =>
     runAction(async () => {
       await removeTestTransactions(db);
       setTiming(null);
+      setScreenTimings(null);
       bump();
     });
   const time = () => runAction(async () => setTiming(await timeHistoryQueries(db)));
+  // The timing save is deleted again; the reload afterwards still re-reads every screen in case
+  // a deletion failed (D-103).
+  const timeScreens = () =>
+    runAction(async () => {
+      try {
+        setScreenTimings(await timeScreenLoads(db));
+      } finally {
+        bump();
+      }
+    });
 
   return (
     <>
-      <SectionHeader title="Performance data (TC-HIS-12)" />
+      <SectionHeader title="Performance data (TC-HIS-12, NFR-17)" />
       <AppText color="textSecondary">
         Adds or removes 1,000 marked test transactions in your real data, to test the history with
         many rows. Your own transactions are never removed.
@@ -196,6 +211,7 @@ function PerformanceData() {
           <AppText>{`Slowest history query: ${timing.slowestMs} ms (${timing.runs} runs)`}</AppText>
         ) : null}
       </Card>
+      {screenTimings ? <ScreenTimingResults timings={screenTimings} /> : null}
       {message ? <ErrorBanner message={message} /> : null}
       <Button
         label="Seed 1,000 test transactions"
@@ -207,6 +223,12 @@ function PerformanceData() {
         label="Time history queries"
         variant="secondary"
         onPress={() => void time()}
+        disabled={busy}
+      />
+      <Button
+        label="Time screen loads"
+        variant="secondary"
+        onPress={() => void timeScreens()}
         disabled={busy}
       />
       <Button
@@ -233,6 +255,27 @@ function PerformanceData() {
         ]}
       />
     </>
+  );
+}
+
+type ScreenTimingResultsProps = { timings: ScreenTimings };
+
+/** The slowest run of each timed item, with the verdict in words as well as numbers (NFR-10). */
+function ScreenTimingResults({ timings }: ScreenTimingResultsProps) {
+  const within = timings.items.filter((item) => item.withinTarget).length;
+  return (
+    <Card>
+      <View accessible accessibilityRole="header">
+        <AppText variant="label">
+          {`${within} of ${timings.items.length} within ${LOAD_TARGET_MS} ms (${timings.rounds} runs each)`}
+        </AppText>
+      </View>
+      {timings.items.map((item) => (
+        <AppText key={item.label} color={item.withinTarget ? 'textPrimary' : 'error'}>
+          {`${item.label}: ${item.slowestMs} ms — ${item.withinTarget ? 'within' : 'over'} ${LOAD_TARGET_MS} ms`}
+        </AppText>
+      ))}
+    </Card>
   );
 }
 

@@ -58,12 +58,15 @@ export class SeedError extends Error {
 }
 
 /** Second guard besides the hidden route: these tools never run in a release build. */
-function assertDevelopment(): void {
+export function assertDevelopment(): void {
   if (!__DEV__) throw new SeedError('NOT_DEVELOPMENT', 'Performance data is development only.');
 }
 
-/** Both markers; `[` is not special in LIKE, `%`, `_` and `\` are escaped. */
-const MARKED = "created_at = ? AND note LIKE ? ESCAPE '\\'";
+/**
+ * Both markers, on live rows only (D-101); `[` is not special in LIKE, `%`, `_` and `\` are
+ * escaped.
+ */
+const MARKED = "deleted_at IS NULL AND created_at = ? AND note LIKE ? ESCAPE '\\'";
 const MARKED_PARAMS = [SEED_CREATED_AT, `${escapeLike(SEED_NOTE_PREFIX)}%`];
 
 /**
@@ -135,12 +138,25 @@ export async function seedTestTransactions(db: DbClient, now: Date = new Date())
   });
 }
 
-/** Deletes the marked test transactions — only rows with both markers — and returns how many. */
-export async function removeTestTransactions(db: DbClient): Promise<number> {
+/**
+ * Deletes the marked test transactions — only rows with both markers — and returns how many, with
+ * the app's deletion rule (D-101): removed for good unless already uploaded, then marked deleted.
+ */
+export async function removeTestTransactions(
+  db: DbClient,
+  now: string = new Date().toISOString(),
+): Promise<number> {
   assertDevelopment();
   return db.withTransaction(async (tx) => {
-    const result = await tx.run(`DELETE FROM transactions WHERE ${MARKED}`, MARKED_PARAMS);
-    return result.changes;
+    const removed = await tx.run(
+      `DELETE FROM transactions WHERE ${MARKED} AND synced_rev = 0`,
+      MARKED_PARAMS,
+    );
+    const marked = await tx.run(
+      `UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE ${MARKED}`,
+      [now, now, ...MARKED_PARAMS],
+    );
+    return removed.changes + marked.changes;
   });
 }
 

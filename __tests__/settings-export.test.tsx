@@ -53,7 +53,7 @@ describe('Export CSV', () => {
     expect(labels).toEqual(['Manage categories', 'Export CSV', 'Reset all data']);
   });
 
-  it('shares the transactions as hisaab-transactions-<today>.csv (TC-SET-09)', async () => {
+  it('shares the transactions as penny-pilot-transactions-<today>.csv (TC-SET-09)', async () => {
     const share = jest.spyOn(shareFile, 'shareTextFile').mockResolvedValue();
     await renderApp({ initialUrl: '/settings', setup: addExpense });
 
@@ -61,7 +61,7 @@ describe('Export CSV', () => {
 
     expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith(
-      `hisaab-transactions-${todayKey()}.csv`,
+      `penny-pilot-transactions-${todayKey()}.csv`,
       `${CSV_BOM}Date,Type,Category,Amount (Rs),Note\r\n` +
         `${todayKey()},Expense,Food & Groceries,1250.50,'=1+1\r\n`,
       'text/csv',
@@ -76,7 +76,7 @@ describe('Export CSV', () => {
 
     await press('Export CSV');
 
-    expect(screen.getByText('No transactions to export.')).toBeOnTheScreen();
+    expect(screen.getByText('No transactions to export')).toBeOnTheScreen();
     expect(share).not.toHaveBeenCalled();
   });
 
@@ -119,5 +119,54 @@ describe('Export CSV', () => {
     });
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeOnTheScreen();
     expect(share).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Export JSON (FR-SET-05, D-116)', () => {
+  it('sits right after Export CSV', async () => {
+    await renderApp({ initialUrl: '/settings' });
+
+    const labels = screen
+      .getAllByRole('button')
+      .map((button) => String(button.props.accessibilityLabel))
+      .filter((label) => label.startsWith('Export'));
+    expect(labels).toEqual(['Export CSV', 'Export JSON']);
+  });
+
+  it('shares all data as penny-pilot-data-<today>.json, even with no transactions', async () => {
+    const share = jest.spyOn(shareFile, 'shareTextFile').mockResolvedValue();
+    await renderApp({ initialUrl: '/settings', setup: addExpense });
+
+    await press('Export JSON');
+
+    expect(share).toHaveBeenCalledTimes(1);
+    const [name, text, mimeType, title] = share.mock.calls[0] ?? [];
+    expect(name).toBe(`penny-pilot-data-${todayKey()}.json`);
+    expect(mimeType).toBe('application/json');
+    expect(title).toBe('Export data');
+    const data = JSON.parse(String(text)) as {
+      format: string;
+      categories: unknown[];
+      transactions: { amountMinor: number; note: string }[];
+    };
+    expect(data.format).toBe('hisaab-export');
+    expect(data.categories).toHaveLength(13);
+    expect(data.transactions).toEqual([
+      expect.objectContaining({ amountMinor: 125050, note: '=1+1' }),
+    ]);
+  });
+
+  it('says so when sharing is not available, and when the export fails', async () => {
+    jest
+      .spyOn(shareFile, 'shareTextFile')
+      .mockRejectedValueOnce(new shareFile.ShareUnavailableError())
+      .mockRejectedValueOnce(new Error('disk full'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await renderApp({ initialUrl: '/settings' });
+
+    await press('Export JSON');
+    expect(screen.getByText("Sharing isn't available on this phone.")).toBeOnTheScreen();
+    await press('Export JSON');
+    expect(await screen.findByText("Couldn't export your data. Try again.")).toBeOnTheScreen();
   });
 });

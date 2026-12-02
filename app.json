@@ -1,20 +1,27 @@
 {
   "expo": {
-    "name": "Hisaab",
-    "slug": "hisaab",
-    "version": "0.1.0",
+    "name": "Penny-Pilot",
+    "slug": "pennypilot",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "hisaab",
+    "scheme": "com.ziaships.pennypilot",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.hadiahassan.hisaab",
+      "package": "com.ziaships.pennypilot",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
-        "backgroundColor": "#0E7C66"
+        "backgroundColor": "#0A1230"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "output": "single",
@@ -27,17 +34,24 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
-          "backgroundColor": "#F7F8FA",
+          "backgroundColor": "#0A1230",
           "dark": {
             "image": "./assets/images/splash-icon.png",
-            "backgroundColor": "#0B0F14"
+            "backgroundColor": "#0A1230"
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4cac893c-93eb-4ce0-ba33-415d8180368c"
+      }
+    },
+    "owner": "hadia-2004"
   }
 }

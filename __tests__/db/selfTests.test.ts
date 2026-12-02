@@ -26,6 +26,7 @@ function fileDatabase({ startupPragmas = true } = {}): SelfTestDatabase & {
   closed: () => boolean;
 } {
   const path = join(directory, 'hisaab_selftest.db');
+  const copy = join(directory, 'hisaab_selftest_copy.db');
   let raw: DatabaseSync | null = null;
   const open = async () => {
     raw = openRawNodeDatabase(path);
@@ -44,8 +45,10 @@ function fileDatabase({ startupPragmas = true } = {}): SelfTestDatabase & {
     dispose: async () => {
       close();
       rmSync(path, { force: true });
+      rmSync(copy, { force: true });
       return true;
     },
+    copyPath: () => copy,
     closed: () => !raw?.isOpen,
   };
 }
@@ -62,9 +65,9 @@ describe('runSelfTests', () => {
     expect(report.cleanedUp).toBe(true);
   });
 
-  it('defines DEV-01 to DEV-16 in order, DEV-15 (reset) included since Phase 7', () => {
+  it('defines DEV-01 to DEV-19 in order (DEV-17 and DEV-18 for migration 2, D-101; DEV-19 D-122)', () => {
     expect(SELF_TESTS.map((test) => test.id)).toEqual(
-      Array.from({ length: 16 }, (_, i) => `DEV-${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 19 }, (_, i) => `DEV-${String(i + 1).padStart(2, '0')}`),
     );
   });
 
@@ -88,6 +91,7 @@ describe('runSelfTests', () => {
       open: () => Promise.reject(new Error('unable to open database file')),
       reopen: () => Promise.reject(new Error('unused')),
       dispose,
+      copyPath: () => null,
     });
 
     expect(report.results).toEqual([

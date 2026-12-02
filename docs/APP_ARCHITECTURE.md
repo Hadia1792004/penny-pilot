@@ -42,7 +42,7 @@ Dotted arrows show **cross-cutting helpers** used by a layer; they are not extra
 ## 2. Folder structure (planned)
 
 ```
-hisaab-expense-tracker/
+penny-pilot/
 ├── app/                          # Expo Router screens (see UI_UX_AND_BRANDING.md §4.3)
 ├── assets/                       # App icon, adaptive icon, splash image
 ├── src/
@@ -107,7 +107,7 @@ sequenceDiagram
 
 If opening or migrating fails, the root shows a full-screen database error view with **Try again** instead of the normal navigation.
 
-**Implementation (Phase 3, D-57):** `DatabaseProvider` (inside `ThemeProvider` in `app/_layout.tsx`) opens `hisaab.db` with `openDatabaseAsync`, runs `openExpoDb` (PRAGMAs) and `runMigrations`, then renders the app. While it opens, it renders nothing, so the splash stays. On failure it closes the connection, logs the details with `console.error` in development only, and renders `DatabaseErrorView` (UI_UX_AND_BRANDING.md §5.1); **Try again** opens it again, with a spinner on the button. The root layout hides the splash when the database is ready or has failed. A database written by a newer app version (`SchemaVersionError`) shows the same view. `SQLiteProvider` is not used: it reports errors while rendering, has no retry, leaves the connection open when initialisation fails, and would expose the raw database. Then `ThemeSettingProvider` reads and applies the saved theme (Phase 7, D-91; a missing, invalid or unreadable value means System), `OnboardingProvider` reads `onboarding_complete`, and the root stack's `Stack.Protected` guards show Welcome or the app; the splash hides only after that (D-58). A failed read shows the same error view.
+**Implementation (Phase 3, D-57):** `DatabaseProvider` (inside `ThemeProvider` in `app/_layout.tsx`) opens `hisaab.db` with `openDatabaseAsync`, runs `openExpoDb` (PRAGMAs) and `runMigrations`, then renders the app. While it opens, it renders nothing, so the splash stays. On failure it closes the connection, logs the details with `console.error` in development only, and renders `DatabaseErrorView` (UI_UX_AND_BRANDING.md §5.1); **Try again** opens it again, with a spinner on the button. The root layout hides the splash when the database is ready or has failed. A database written by a newer app version (`SchemaVersionError`) shows the same view. `SQLiteProvider` is not used: it reports errors while rendering, has no retry, leaves the connection open when initialisation fails, and would expose the raw database. Then `ThemeSettingProvider` reads and applies the saved theme (Phase 7, D-91; a missing, invalid or unreadable value means System), `OnboardingProvider` reads `onboarding_complete`, and the root stack's `Stack.Protected` guards show Welcome or the app; the splash hides only after that (D-58). A failed read shows the same error view. **Since D-122** the theme and onboarding are read from the device database, and `ProfileDatabaseProvider` (inside `AuthProvider` and `ToastProvider`) waits for the saved session, opens the profile's file (§4) and only then mounts `SyncProvider` and the root stack.
 
 ### 3.2 Add a transaction
 
@@ -141,8 +141,10 @@ interface DbClient {
 }
 ```
 
-- **One database file:** `hisaab.db`. The Diagnostics screen uses a separate `hisaab_selftest.db` that is deleted after each run.
-- **Single connection** opened by `DatabaseProvider` (`src/providers/DatabaseProvider.tsx`, D-57), which gives the app only the `DbClient` (`useDb()`), never the raw expo-sqlite database; repositories receive the `DbClient` (dependency injection), which is what allows the same repository code to run against `node:sqlite` in tests.
+- **One database file per profile (D-122):** `hisaab.db` is the device database (theme, onboarding, never renamed); its records belong to the account in its `sync_state.account_uid`, or to the guest when there is none. When it belongs to an account, the guest uses `hisaab-guest.db`; every other account uses its own `hisaab-account-<uid>.db`, created empty. The rules are pure functions in `src/db/profileDatabase.ts`. Nothing is copied between files, so the guest and each account only ever see and sync their own records. The Diagnostics screen uses a separate `hisaab_selftest.db` that is deleted after each run. *(Until D-122: one file, `hisaab.db`.)*
+- **Two connections at most.** `DatabaseProvider` (`src/providers/DatabaseProvider.tsx`, D-57) opens `hisaab.db` and gives it only to the settings providers (`useDeviceSettings()`: theme, onboarding, the profile notice) and to `ProfileDatabaseProvider`. `ProfileDatabaseProvider` (D-122) opens the profile's file — or reuses the device connection when the profile is `hisaab.db` — and provides it as `useDb()`, the only database screens, hooks, exports, Reset all data and the sync receive. A lint rule (`eslint.config.js`) allows the device database's internals only there. Repositories receive the `DbClient` (dependency injection), which is what allows the same repository code to run against `node:sqlite` in tests.
+- **Switching profiles (sign-in, sign-out, account deletion):** a blocking loading view replaces every screen → wait for any hold (account deletion, and a running sync for its whole run, network included) and for every query still running (`trackClient`) → close the old connection → open the new file, check its owner and deletion markers **before** migrating (a refused file is not changed) → migrate with its own pre-migration copy → mount the screens again and land where the action asked (Settings, Home or Welcome). A file that cannot be opened or may not be shown gets a recovery view (**Try again**, **Log out**); the old profile's screens are already gone. The sync runs only for an account on its own file.
+- **Sync gate (D-123):** every opened profile database has one `SyncGate` (`src/features/sync/services/syncGate.ts`), made with the connection in `ProfileDatabaseProvider` and passed out as `useProfile().syncGate`; it outlives `SyncProvider`, which mounts again on every switch. `SyncProvider.run()` starts only with `tryBegin()` (one sync at a time) and stops at once while the database has an unfinished account deletion (`getAccountDeletionStage`, status `deletionPending`). Account deletion (`finishAccountDeletion`) and the restore (`keepAccount`) first claim the gate with `tryExclusive()` — one of them at a time; a second one (another tap, or Keep my account after leaving Delete account with Back while it runs) is refused with "Your account deletion or restore is still running. Wait for it to finish.", before the password is checked, and changes nothing — then call `blockAndDrain()` — wait for a running sync, refuse new ones — and then take the profile hold; the restore does nothing when the stage is already gone (the deletion finished meanwhile); the switch that `deleteUser` causes waits for that hold only, never for the gate, so it cannot deadlock.
 - **Transactions** wrap multi-step operations: reset, archive + end budget, migrations.
 - **Parameter binding only** — no user input is concatenated into SQL.
 - **Typed rows:** each repository maps `snake_case` rows to TypeScript types.
@@ -280,7 +282,7 @@ The app never shows raw SQL errors or stack traces to the user.
 - Totals and groupings are calculated in SQL (`SUM`, `GROUP BY`) rather than loading all rows into JavaScript.
 - Indexes on `date`, `(category_id, date)` and `(type, date)` support the main queries.
 - Search is debounced (~300 ms).
-- Verified in Phase 8 with 1,000+ seeded transactions (NFR-03).
+- Verified in Phase 9 (D-98) with 1,000+ seeded transactions (NFR-03).
 
 ## 10. Security and privacy
 

@@ -1,13 +1,27 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Linking, StyleSheet, View } from 'react-native';
 
-import { AppText, Card, Screen } from '@/components/ui';
-import { APP_NAME, APP_TAGLINE, APP_VERSION } from '@/constants/app';
+import { AppText, Card, ListRow, Screen } from '@/components/ui';
+import {
+  APP_NAME,
+  APP_TAGLINE,
+  APP_VERSION,
+  CLOUD_DATA_TEXT,
+  PRIVACY_POLICY_URL,
+} from '@/constants/app';
+import { useToast } from '@/providers/ToastProvider';
 import { radius, spacing } from '@/theme';
 
 const ICON_SIZE = 72;
 
 /** About — UI_UX_AND_BRANDING.md §5.11. */
 export default function AboutScreen() {
+  const { showToast } = useToast();
+
+  // The phone's browser opens the page; the app itself makes no request (D-138).
+  const openPrivacyPolicy = () => {
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() => showToast("Couldn't open the privacy policy."));
+  };
+
   return (
     <Screen>
       <View style={styles.hero}>
@@ -24,18 +38,17 @@ export default function AboutScreen() {
       </View>
 
       <Card style={styles.section}>
-        <AppText variant="title">What Hisaab does</AppText>
+        <AppText variant="title">What {APP_NAME} does</AppText>
         <AppText color="textSecondary">
-          Hisaab helps you record daily income and expenses in Pakistani Rupees, stay within monthly
-          budgets, and understand your spending.
+          {APP_NAME} helps you record daily income and expenses in Pakistani Rupees, stay within
+          monthly budgets, and understand your spending.
         </AppText>
       </Card>
 
       <Card style={styles.section}>
         <AppText variant="title">Your data</AppText>
         <AppText color="textSecondary">
-          Your data is stored only on this phone. It is not encrypted and is not backed up.
-          Uninstalling Hisaab can delete all your data.
+          {`Your data is stored on this phone. ${CLOUD_DATA_TEXT} They come back when you log in again. The copy on this phone is not encrypted. Without an account, uninstalling ${APP_NAME} deletes all your data.`}
         </AppText>
       </Card>
 
@@ -56,9 +69,18 @@ export default function AboutScreen() {
       <Card style={styles.section}>
         <AppText variant="title">Open-source licences</AppText>
         <AppText color="textSecondary">
-          Hisaab is built with open-source software, including the Inter typeface (SIL Open Font
+          {APP_NAME} is built with open-source software, including the Inter typeface (SIL Open Font
           License 1.1) and Ionicons (MIT License).
         </AppText>
+      </Card>
+
+      <Card>
+        <ListRow
+          icon="document-text-outline"
+          label="Privacy policy"
+          detail="Opens in your browser"
+          onPress={openPrivacyPolicy}
+        />
       </Card>
     </Screen>
   );

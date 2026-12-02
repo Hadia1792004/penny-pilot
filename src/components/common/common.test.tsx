@@ -14,6 +14,7 @@ import {
   darkColors,
   lightCategoryColors,
   lightColors,
+  MIN_TOUCH_TARGET,
   size,
   withOpacity,
 } from '@/theme';
@@ -87,6 +88,14 @@ describe('CategoryTile (D-38)', () => {
 
     await fireEvent.press(tile);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('hyphenates a long name instead of splitting it mid-word on Android', async () => {
+    await render(<CategoryTile name="Entertainment" icon="film-outline" color="cat.purple" />, {
+      wrapper: AppProviders,
+    });
+
+    expect(screen.getByText('Entertainment').props.android_hyphenationFrequency).toBe('normal');
   });
 
   it('shows selection with a primary border as well as a tint', async () => {
@@ -228,6 +237,23 @@ describe('BudgetRow', () => {
     ).toBeOnTheScreen();
   });
 
+  it('is at least the minimum touch target tall (D-133)', async () => {
+    await render(
+      <BudgetRow
+        name="Food & Groceries"
+        icon="fast-food-outline"
+        color="cat.orange"
+        spentMinor={850000}
+        limitMinor={1000000}
+        status="onTrack"
+        onPress={jest.fn()}
+      />,
+      { wrapper: AppProviders },
+    );
+
+    expect(flat(screen.getByRole('button')).minHeight).toBe(MIN_TOUCH_TARGET);
+  });
+
   it('shows "Rs 8,500 of Rs 10,000" and the share used', async () => {
     await render(
       <BudgetRow
@@ -300,6 +326,15 @@ describe('BalanceCard', () => {
     const card = screen.getByLabelText('Available balance, 45,749.50 rupees');
     expect(flat(card).backgroundColor).toBe(lightColors.primary);
     expect(textColor('Rs 45,749.50')).toBe(lightColors.onPrimary);
+  });
+
+  it('shows a given label instead, also to TalkBack (D-100)', async () => {
+    await render(<BalanceCard balanceMinor={120000} label="Balance at end of October 2026" />, {
+      wrapper: AppProviders,
+    });
+
+    expect(screen.getByText('Balance at end of October 2026')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Balance at end of October 2026, 1,200 rupees')).toBeOnTheScreen();
   });
 
   it.each([

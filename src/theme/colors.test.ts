@@ -25,8 +25,8 @@ describe('colour tokens', () => {
   });
 
   it('matches the brand primary from the UI/UX specification', () => {
-    expect(lightColors.primary).toBe('#0E7C66');
-    expect(darkColors.primary).toBe('#2BB596');
+    expect(lightColors.primary).toBe('#101A3A');
+    expect(darkColors.primary).toBe('#FFC247');
   });
 });
 

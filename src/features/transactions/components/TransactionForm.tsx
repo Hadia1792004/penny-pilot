@@ -3,7 +3,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CategoryTile, SectionHeader } from '@/components/common';
 import {
@@ -20,10 +20,13 @@ import {
 } from '@/components/ui';
 import { EARLIEST_TRANSACTION_DATE, NOTE_MAX_LENGTH } from '@/constants/limits';
 import { logError, userMessage } from '@/db/errors';
+import { deletesOnPhoneOnly, HELD_RECORD_MESSAGES } from '@/features/sync/heldRecordText';
+import type { HeldStatus } from '@/features/sync/services/heldRecords';
 import { formatDateLabel, parseDateKey, toDateKey, todayKey } from '@/lib/dates';
+import { categoryGridColumns } from '@/lib/fontScale';
 import { formatAmountInputText, type TransactionType } from '@/lib/money';
 import { useToast } from '@/providers/ToastProvider';
-import { iconSize, radius, size, spacing, useTheme } from '@/theme';
+import { iconSize, opacity, radius, size, spacing, useTheme } from '@/theme';
 import {
   transactionFormSchema,
   type TransactionFormValues,
@@ -31,8 +34,6 @@ import {
 } from '@/validation/transaction';
 
 import { useCategoryOptions, type CategoryOption } from '../hooks/useTransactionData';
-
-const GRID_COLUMNS = 4;
 
 const TYPE_OPTIONS = [
   { value: 'expense', label: 'Expense' },
@@ -58,14 +59,19 @@ type TransactionFormProps = {
   onSave: (input: TransactionInput) => Promise<void>;
   /** Edit mode: deletes the transaction after confirmation (FR-TXN-08). */
   onDelete?: () => Promise<void>;
+  /** Edit mode: whether its changes stay on this phone (D-122). */
+  held?: HeldStatus;
 };
 
-/** Splits the category list into rows of four, padding the last row so tiles keep their width. */
-function gridRows(categories: CategoryOption[]): (CategoryOption | null)[][] {
+/**
+ * Splits the category list into rows of `columns` (fewer at large font sizes, D-124), padding the
+ * last row so tiles keep their width.
+ */
+function gridRows(categories: CategoryOption[], columns: number): (CategoryOption | null)[][] {
   const rows: (CategoryOption | null)[][] = [];
-  for (let start = 0; start < categories.length; start += GRID_COLUMNS) {
-    const row: (CategoryOption | null)[] = categories.slice(start, start + GRID_COLUMNS);
-    while (row.length < GRID_COLUMNS) row.push(null);
+  for (let start = 0; start < categories.length; start += columns) {
+    const row: (CategoryOption | null)[] = categories.slice(start, start + columns);
+    while (row.length < columns) row.push(null);
     rows.push(row);
   }
   return rows;
@@ -81,8 +87,11 @@ export function TransactionForm({
   keptCategoryId = null,
   onSave,
   onDelete,
+  held,
 }: TransactionFormProps) {
   const { colors } = useTheme();
+  const gridColumns = categoryGridColumns(useWindowDimensions().fontScale);
+  const phoneOnly = held !== undefined && deletesOnPhoneOnly(held);
   const { showToast } = useToast();
   const navigation = useNavigation();
   const today = todayKey();
@@ -166,7 +175,7 @@ export function TransactionForm({
     setDeleting(true);
     try {
       await onDelete();
-      setDone('Transaction deleted');
+      setDone(phoneOnly ? HELD_RECORD_MESSAGES.deletedToast : 'Transaction deleted');
     } catch (error) {
       logError('The transaction could not be deleted.', error);
       setDeleting(false);
@@ -210,6 +219,11 @@ export function TransactionForm({
         footer={<Button label="Save" onPress={save} loading={isSubmitting} disabled={busy} />}
       >
         {saveError ? <ErrorBanner message={saveError} /> : null}
+        {held?.keptOnPhone ? (
+          <AppText variant="caption" color="textSecondary">
+            {HELD_RECORD_MESSAGES.caption}
+          </AppText>
+        ) : null}
         <SegmentedControl
           options={TYPE_OPTIONS}
           value={type}
@@ -248,7 +262,7 @@ export function TransactionForm({
         ) : null}
         {categories.status === 'ready' && categories.data.length > 0 ? (
           <View style={styles.grid}>
-            {gridRows(categories.data).map((row) => (
+            {gridRows(categories.data, gridColumns).map((row) => (
               <View key={row.map((category) => category?.id).join('|')} style={styles.gridRow}>
                 {row.map((category, index) =>
                   category ? (
@@ -287,12 +301,13 @@ export function TransactionForm({
                 accessibilityLabel={`Date, ${formatDateLabel(field.value, today)}`}
                 accessibilityHint="Opens the date picker"
                 onPress={() => openDatePicker(field.value, field.onChange)}
-                style={[
+                style={({ pressed }) => [
                   styles.date,
                   {
                     backgroundColor: colors.surfaceAlt,
                     borderColor: errors.date ? colors.error : colors.border,
                   },
+                  pressed && styles.pressed,
                 ]}
               >
                 <Icon name="calendar-outline" size={iconSize.tile} color={colors.textSecondary} />
@@ -345,7 +360,7 @@ export function TransactionForm({
       <Dialog
         visible={confirmingDelete}
         title="Delete this transaction?"
-        message="This can't be undone."
+        message={phoneOnly ? HELD_RECORD_MESSAGES.deleteMessage : "This can't be undone."}
         onDismiss={() => setConfirmingDelete(false)}
         actions={[
           { label: 'Cancel', onPress: () => setConfirmingDelete(false) },
@@ -362,6 +377,7 @@ const styles = StyleSheet.create({
   grid: { gap: spacing.sm },
   gridRow: { flexDirection: 'row', gap: spacing.sm },
   field: { gap: spacing.xs },
+  pressed: { opacity: opacity.pressed },
   date: {
     minHeight: size.inputHeight,
     borderRadius: radius.sm,

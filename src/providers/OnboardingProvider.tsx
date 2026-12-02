@@ -9,12 +9,8 @@ import {
 } from 'react';
 
 import { DatabaseErrorView } from '@/components/common';
-import {
-  completeOnboarding,
-  isOnboardingComplete,
-} from '@/features/settings/services/settingsService';
 
-import { useDb } from './DatabaseProvider';
+import { useDeviceSettings } from './DatabaseProvider';
 
 type OnboardingState =
   | { status: 'loading'; retrying: boolean }
@@ -22,13 +18,18 @@ type OnboardingState =
   | { status: 'error' };
 
 type OnboardingValue = {
-  /** Whether Get Started has been tapped; decides between Welcome and the app (D-58). */
+  /** Whether Welcome has been left; decides between Welcome and the app (D-58, D-121). */
   complete: boolean;
   /**
    * Saves the flag and switches to the app. Resolves `false` if saving failed: the app still
    * opens, and Welcome appears again on the next launch (UI_UX_AND_BRANDING.md §5.2).
    */
   finish: () => Promise<boolean>;
+  /**
+   * Clears the flag after logging out, so Welcome shows again (D-121). Resolves `false` if saving
+   * failed: Welcome still shows now, and the app may open on Home on the next launch.
+   */
+  restart: () => Promise<boolean>;
 };
 
 type OnboardingProviderProps = {
@@ -45,13 +46,13 @@ const OnboardingContext = createContext<OnboardingValue | null>(null);
  * failure shows the database error view with Try again.
  */
 export function OnboardingProvider({ children, onReady }: OnboardingProviderProps) {
-  const db = useDb();
+  const settings = useDeviceSettings();
   const [state, setState] = useState<OnboardingState>({ status: 'loading', retrying: false });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    isOnboardingComplete(db).then(
+    settings.isOnboardingComplete().then(
       (complete) => {
         if (!cancelled) setState({ status: 'ready', complete });
       },
@@ -63,7 +64,7 @@ export function OnboardingProvider({ children, onReady }: OnboardingProviderProp
     return () => {
       cancelled = true;
     };
-  }, [db, attempt]);
+  }, [settings, attempt]);
 
   const settled = state.status !== 'loading';
   useEffect(() => {
@@ -77,7 +78,7 @@ export function OnboardingProvider({ children, onReady }: OnboardingProviderProp
 
   const finish = useCallback(async () => {
     try {
-      await completeOnboarding(db);
+      await settings.completeOnboarding();
       return true;
     } catch (error) {
       if (__DEV__) console.error('The onboarding setting could not be saved.', error);
@@ -85,10 +86,22 @@ export function OnboardingProvider({ children, onReady }: OnboardingProviderProp
     } finally {
       setState({ status: 'ready', complete: true });
     }
-  }, [db]);
+  }, [settings]);
+
+  const restart = useCallback(async () => {
+    try {
+      await settings.restartOnboarding();
+      return true;
+    } catch (error) {
+      if (__DEV__) console.error('The onboarding setting could not be saved.', error);
+      return false;
+    } finally {
+      setState({ status: 'ready', complete: false });
+    }
+  }, [settings]);
 
   const complete = state.status === 'ready' && state.complete;
-  const value = useMemo(() => ({ complete, finish }), [complete, finish]);
+  const value = useMemo(() => ({ complete, finish, restart }), [complete, finish, restart]);
 
   if (state.status === 'ready') {
     return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;

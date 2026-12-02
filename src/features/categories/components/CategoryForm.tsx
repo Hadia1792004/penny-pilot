@@ -21,6 +21,8 @@ import { CATEGORY_ICONS, categoryIconLabel } from '@/constants/categories';
 import { CATEGORY_NAME_MAX_LENGTH } from '@/constants/limits';
 import { logError, userMessage } from '@/db/errors';
 import type { Category, CategoryUsage } from '@/db/repositories/categoryRepository';
+import { deletesOnPhoneOnly, HELD_RECORD_MESSAGES } from '@/features/sync/heldRecordText';
+import type { HeldStatus } from '@/features/sync/services/heldRecords';
 import { SAVE_FAILED_MESSAGE } from '@/features/transactions/components/TransactionForm';
 import { useToast } from '@/providers/ToastProvider';
 import {
@@ -83,6 +85,8 @@ type CategoryFormProps = {
   onArchive?: () => Promise<void>;
   onRestore?: () => Promise<void>;
   onDelete?: () => Promise<void>;
+  /** Edit mode: whether its changes stay on this phone (D-122). */
+  held?: HeldStatus;
 };
 
 /** Why Delete is not offered, or `null` when the category can be deleted (§5.10, D-53). */
@@ -106,8 +110,10 @@ export function CategoryForm({
   onArchive,
   onRestore,
   onDelete,
+  held,
 }: CategoryFormProps) {
   const { showToast } = useToast();
+  const phoneOnly = held !== undefined && deletesOnPhoneOnly(held);
   const category = editing?.category;
   const {
     control,
@@ -205,6 +211,11 @@ export function CategoryForm({
         footer={<Button label="Save" onPress={save} loading={isSubmitting} disabled={busy} />}
       >
         {banner ? <ErrorBanner message={banner} /> : null}
+        {held?.keptOnPhone ? (
+          <AppText variant="caption" color="textSecondary">
+            {HELD_RECORD_MESSAGES.caption}
+          </AppText>
+        ) : null}
         <Controller
           control={control}
           name="name"
@@ -332,7 +343,7 @@ export function CategoryForm({
       <Dialog
         visible={confirmingDelete}
         title={`Delete '${category?.name ?? ''}'?`}
-        message="This can't be undone."
+        message={phoneOnly ? HELD_RECORD_MESSAGES.deleteMessage : "This can't be undone."}
         onDismiss={() => setConfirmingDelete(false)}
         actions={[
           { label: 'Cancel', onPress: () => setConfirmingDelete(false) },
@@ -341,7 +352,11 @@ export function CategoryForm({
             variant: 'destructive',
             onPress: () => {
               setConfirmingDelete(false);
-              void run(onDelete, 'Category deleted', CATEGORY_DELETE_FAILED_MESSAGE);
+              void run(
+                onDelete,
+                phoneOnly ? HELD_RECORD_MESSAGES.deletedToast : 'Category deleted',
+                CATEGORY_DELETE_FAILED_MESSAGE,
+              );
             },
           },
         ]}

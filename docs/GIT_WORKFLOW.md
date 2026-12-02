@@ -9,7 +9,7 @@
 
 | Item | Value |
 |---|---|
-| Name | `hisaab-expense-tracker` |
+| Name | `penny-pilot` (`Hadia1792004/penny-pilot`) — renamed from `hisaab-expense-tracker`; GitHub redirects the old name, which must not be reused for a new repository |
 | Description | Offline-first personal expense tracker for Android, built with React Native, Expo, TypeScript and SQLite. |
 | Topics (tags) | `react-native`, `expo`, `typescript`, `sqlite`, `android`, `expense-tracker`, `personal-finance` |
 | Default branch | `main` |
@@ -74,8 +74,8 @@ Guidelines:
 | Tag | When |
 |---|---|
 | `phase-0-approved` | Supervisor approves the documentation |
-| `phase-1-complete` … `phase-8-complete` | Phase acceptance criteria met and merged |
-| `v1.0.0` | Final release (Phase 9) |
+| `phase-1-complete` … `phase-9-complete` | Phase acceptance criteria met and merged |
+| `v1.0.0` | Final release (Phase 10, D-98) |
 
 Each phase pull request includes: summary, requirement IDs covered, test results (actual), screenshots for UI changes, libraries added with verification notes.
 
@@ -99,6 +99,8 @@ Each phase pull request includes: summary, requirement IDs covered, test results
    ```
 
 ### 6.2 Create the repository on GitHub
+
+> **History (Phase 0 set-up, done once):** §6.2 and §6.3 record how the repository was first created, under its original name `hisaab-expense-tracker`. It is now `penny-pilot` (§1); a new clone uses `git clone https://github.com/Hadia1792004/penny-pilot.git`.
 
 1. GitHub → **New repository**.
 2. Name `hisaab-expense-tracker`; paste the description from §1.

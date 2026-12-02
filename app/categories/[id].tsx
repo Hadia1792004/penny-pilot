@@ -6,6 +6,7 @@ import {
   CategoryForm,
 } from '@/features/categories/components/CategoryForm';
 import { useCategory, useCategoryActions } from '@/features/categories/hooks/useCategoryData';
+import { useHeldStatus } from '@/features/sync/hooks/useHeldStatus';
 
 /** A positive whole-number id from the route, or `null` for anything else. */
 function parseId(value: string | undefined): number | null {
@@ -20,6 +21,7 @@ export default function EditCategoryScreen() {
   const id = parseId(params.id);
   const loaded = useCategory(id);
   const { update, archive, restore, remove } = useCategoryActions();
+  const held = useHeldStatus(id === null ? null : { kind: 'category', id });
 
   if (loaded.status === 'loading') {
     return (
@@ -50,6 +52,7 @@ export default function EditCategoryScreen() {
   return (
     <CategoryForm
       editing={loaded.data}
+      held={held}
       onSave={({ name, icon, color }) => update(id, { name, icon, color })}
       onArchive={() => archive(id)}
       onRestore={() => restore(id)}

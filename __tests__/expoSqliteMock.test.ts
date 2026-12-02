@@ -10,7 +10,7 @@ describe('expo-sqlite in Jest', () => {
     const db = await openDatabaseAsync('hisaab.db');
     const client = await openExpoDb(db);
 
-    await expect(runMigrations(client, MIGRATIONS)).resolves.toBe(1);
+    await expect(runMigrations(client, MIGRATIONS)).resolves.toBe(MIGRATIONS.length);
     await expect(client.getFirst('SELECT COUNT(*) AS n FROM categories')).resolves.toEqual({
       n: 13,
     });

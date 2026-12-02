@@ -23,16 +23,18 @@ export class ResetError extends Error {
  * first, because they block deleting a category they refer to (D-53) — and restores the 13
  * defaults from the frozen seed (D-56). Settings, including the theme and the onboarding flag,
  * are not touched, so Welcome is not shown again (FR-ONB-02). If any step fails, everything is
- * rolled back and the error is re-thrown.
+ * rolled back and the error is re-thrown. Rows never uploaded are removed for good; rows already
+ * synced are marked deleted, so the reset can reach the cloud copy later (D-101). The
+ * pre-migration copies are deleted by the caller (`useResetAllData`), outside this transaction.
  */
 export async function resetAllData(
   db: DbClient,
   now: string = new Date().toISOString(),
 ): Promise<void> {
   await db.withTransaction(async (tx) => {
-    await deleteAllTransactions(tx);
-    await deleteAllBudgets(tx);
-    await deleteCustomCategories(tx);
+    await deleteAllTransactions(tx, now);
+    await deleteAllBudgets(tx, now);
+    await deleteCustomCategories(tx, now);
     await moveDefaultNamesAside(tx);
     for (const seed of DEFAULT_CATEGORY_SEED) {
       if ((await restoreDefaultCategory(tx, seed, now)) !== 1) {

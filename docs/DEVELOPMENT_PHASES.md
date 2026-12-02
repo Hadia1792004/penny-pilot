@@ -31,8 +31,9 @@
 | 5 | Budget management | 3 (4 for category UI) | M |
 | 6 | Reports and analytics | 3, 4 | M |
 | 7 | Settings, themes, About, stretch features | 2, 3 | S–M |
-| 8 | Testing, bug fixing, performance | 1–7 | M |
-| 9 | Release build, final documentation, delivery | 8 | S |
+| 8 | Accounts, cloud sync, backup and Home improvements (D-97, D-98) | 1–7 | L–XL (to be estimated) |
+| 9 | Testing, bug fixing, performance | 1–8 | M |
+| 10 | Release build, final documentation, delivery | 9 | S |
 
 ```mermaid
 flowchart LR
@@ -44,10 +45,11 @@ flowchart LR
     P4 --> P5
     P4 --> P6[6 Reports]
     P3 --> P7[7 Settings]
-    P5 --> P8[8 QA]
+    P5 --> P8[8 Accounts, sync, Home]
     P6 --> P8
     P7 --> P8
-    P8 --> P9[9 Delivery]
+    P8 --> P9[9 QA]
+    P9 --> P10[10 Delivery]
 ```
 
 Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended order is 5 → 6 → 7.
@@ -301,13 +303,65 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 - [x] Theme persists after closing and reopening the app.
 - [x] Reset leaves exactly the 13 default categories and keeps the theme.
 
-**Status (17 November 2026):** tasks 1–6 implemented on `phase-7/settings-themes-optional-features` (D-91 … D-96); automated checks pass; all Phase 7 device tests and the on-phone Diagnostics run (29/29) reported Pass by the student; TC-SET-07 deferred to Phase 9 (D-93) ([test report](test-reports/phase-7.md)). **Complete (17 November 2026):** merged into `main` through PR #13 (merge commit `f48c681`), smoke test reported Pass by the student, and tagged `phase-7-complete` on the merge commit.
+**Status (17 November 2026):** tasks 1–6 implemented on `phase-7/settings-themes-optional-features` (D-91 … D-96); automated checks pass; all Phase 7 device tests and the on-phone Diagnostics run (29/29) reported Pass by the student; TC-SET-07 deferred to Phase 10, the release phase (D-93, D-98) ([test report](test-reports/phase-7.md)). **Complete (17 November 2026):** merged into `main` through PR #13 (merge commit `f48c681`), smoke test reported Pass by the student, and tagged `phase-7-complete` on the merge commit.
 
 **Git milestone:** `feat: add settings, theme selection, reset and about` → tag `phase-7-complete`.
 
 ---
 
-## Phase 8 — Testing, bug fixing, performance improvements
+## Phase 8 — Accounts, cloud sync, backup and Home improvements
+
+Scope added by D-97 (approved by the supervisor, 17 November 2026); phase numbering by D-98 (a student decision).
+
+**Objectives:** Deliver the supervisor's Phase 8 requirements — FR-AUTH-01 … 06, FR-SYNC-01 … 04, FR-BAK-01, FR-DSH-08, FR-DSH-09, FR-UIX-01, FR-SET-05 (data export) and NFR-17 ([SCOPE_AND_REQUIREMENTS.md §3.9 – §3.12](SCOPE_AND_REQUIREMENTS.md)).
+
+**Open decisions:** Q-P8-01 … Q-P8-11 ([PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026)); Q-P8-01 (provider) is answered by D-108 (Firebase) and Q-P8-07 provisionally by D-100, the others are pending. A task that depends on an open decision does not start until the decision is recorded as a new Decision Log row.
+
+**Proposed task order** (from the Phase 8 audit; **not approved by the supervisor**; each stage is presented and confirmed by the student before it starts, CLAUDE.md §11):
+1. **Home and local features** (no provider needed): selected-month Home figures (FR-DSH-09, after Q-P8-07); month switcher and swipe (FR-DSH-08); loading performance (NFR-17); backup file and restore if required (FR-BAK-01, after Q-P8-06); UI/UX refresh, specification first in UI_UX_AND_BRANDING.md (FR-UIX-01, after Q-P8-10).
+2. **Sync groundwork** (technical prerequisite): migration 2 with global ids and deletion markers; soft deletes in the repositories; sync state (after Q-P8-02 and Q-P8-04).
+3. **Accounts** (after Q-P8-01 and Q-P8-09): backend tables and per-user access rules; auth service and secure session storage; sign-in guard; email sign-up, sign-in and verification; password recovery; logout; Google sign-in; Apple sign-in.
+4. **Sync and account lifecycle:** push and pull; conflict rule; first sign-in merge, reinstall and second-phone restore (after Q-P8-03); sync status; account deletion (after Q-P8-05); privacy notice, About text and documentation.
+
+**Progress so far:** tasks 1 (Home month navigation, D-100), 2 (sync groundwork, migration 2, D-101) and 3 (NFR-17, D-102, D-103) are complete and device-tested. Tasks 4A and 4B (email accounts and account screens on Supabase, D-104, D-105) are complete and device-tested but use the superseded provider. Task 4C (email confirmation and password reset, D-106, then D-107) was partly implemented, never committed or device-tested, and is replaced by the roadmap below.
+
+#### Firebase migration roadmap (D-108)
+
+The supervisor instructed the use of Firebase instead of Supabase (D-108). The roadmap below comes from the Firebase migration audit and was **approved by the student on 19 November 2026**. Its tasks replace stages 3 and 4 above for the account and sync work. **F0 to F4 are done; F6–F10 are implemented with automated tests and their device tests passed (20 Nov 2026); F5's database is created and its Playground ownership cases passed (location reported as `me-central1` (Doha) — in error, the database is in `nam5`, United States — Central multi-region, D-125; rules published and the test document removed — reported by the student); F11 and F12 are not implemented (D-117, D-118).** Each task is presented in detail and approved before it starts (CLAUDE.md §11). A task that depends on a pending decision does not start until that decision is recorded.
+
+| Task | Objective | Depends on | Expo Go or development build | Status |
+|---|---|---|---|---|
+| F0 | Record the Firebase decision (D-108) and update the documentation; safety copy of the uncommitted Task 4C work outside the repository | — | Not applicable (documents only) | Done — approved by the student (19 Nov 2026) |
+| F1 | Clean up the uncommitted Task 4C work so `npm run check` passes again; keep the reusable parts (`PasswordField`, `useCooldown`, `secureSessionStorage`); may be combined with F2 | F0 | Expo Go | Done (19 Nov 2026) — combined with F2 (Option A, approved by the student 19 Nov 2026); `PasswordField` and `useCooldown` were removed with the rest of the Task 4C work (kept in the safety copy, may return in F4) |
+| F2 | Firebase foundation: install `firebase` (with approval), Firebase settings from `.env` that refuse any service-account key, a client created on first use with the session in SecureStore; remove Supabase code and `@supabase/supabase-js` | F0, F1 | Expo Go | Done (20 Nov 2026) — with Option A it also moved the Task 4B email accounts to Firebase (D-109); implemented with automated checks passing (19 Nov 2026); `@supabase/supabase-js` uninstalled; device tests P8-F2-01 … 10 passed (20 Nov 2026, Phase 8 test report) |
+| F3 | Email/password sign-up, sign-in and sign-out on Firebase (FR-AUTH-01, FR-AUTH-05); AuthProvider and Account screen on the new service; new privacy line (wording to be approved) | F2 | Expo Go | Done (20 Nov 2026) — sign-up, sign-in, sign-out, the provider and the privacy line were done in F2 (Option A, D-109); F3 reviewed the password limit (Sign in has no upper limit) and mapped the password-policy error (D-110); automated checks pass; device test P8-F3-01 passed |
+| F4 | Email verification and password reset through Firebase's own email pages, without deep links (FR-AUTH-04); Firebase Console email settings | F3 | Expo Go | Done (20 Nov 2026) — D-111: verification email after sign-up, Settings rows to resend and check, Forgot password? with the same answer for every address; automated checks pass; device tests P8-F4-01 … 07 passed |
+| F5 | Cloud Firestore set-up and security rules (each user can reach only `users/{their uid}`; field checks); how the rules are tested — emulator (new dev dependency) or the console's Rules Playground — is decided then | F2; Firestore region (pending) | Expo Go | Implemented in part (20 Nov 2026) — D-112: location `me-central1` (Doha) decided; `firestore.rules` written; database created and Rules Playground ownership cases P8-F5-01 … 05, 14 passed (reported by the student, 20 Nov 2026); location reported as `me-central1` (Doha) — in error, the database is in `nam5`, United States — Central multi-region, D-125; rules published and the test document removed — reported by the student |
+| F6 | Migration 3 (trigger and index changes the cloud download needs; no table rebuild, no data change) and the sync repository | F5; Q-P8-04; approval of migration 3 | Expo Go | Implemented (20 Nov 2026) — D-113: migration 3 and the sync repository; automated checks pass; device test P8-F6-01 passed (20 Nov 2026) |
+| F7 | Sync engine: upload, download and the conflict rule; first sign-in with existing data (FR-SYNC-01 … 04, FR-BAK-01) | F6; Q-P8-03, Q-P8-04 | Expo Go | Implemented (20 Nov 2026) — D-113: download/upload with versions, the conflict rule, merge on first sign-in, reinstall and second phone, verified email required; automated checks pass; device tests P8-F7-01 … 06 passed (20 Nov 2026) |
+| F8 | Sync lifecycle and status in Settings (sync now, last synced, offline); logout and Reset all data while signed in | F7; Q-P8-05 | Expo Go | Implemented (20 Nov 2026) — D-114, D-115: Sync now with status, automatic syncs, logout and Reset rules; automated checks pass; device tests P8-F8-01 … 03 passed (20 Nov 2026) |
+| F9 | Account deletion with the user's cloud data (FR-AUTH-06) | F7; Q-P8-05 | Expo Go (Google re-sign-in needs F11) | Implemented (20 Nov 2026) — D-114: client-side deletion of the cloud copy, then the account; phone data kept; automated checks pass; device tests P8-F9-01 … 03 passed (20 Nov 2026) |
+| F10 | JSON export alongside the existing CSV export (FR-SET-05) | F0 | Expo Go | Implemented (20 Nov 2026) — D-116: Export JSON; backup and restore met by the cloud copy; automated checks pass; device tests P8-F10-01 and 02 passed (20 Nov 2026) |
+| F11 | Development build (EAS) and Google sign-in (FR-AUTH-02) | F3; Q-P8-09 (development build) | **Development build** | **Implemented** (D-130, 27 Nov 2026; supersedes D-117) — `@react-native-google-signin/google-signin` 17.0.0 and `expo-dev-client`; `eas.json` profiles `development` and `preview`; the console set-up and the builds are the student's (README); checked on the stand-alone `preview` APK on 29 Nov 2026 (P8-D130-02 … 06 passed, student-reported; P8-D130-01 is an Expo Go check, not part of it) |
+| F12 | Apple sign-in (FR-AUTH-03) | F11; Q-P8-09 (paid Apple developer account, CON-5) | **Development build** | **Deferred** (D-131, 27 Nov 2026) — D-118: needs the paid Apple Developer Program (CON-5) |
+| F13 | Phase 8 account and sync close-out: test report, TESTING_STRATEGY.md test cases, README, pull request description | F1 … F12 as decided | — | In progress — close-out review 26 Nov 2026: **blocked** on the supervisor's approval of the excluded requirements and on open device tests (Phase 8 test report, "Conclusion"); P8-D127-01 … 04 and P8-D128-01, 02 passed on 26 Nov 2026 (a verified Expo load and the student's separate phone testing). F5's console steps are done (the database is in `nam5`, D-125); the device tests are recorded in the Phase 8 test report (20 and 24 Nov 2026) except P8-D120-05 (development build), P8-F7-04 on the D-122 code and P8-D123-06 (second phone; its one-phone variant stopped without a result on 25 Nov 2026; P8-F7-03, P8-D123-07, P8-D122-01 and P8-D122-08 passed as one-phone variants on 25 Nov 2026 — reported by the student; not supported by the PC's Expo logs; rerun pending — note of 26 Nov 2026); close-out checks on the PC done 24 Nov 2026 (test-helper fix, rules consistency and deleted-account tests, `npm run check`, expo-doctor, Android bundle, release configuration review; Phase 8 test report); `npm run check` passes; emulator tests of the rules prepared, not set up; PR #15 stays a draft until the supervisor items are settled. **30 Nov 2026:** D-134 (sync fix) and a new preview APK (`6a3df2f7-…`, commit `703c933`); P8-F7-03 run as a real APK reinstall — restore passed on the exports (two cases not established); supervisor review package `docs/PHASE_8_SUPERVISOR_REVIEW.md`; PR #15 marked ready for review (not merged; merging waits for the supervisor, D-132); still blocked on the supervisor items and the second-phone tests |
+
+FR-UIX-01 (UI/UX refresh) is not part of this roadmap; the new Phase 8 screens follow the design system, and the broader redesign waits for a specification (D-119, Q-P8-10). Pending decisions are listed in [PROJECT_CONTEXT.md §5.2c](PROJECT_CONTEXT.md#52c-phase-8-scope-17-november-2026) and D-108 (5).
+
+**Dependencies:** Phases 1–7 (Phase 7 complete, tag `phase-7-complete`).
+
+**Testing:** Real-SQLite tests for every migration, query and service; tests against a fake backend for auth and sync; on-phone Diagnostics; new manual test cases (added to TESTING_STRATEGY.md §7 in Phase 8) including airplane mode, reinstall and a second phone.
+
+**Acceptance criteria** (detailed per stage when the open decisions are recorded):
+- [ ] Every Phase 8 requirement is implemented as decided, or its exclusion is approved by the supervisor.
+- [ ] No data loss in migration, sync, restore, logout or account deletion tests.
+- [ ] `npm run check` passes; device tests pass and are recorded in `docs/test-reports/phase-8.md`.
+
+**Git milestone:** tag `phase-8-complete`.
+
+---
+
+## Phase 9 — Testing, bug fixing, performance improvements
 
 **Objectives:** Confirm the whole app meets its requirements and is stable.
 
@@ -319,20 +373,20 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 5. Accessibility review (contrast, labels, touch targets).
 6. Code clean-up: remove dead code and stray `console` output; final lint and typecheck.
 
-**Dependencies:** Phases 1–7.
+**Dependencies:** Phases 1–8.
 
-**Expected output:** Test report `docs/test-reports/phase-8-final.md` with actual results; no open Critical/High defects.
+**Expected output:** Test report `docs/test-reports/phase-9-final.md` with actual results; no open Critical/High defects.
 
 **Acceptance criteria:**
 - [ ] 100 % of Must test cases executed; all pass (or failures documented and accepted by the supervisor).
-- [ ] NFR-01 to NFR-16 verified and results recorded.
+- [ ] NFR-01 to NFR-17 verified and results recorded.
 - [ ] No open Critical/High issues.
 
-**Git milestone:** `test: complete system testing and fixes` → tag `phase-8-complete`.
+**Git milestone:** `test: complete system testing and fixes` → tag `phase-9-complete`.
 
 ---
 
-## Phase 9 — Final build, documentation, project delivery
+## Phase 10 — Final build, documentation, project delivery
 
 **Objectives:** Deliver an installable app and complete, honest documentation.
 
@@ -344,10 +398,11 @@ Phases 5, 6 and 7 may proceed in any order after Phase 4, but the recommended or
 5. Update all docs to match what was actually built; final decision log entries.
 6. Prepare supervisor deliverables (repository link, APK, test reports, any required report/presentation).
 7. Create GitHub release `v1.0.0` with the APK attached (if allowed by the supervisor).
+8. **Added by D-135 (1 Dec 2026):** publish on Google Play — a `production` build (Android App Bundle), the privacy policy and account deletion page hosted publicly, the store listing and declarations, any testing track the Play Console requires, then the production release ([PLAY_STORE_RELEASE.md](PLAY_STORE_RELEASE.md)).
 
-**Dependencies:** Phase 8.
+**Dependencies:** Phase 9.
 
-**Expected output:** Signed release APK, final documentation, GitHub release.
+**Expected output:** Signed release APK, final documentation, GitHub release; and, by D-135, the app published on Google Play.
 
 **Testing:** Smoke tests and TC-PER on the release APK; NFR-02 cold-start timing on the release build.
 

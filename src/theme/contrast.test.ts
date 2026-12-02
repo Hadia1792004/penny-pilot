@@ -82,11 +82,11 @@ describe.each([
 
 describe('measured ratios recorded in §2.1', () => {
   it.each([
-    ['light primary on surfaceAlt', lightColors.primary, lightColors.surfaceAlt, 4.57],
-    ['dark textMuted on surfaceAlt', darkColors.textMuted, darkColors.surfaceAlt, 5.04],
-    ['light onPrimary on primary', lightColors.onPrimary, lightColors.primary, 5.13],
-    ['dark onPrimary on primary', darkColors.onPrimary, darkColors.primary, 7.46],
-    ['white on light error', '#FFFFFF', lightColors.error, 6.47],
+    ['light expense on surfaceAlt', lightColors.expense, lightColors.surfaceAlt, 4.52],
+    ['dark expense on surfaceAlt', darkColors.expense, darkColors.surfaceAlt, 4.58],
+    ['light onPrimary on primary', lightColors.onPrimary, lightColors.primary, 17.06],
+    ['dark onPrimary on primary', darkColors.onPrimary, darkColors.primary, 10.61],
+    ['white on light error', '#FFFFFF', lightColors.error, 4.97],
   ])('%s = %d : 1', (_label, foreground, background, documented) => {
     expect(contrastRatio(foreground, background)).toBeCloseTo(documented, 2);
   });

@@ -1,11 +1,15 @@
 import type { DbClient } from '@/db/client';
 import { getSchemaVersion, runMigrations } from '@/db/migrate';
+import { writeDatabaseCopy } from '@/db/migrationBackup';
 import { MIGRATIONS } from '@/db/migrations';
+import { DEFAULT_CATEGORY_UIDS } from '@/db/migrations/002_sync_groundwork';
 import { upsertBudgetRecord } from '@/db/repositories/budgetRepository';
 import { getCategoryById } from '@/db/repositories/categoryRepository';
 import {
+  deleteTransaction,
   getTransactionById,
   insertTransaction,
+  sumAllByType,
   type TransactionValues,
 } from '@/db/repositories/transactionRepository';
 import { DEFAULT_CATEGORY_SEED } from '@/db/seed';
@@ -24,6 +28,8 @@ export type SelfTestContext = {
   client: DbClient;
   /** Closes and reopens the same database file; the context's client is replaced. */
   reopen: () => Promise<void>;
+  /** Where DEV-17 writes its copy of the self-test database; `null` if the file has no path. */
+  copyPath: string | null;
 };
 
 export type SelfTest = {
@@ -36,6 +42,9 @@ export type SelfTest = {
 const MIN_SQLITE = [3, 37] as const;
 
 const NOW = '2026-01-01T00:00:00.000Z';
+
+/** A UUID v4 in lower-case text (D-101). */
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 async function categoryIdByKey(client: DbClient, key: string): Promise<number> {
   const row = await client.getFirst<{ id: number }>(
@@ -94,9 +103,12 @@ export const SELF_TESTS: readonly SelfTest[] = [
             [type],
           )
         )?.n;
-      same(await count('table'), 4, 'tables');
-      same(await count('index'), 6, 'indexes');
-      same(await count('trigger'), 8, 'triggers');
+      // Migration 1: 4 tables, 6 indexes, 8 triggers; migration 2 adds 6 indexes, 10 triggers;
+      // migration 3 adds the sync_state table and replaces two triggers (D-113); migration 4 adds
+      // three triggers (D-122).
+      same(await count('table'), 5, 'tables');
+      same(await count('index'), 12, 'indexes');
+      same(await count('trigger'), 21, 'triggers');
       same(
         (await client.getFirst<{ n: number }>('SELECT COUNT(*) AS n FROM categories'))?.n,
         13,
@@ -398,6 +410,101 @@ export const SELF_TESTS: readonly SelfTest[] = [
       same(await client.getAll('PRAGMA foreign_key_check'), [], 'foreign keys');
     },
   },
+  {
+    id: 'DEV-17',
+    name: 'Migration 2: global ids, fixed default ids, and the pre-migration copy',
+    run: async ({ client, copyPath }) => {
+      const defaults = await client.getAll<{ defaultKey: string; uid: string }>(
+        'SELECT default_key AS defaultKey, uid FROM categories WHERE is_default = 1',
+      );
+      same(defaults.length, 13, 'default categories');
+      for (const { defaultKey, uid } of defaults) {
+        same(uid, DEFAULT_CATEGORY_UIDS[defaultKey], `fixed id of ${defaultKey}`);
+      }
+      const first = await addCategory(client, 'Id check one');
+      const second = await addCategory(client, 'Id check two');
+      const ids = await client.getAll<{ uid: string }>(
+        'SELECT uid FROM categories WHERE id IN (?, ?) ORDER BY id',
+        [first, second],
+      );
+      check(
+        ids.length === 2 && ids.every(({ uid }) => UUID_V4.test(uid)),
+        'new rows get UUID v4 ids',
+      );
+      check(ids[0]?.uid !== ids[1]?.uid, 'ids are unique');
+
+      // The backup step the app runs before migrating, on the phone's real expo-sqlite.
+      check(copyPath !== null, 'the self-test database has a file path');
+      if (copyPath === null) return;
+      same(await writeDatabaseCopy(client, copyPath), 'created', 'first copy');
+      same(await writeDatabaseCopy(client, copyPath), 'kept', 'an existing copy is kept');
+      await client.run('ATTACH DATABASE ? AS selftest_copy', [copyPath]);
+      try {
+        same(
+          await client.getFirst('SELECT COUNT(*) AS n FROM selftest_copy.categories'),
+          await client.getFirst('SELECT COUNT(*) AS n FROM main.categories'),
+          'the copy holds the same categories',
+        );
+      } finally {
+        await client.run('DETACH DATABASE selftest_copy');
+      }
+    },
+  },
+  {
+    id: 'DEV-18',
+    name: 'Deleting: never-synced rows go, synced rows are marked deleted and hidden',
+    run: async ({ client }) => {
+      const food = await categoryIdByKey(client, 'food_groceries');
+      const local = await insertTransaction(client, expense(food, { amountMinor: 1100 }), NOW);
+      same(await deleteTransaction(client, local, NOW), 1, 'never-synced delete');
+      same(
+        await client.getFirst('SELECT COUNT(*) AS n FROM transactions WHERE id = ?', [local]),
+        { n: 0 },
+        'never-synced row removed for good',
+      );
+
+      const synced = await insertTransaction(client, expense(food, { amountMinor: 2200 }), NOW);
+      await client.run('UPDATE transactions SET synced_rev = change_rev WHERE id = ?', [synced]);
+      const totalBefore = await sumAllByType(client);
+      const later = '2026-01-02T00:00:00.000Z';
+      same(await deleteTransaction(client, synced, later), 1, 'synced delete');
+      same(
+        await client.getFirst(
+          'SELECT deleted_at AS deletedAt, change_rev > synced_rev AS pending FROM transactions WHERE id = ?',
+          [synced],
+        ),
+        { deletedAt: later, pending: 1 },
+        'synced row marked deleted and waiting to upload',
+      );
+      same(await getTransactionById(client, synced), null, 'marked row is not read');
+      same(
+        (await sumAllByType(client)).expenseMinor,
+        totalBefore.expenseMinor - 2200,
+        'marked row not counted',
+      );
+    },
+  },
+  {
+    id: 'DEV-19',
+    name: 'A held row is never released and stays held when edited (LOCAL_ONLY_KEPT)',
+    run: async ({ client }) => {
+      const food = await categoryIdByKey(client, 'food_groceries');
+      const id = await insertTransaction(client, expense(food, { amountMinor: 3300 }), NOW);
+      // Only migration 4 holds rows in the app; the self-test database holds one directly.
+      await client.run('UPDATE transactions SET local_only = 1 WHERE id = ?', [id]);
+      await rejectsWithCode(
+        client.run('UPDATE transactions SET local_only = 0 WHERE id = ?', [id]),
+        'LOCAL_ONLY_KEPT',
+        'releasing a held row',
+      );
+      await client.run('UPDATE transactions SET amount_minor = 4400 WHERE id = ?', [id]);
+      same(
+        await client.getFirst('SELECT local_only AS held FROM transactions WHERE id = ?', [id]),
+        { held: 1 },
+        'still held after an edit',
+      );
+    },
+  },
 ];
 
 /** What the Diagnostics screen needs from a temporary database. */
@@ -406,8 +513,10 @@ export type SelfTestDatabase = {
   open: () => Promise<DbClient>;
   /** Closes and reopens the same file (start-up PRAGMAs applied again). */
   reopen: () => Promise<DbClient>;
-  /** Closes and deletes the file; resolves `false` if the file could not be deleted. */
+  /** Closes and deletes the file (and DEV-17's copy); resolves `false` if it could not be deleted. */
   dispose: () => Promise<boolean>;
+  /** Where DEV-17 may write a copy, next to the open file; `null` if there is no file path. */
+  copyPath: () => string | null;
 };
 
 export type SelfTestResult = { id: string; name: string; passed: boolean; message?: string };
@@ -440,6 +549,7 @@ export async function runSelfTests(database: SelfTestDatabase): Promise<SelfTest
       reopen: async () => {
         context.client = await database.reopen();
       },
+      copyPath: database.copyPath(),
     };
     const version = await context.client.getFirst<{ v: string }>('SELECT sqlite_version() AS v');
     sqliteVersion = version?.v ?? 'unknown';

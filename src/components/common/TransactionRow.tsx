@@ -50,7 +50,8 @@ export function TransactionRow({
     >
       <CategoryIcon icon={categoryIcon} color={categoryColor} />
       <View style={styles.text}>
-        <AppText numberOfLines={1}>{categoryName}</AppText>
+        {/* Wraps rather than being cut off at large font sizes (D-124); the note stays one line. */}
+        <AppText>{categoryName}</AppText>
         {subtitle ? (
           <AppText variant="caption" color="textSecondary" numberOfLines={1}>
             {subtitle}

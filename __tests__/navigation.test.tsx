@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 
 import { APP_VERSION } from '@/constants/app';
 import type { DbClient } from '@/db/client';
@@ -48,9 +48,9 @@ describe('navigation', () => {
     ['/categories', 'Show archived'],
     ['/categories/new', 'Preview'],
     ['/categories/7', "Default categories can't be deleted, but you can archive them."],
-    ['/about', 'What Hisaab does'],
+    ['/about', 'What Penny-Pilot does'],
     ['/diagnostics', 'Run database self-tests'],
-    ['/welcome', 'Get Started'],
+    ['/welcome', 'Continue without account'],
   ])('renders %s', async (url, text) => {
     // Welcome is reachable only before onboarding; every other route only after it (D-58).
     // One real transaction (id 1) exists, so Edit Transaction has something to open.
@@ -58,6 +58,20 @@ describe('navigation', () => {
 
     expect(screen).toHavePathname(url);
     expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+  });
+
+  it('/account without account settings goes to Settings (D-105; signed-in flows: account.test.tsx)', async () => {
+    await renderApp({ initialUrl: '/account' });
+
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+    expect(screen.getAllByText('Manage categories').length).toBeGreaterThan(0);
+  });
+
+  it('/account-delete without an account goes to Settings (D-114; flows: account.test.tsx)', async () => {
+    await renderApp({ initialUrl: '/account-delete' });
+
+    await waitFor(() => expect(screen).toHavePathname('/settings'));
+    expect(screen.getAllByText('Manage categories').length).toBeGreaterThan(0);
   });
 
   it('opens Add Transaction from the floating Add button and closes it with Back', async () => {
@@ -146,11 +160,11 @@ describe('navigation', () => {
     await renderApp({ initialUrl: '/settings' });
 
     await act(async () => {
-      await fireEvent.press(screen.getByRole('button', { name: /About Hisaab/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /About Penny-Pilot/ }));
     });
     expect(screen).toHavePathname('/about');
     expect(screen.getByText(`Version ${APP_VERSION}`)).toBeOnTheScreen();
-    expect(screen.getByText(/Your data is stored only on this phone/)).toBeOnTheScreen();
+    expect(screen.getByText(/Your data is stored on this phone/)).toBeOnTheScreen();
 
     await act(async () => {
       router.back();
